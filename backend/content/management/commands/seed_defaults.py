@@ -1,0 +1,195 @@
+"""Import reviewed source defaults as drafts only; never publish or overwrite."""
+
+import hashlib
+import json
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+
+from content.models import HeroSlide, Industry, OrderedSiteLink, Page, Partner, SeedLedger, SiteSettings, Testimonial
+from media_library.models import MediaAsset
+from projects.models import Project, ProjectGalleryItem, ProjectHighlight, ProjectScopeGroup, ProjectScopeItem
+from services.models import Service, ServiceOffering
+
+
+BASELINE_COMMIT = "f29d12c0993b3e86a699c07580329c7c61d13da6"
+BASELINE_SHA = "0e85bd4da4e8c6ba87bcc77880f7eba6bf9f6177be2e2866154344aceb72f733"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical_bytes(path):
+    # Git autocrlf may materialize frozen JSON with CRLF on Windows.
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
+def verified_fixture(path):
+    path = Path(path).resolve()
+    manifest_path = path.parent / "manifest.v1.json"
+    assets_path = path.parent / "assets.sha256.v1.json"
+    if not path.is_file() or not manifest_path.is_file() or not assets_path.is_file():
+        raise CommandError("Baseline fixture, manifest, and asset digest file are all required.")
+    raw = canonical_bytes(path)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    listed = {entry["name"]: entry["sha256"] for entry in manifest["files"]}
+    if sha(raw) != BASELINE_SHA or listed.get(path.name) != BASELINE_SHA:
+        raise CommandError("Baseline fixture checksum does not match the frozen manifest.")
+    assets_raw = canonical_bytes(assets_path)
+    if sha(assets_raw) != listed.get(assets_path.name):
+        raise CommandError("Asset digest checksum does not match the frozen manifest.")
+    fixture, assets = json.loads(raw), json.loads(assets_raw)
+    if fixture.get("schemaVersion") != "baseline-v1" or fixture.get("baselineCommit") != BASELINE_COMMIT or manifest.get("baselineCommit") != BASELINE_COMMIT:
+        raise CommandError("Baseline version or source commit mismatch.")
+    if len(fixture["pages"]) != 8 or sum(len(p["sections"]) for p in fixture["pages"]) != 44 or len(assets["assets"]) != 71:
+        raise CommandError("Frozen fixture counts do not match.")
+    asset_paths = {item["path"] for item in assets["assets"]}
+    if len(asset_paths) != len(assets["assets"]) or len({p.lower() for p in asset_paths}) != len(asset_paths):
+        raise CommandError("Duplicate or case-colliding asset paths.")
+    def walk(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                yield from walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from walk(item)
+        elif isinstance(value, str) and value.startswith("src/assets/"):
+            yield value
+    missing = sorted(set(walk(fixture)) - asset_paths)
+    if missing:
+        raise CommandError("Image references missing from signed asset manifest: " + ", ".join(missing))
+    return fixture, assets["assets"]
+
+
+class Command(BaseCommand):
+    help = "Seed frozen baseline draft records without publishing or overwriting edits."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--fixture", required=True)
+
+    def handle(self, *args, **options):
+        fixture, assets = verified_fixture(options["fixture"])
+        self.created = 0
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(%s)", [1080189197])
+            self.seed(fixture, assets)
+        self.stdout.write(f"Created {self.created} draft records. Baseline publication was not performed. Section semantic mapping remains required before publication.")
+
+    def once(self, key, payload, model, defaults):
+        lookup = ({"source_path": defaults["source_path"], "sha256": defaults["sha256"]}
+                  if model is MediaAsset and defaults.get("source_path") else
+                  {"external_url": defaults["external_url"]} if model is MediaAsset else
+                  {"source_key": key})
+        if SeedLedger.objects.filter(source_key=key).exists():
+            return model.objects.filter(**lookup).first(), False
+        obj, created = model.objects.get_or_create(**lookup, defaults=defaults)
+        SeedLedger.objects.create(
+            fixture_version="baseline-v1", source_key=key,
+            baseline_commit=BASELINE_COMMIT,
+            source_hash=sha(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()),
+        )
+        self.created += int(created)
+        return obj, created
+
+    def seed(self, f, assets):
+        by_path = {}
+        for asset in assets:
+            path = asset["path"]
+            key = "media:" + path + ":" + asset["sha256"]
+            obj, _ = self.once(key, asset, MediaAsset, {
+                "kind": "public_logo" if "logo" in path.lower() else "public_image",
+                "source_path": path, "sha256": asset["sha256"], "provider": "bundled",
+                "provider_key": path, "original_filename": Path(path).name,
+                "mime": "image/svg+xml" if path.lower().endswith(".svg") else "image/png" if path.lower().endswith(".png") else "image/jpeg" if path.lower().endswith((".jpg", ".jpeg")) else "application/octet-stream",
+                "bytes": asset["bytes"], "alt": "", "state": "ready",
+            })
+            if obj:
+                by_path[path] = obj
+
+        def media(value):
+            if not value:
+                return None
+            if value in by_path:
+                return by_path[value]
+            if isinstance(value, str) and value.startswith("src/assets/"):
+                raise CommandError("Seeded media reference is missing or retired: " + value)
+            if isinstance(value, str) and value.startswith("https://"):
+                key = "media:external:" + sha(value.encode())
+                obj, _ = self.once(key, value, MediaAsset, {
+                    "kind": "public_image", "provider": "external_url", "external_url": value,
+                    "original_filename": value.split("/")[-1].split("?")[0][:255],
+                    "mime": "image/jpeg", "alt": "", "state": "ready",
+                })
+                return obj
+            raise CommandError("Unresolved image reference: " + str(value))
+
+        footer = f["shared"]["footer"]
+        rendered = footer["renderedContact"]
+        # These values are the currently rendered footer, including the disputed phone.
+        site, created = self.once("site:default", footer, SiteSettings, {
+            "key": "site", "display_name": "Al Masaya Electro Mechanical Company",
+            "display_name_lines": ["Al Masaya Electro", "Mechanical Company"],
+            "address": rendered["address"], "phone": rendered["phone"],
+            "email": rendered["email"], "website": rendered["website"],
+            "footer_description": "Delivering high-quality MEP engineering solutions with a focus on safety, efficiency, and long-term performance.",
+            "copyright_template": "© {year} AMEMCO – Al Masaya Electro Mechanical Company. All rights reserved.",
+            "footer_headings": {"quickLinksHeading": "Quick Links", "serviceLinksHeading": "Our Services", "companyHeading": "Company", "socialHeading": "Follow us on"},
+            "logo_light": media("src/assets/amemcowhite.svg"), "logo_dark": media("src/assets/amemcogray.svg"),
+        })
+        if created:
+            for group, links in (("footer_quick", footer["quickLinks"]), ("footer_service", footer["serviceLinks"])):
+                for pos, link in enumerate(links):
+                    OrderedSiteLink.objects.create(site=site, source_key=f"site:{group}:{pos}", group=group, label=link["name"], path=link["path"], position=pos, legacy_destination_review=link["path"] == "/quote" or "#" in link["path"])
+
+        for page in f["pages"]:
+            self.once("page:" + page["key"], page, Page, {"key": page["key"], "title": page["key"].replace("_", " ").title()})
+        # The extraction is not a typed section fixture. Do not invent 44 content
+        # payloads or mark the incomplete pages publishable.
+
+        home = f["home"]
+        for item in home["heroSlides"]:
+            self.once(f"hero:{item['order']}", item, HeroSlide, {"position": item["order"], "image": media(item["image"])})
+        for item in home["partners"]:
+            self.once("partner:" + item["logo"], item, Partner, {"position": item["order"], "logo": media(item["logo"])})
+        for pos, item in enumerate(home["industries"]):
+            self.once(f"industry:{pos}", item, Industry, {"position": pos, "title_lines": item["title"], "image": media(item["image"])})
+        for pos, item in enumerate(home["testimonials"]):
+            self.once(f"testimonial:{pos}", item, Testimonial, {"position": pos, "quote": item["text"], "display_name": item["name"], "attribution": item["role"], "portrait": media(item["image"]), "claim_review": True})
+
+        for pos, card in enumerate(f["services"]["cards"]):
+            slug = card["id"]
+            detail = f["services"]["details"][slug]
+            obj, created = self.once("service:" + slug, {"card": card, "detail": detail}, Service, {
+                "slug": slug, "position": pos, "category": detail["category"],
+                "card_title": card["title"], "card_description": card["description"], "card_image": media(card["image"]),
+                "breadcrumb": detail["breadcrumb"], "detail_title": detail["title"],
+                "title_highlight": detail["titleHighlight"], "detail_description": detail["description"],
+                "services_title": detail["servicesTitle"], "detail_image": media(detail["image"]),
+            })
+            if created:
+                for i, text in enumerate(detail["services"]):
+                    ServiceOffering.objects.create(service=obj, position=i, text=text)
+
+        cards = {card["id"]: card for card in f["projects"]["cards"]}
+        for pos, (slug, detail) in enumerate(f["projects"]["details"].items()):
+            card = cards[detail["id"]]
+            obj, created = self.once("project:" + slug, {"card": card, "detail": detail}, Project, {
+                "slug": slug, "position": pos, "tag": detail["tag"],
+                "card_title": card["title"], "card_description": card["description"], "card_image": media(card["image"]),
+                "detail_title": detail["title"], "subtitle": detail["subtitle"], "description": detail["description"],
+                "detailed_description": detail["detailedDescription"], "main_image": media(detail["mainImage"]),
+                "content_review": True,
+            })
+            if created:
+                for i, group in enumerate(detail["scopeOfWork"]):
+                    scope = ProjectScopeGroup.objects.create(project=obj, title=group["title"], position=i)
+                    for j, text in enumerate(group["items"]):
+                        ProjectScopeItem.objects.create(group=scope, text=text, position=j)
+                for i, text in enumerate(detail["highlights"]):
+                    ProjectHighlight.objects.create(project=obj, text=text, position=i)
+                for i, image in enumerate(detail["gallery"]):
+                    ProjectGalleryItem.objects.create(project=obj, media=media(image), position=i)

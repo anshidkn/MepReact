@@ -54,7 +54,10 @@ class OrderedSiteLink(models.Model):
     legacy_destination_review = models.BooleanField(default=False)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["site", "group", "parent", "position"], name="unique_site_link_order")]
+        constraints = [
+            models.UniqueConstraint(fields=["site", "group", "position"], condition=Q(parent__isnull=True), name="unique_root_site_link_order"),
+            models.UniqueConstraint(fields=["parent", "position"], condition=Q(parent__isnull=False), name="unique_child_site_link_order"),
+        ]
 
 
 class Page(Editable):
@@ -79,6 +82,10 @@ class PageSection(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["page", "key"], name="unique_page_section_key"), models.UniqueConstraint(fields=["page", "position"], name="unique_page_section_order")]
         ordering = ["position"]
+
+    def clean(self):
+        from content.schema import validate_section
+        validate_section(self.page.key, self.key, self.type, self.content_json, None, self.record_refs)
 
 
 class SectionMedia(models.Model):
@@ -147,6 +154,14 @@ class ContentRevision(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["content_type", "content_key", "revision_number"], name="unique_content_revision")]
 
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValidationError("Content revisions are immutable.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Content revisions are immutable.")
+
 
 class PublishedContent(models.Model):
     content_type = models.CharField(max_length=40)
@@ -164,6 +179,14 @@ class ContentRelease(models.Model):
     revision_map = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValidationError("Content releases are immutable.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Content releases are immutable.")
 
 
 class ActiveRelease(models.Model):

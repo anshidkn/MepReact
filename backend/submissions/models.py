@@ -36,6 +36,7 @@ class CareerSubmission(SubmissionIdentity):
 
 class SubmissionIdempotency(models.Model):
     key_hash = models.CharField(max_length=64, unique=True)
+    request_hash = models.CharField(max_length=64)
     endpoint = models.CharField(max_length=30)
     receipt_id = models.UUIDField()
     expires_at = models.DateTimeField(db_index=True)

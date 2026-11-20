@@ -19,6 +19,7 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [x.strip() for x in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if x.strip()]
 CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "http://127.0.0.1:5174").split(",") if x.strip()]
+CSRF_FAILURE_VIEW = "config.http.csrf_failure"
 CORS_ALLOWED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 CORS_ALLOW_CREDENTIALS = False
 
@@ -99,6 +100,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 7 * 1024 * 1024
 PUBLIC_MEDIA_DRIVER = os.getenv("PUBLIC_MEDIA_DRIVER", "local")
 PRIVATE_MEDIA_DRIVER = os.getenv("PRIVATE_MEDIA_DRIVER", "local")
 CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lower() == "true"
+CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
 PUBLIC_MEDIA_ROOT = Path(os.getenv("PUBLIC_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "public")))
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "private")))
 if ENVIRONMENT in ("staging", "production"):

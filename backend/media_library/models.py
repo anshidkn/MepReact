@@ -30,7 +30,12 @@ class MediaAsset(models.Model):
     state = models.CharField(max_length=10, choices=STATE, default="pending")
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["source_path", "sha256"], name="unique_seed_media_path_digest")]
+        constraints = [
+            models.UniqueConstraint(fields=["source_path", "sha256"], name="unique_seed_media_path_digest"),
+            models.UniqueConstraint(fields=["external_url"], condition=models.Q(provider="external_url"), name="unique_external_media_url"),
+            models.CheckConstraint(condition=(models.Q(focal_x__gte=0, focal_x__lte=1) | models.Q(focal_x__isnull=True)), name="valid_focal_x"),
+            models.CheckConstraint(condition=(models.Q(focal_y__gte=0, focal_y__lte=1) | models.Q(focal_y__isnull=True)), name="valid_focal_y"),
+        ]
 
     def clean(self):
         if self.provider == "external_url" and not self.external_url.startswith("https://"):
