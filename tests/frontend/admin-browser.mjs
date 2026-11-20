@@ -36,8 +36,14 @@ try {
       if (apiPath === '/me') return respond({ id: 'u1', displayName: 'Test Editor', roles: ['editor'], permissions: ['content.edit', 'content.publish'] });
       if (apiPath === '/overview') {
         if (expireOverview) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'not_authenticated', message: 'Session expired' } }) });
-        return respond({ counts: { publishedServices: 6, publishedProjects: 6, unreadContacts: 0 }, recentAuditEvents: [] });
+        return respond({ content: { services: { draft: 6, published: 6 }, projects: { draft: 6, published: 6 }, pendingMedia: 0 }, recentAuditEvents: [] });
       }
+      if (apiPath === '/media') return respond([{ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: '/MepReact/media-placeholder.png', alt: 'Test image', width: 400, height: 300, focalPoint: null, state: 'ready', originalFilename: 'test.png' }]);
+      if (apiPath === '/media/00000000-0000-4000-8000-000000000001' && request.method() === 'PATCH') {
+        assert.deepEqual(request.postDataJSON(), { alt: 'Updated image', focalPoint: { x: 0.25, y: 0.75 } });
+        return respond({ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: null, alt: 'Updated image', width: 400, height: 300, focalPoint: { x: 0.25, y: 0.75 }, state: 'ready', originalFilename: 'test.png' });
+      }
+      if (apiPath === '/media/00000000-0000-4000-8000-000000000001') return respond({ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: null, alt: 'Test image', width: 400, height: 300, focalPoint: null, state: 'ready', originalFilename: 'test.png' });
       if (apiPath === '/pages/home/sections') return respond([{ key: 'hero', type: 'home_hero', enabled: true }]);
       if (apiPath === '/pages/home' && request.method() === 'PATCH') {
         assert.equal(request.headers()['x-csrftoken'], 'rotated-csrf');
@@ -62,7 +68,7 @@ try {
     await page.getByLabel('Password').fill('synthetic-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('heading', { name: 'Overview' }).waitFor();
-    assert.equal(await page.getByText('6', { exact: true }).count(), 2);
+    assert.equal(await page.getByText('6', { exact: true }).count(), 4);
     assert.equal(await page.getByRole('link', { name: 'Contact messages' }).count(), 0, 'permission-aware navigation');
     await page.screenshot({ path: path.join(output, `overview-${width}.jpg`), type: 'jpeg', quality: 80 });
     if (width < 900) {
@@ -78,6 +84,15 @@ try {
       await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
       await page.getByRole('button', { name: 'Publish' }).click();
       await page.getByRole('status').filter({ hasText: 'release-test' }).waitFor();
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await page.getByRole('link', { name: 'Media library' }).click();
+      await page.getByRole('link', { name: /test.png/ }).click();
+      await page.getByLabel('Alternative text').last().fill('Updated image');
+      await page.getByLabel('Horizontal, 0 to 1').fill('0.25');
+      assert.equal(await page.getByRole('button', { name: 'Save draft' }).isDisabled(), true);
+      await page.getByLabel('Vertical, 0 to 1').fill('0.75');
+      await page.getByRole('button', { name: 'Save draft' }).click();
+      await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
     }
     await page.screenshot({ path: path.join(output, `page-editor-${width}.jpg`), type: 'jpeg', quality: 80 });
     if (width === 1280) {

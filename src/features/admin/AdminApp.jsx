@@ -103,7 +103,15 @@ function Overview() {
   if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading overview…</div>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   const counts = remote.data?.counts || remote.data || {};
-  const numbers = Object.entries(counts).filter(([, value]) => typeof value === 'number');
+  const numbers = Object.entries(counts).flatMap(([group, value]) => {
+    if (typeof value === 'number') return [[group, value]];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+    return Object.entries(value).flatMap(([key, count]) => {
+      if (typeof count === 'number') return [[`${group} ${key}`, count]];
+      if (!count || typeof count !== 'object' || Array.isArray(count)) return [];
+      return Object.entries(count).filter(([, nested]) => typeof nested === 'number').map(([nestedKey, nested]) => [`${group} ${key} ${nestedKey}`, nested]);
+    });
+  });
   const events = rows(remote.data?.recentAuditEvents || remote.data?.recentEvents);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Workspace</p><h1>Overview</h1><p>Current data from the MEP API.</p></div>
     {numbers.length ? <div className="admin-stats">{numbers.map(([key, value]) => <div className="admin-stat" key={key}><span>{label(key)}</span><strong>{value}</strong></div>)}</div> : <div className="admin-panel">No overview counts are available for this account.</div>}
@@ -188,7 +196,7 @@ function editablePatch(original, edited) {
   return Object.fromEntries(Object.entries(edited).filter(([key, value]) => !immutableKeys.has(key) && key !== 'order' && JSON.stringify(value) !== JSON.stringify(original[key])));
 }
 
-function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true }) {
+function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields }) {
   const permissions = useContext(PermissionContext);
   const allowPublish = canPublish && permissions.includes('content.publish');
   const [remote, reload] = useRemote(endpoint);
@@ -199,6 +207,8 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const original = remote.data;
   const current = draft || original;
   const dirty = Boolean(original && draft && Object.keys(editablePatch(original, draft)).length);
+  const mediaPoint = editableFields && current?.focalPoint;
+  const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
   useEffect(() => {
     const onBeforeUnload = (event) => { if (dirty) event.preventDefault(); };
@@ -214,9 +224,13 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   }, [dirty]);
 
   const change = (path, value) => setDraft((previous) => updatedObject(previous || original, path, value));
+  const changeMediaPoint = (axis, raw) => {
+    const next = { x: current.focalPoint?.x ?? '', y: current.focalPoint?.y ?? '', [axis]: raw === '' ? '' : Number(raw) };
+    change(['focalPoint'], next.x === '' && next.y === '' ? null : next);
+  };
   const save = async () => {
     const patch = editablePatch(original, current);
-    if (!Object.keys(patch).length) return;
+    if (!Object.keys(patch).length || !validMediaPoint) return;
     setNotice({ state: 'pending', message: 'Saving draft…' });
     try {
       await adminRequest(endpoint, { method: 'PATCH', body: patch, etag: remote.etag });
@@ -236,13 +250,20 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   if (!current || typeof current !== 'object') return <div className="admin-panel">No editable record is available.</div>;
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Draft editor</p><h1>{title}</h1><p>{current.publicationStatus || current.status || 'Draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
-    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!dirty || notice.state === 'pending'} onClick={save}>Save draft</button>
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!dirty || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
       {canPublish && <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>Preview</button>}
       {allowPublish && <>
       <button type="button" disabled={dirty} onClick={() => { if (window.confirm('Publish this saved draft?')) runAction('/publish', 'Publish'); }}>Publish</button>
       <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/revisions`); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button></>}
     </div><Notice state={notice.state}>{notice.message}</Notice>
-    <div className="admin-panel admin-editor"><Fields value={current} onChange={change} /></div>
+    <div className="admin-panel admin-editor">{editableFields ? <>
+      {current.url && <img className="admin-media-preview" src={current.url} alt={current.alt || 'Selected media preview'} />}
+      <p>{current.originalFilename} · {current.width} × {current.height}</p>
+      <div className="admin-fields"><label htmlFor="media-detail-alt">Alternative text</label><input id="media-detail-alt" maxLength={500} value={current.alt || ''} onChange={(event) => change(['alt'], event.target.value)} />
+        <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
+          <label htmlFor="media-focal-y">Vertical, 0 to 1</label><input id="media-focal-y" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.y ?? ''} onChange={(event) => changeMediaPoint('y', event.target.value)} /></fieldset>
+        {!validMediaPoint && <p role="alert">Enter both focal coordinates between 0 and 1, or clear both.</p>}</div>
+    </> : <Fields value={current} onChange={change} />}</div>
     {preview && <section className="admin-panel"><h2>Private preview</h2><pre>{JSON.stringify(preview, null, 2)}</pre><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
     {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => { if (window.confirm('Restore this revision to a new draft?')) runAction(`/restore/${pathPart(revision.id)}`, 'Restore'); }}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
   </>;
@@ -380,7 +401,7 @@ function RecordRoute({ resource }) {
   const { id } = useParams();
   const endpoint = `/${resource}/${pathPart(id)}`;
   const collection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
-  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} />;
+  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} />;
 }
 
 function Permission({ allowed, children }) {
