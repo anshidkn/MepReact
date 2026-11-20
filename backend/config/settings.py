@@ -9,19 +9,30 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENVIRONMENT = os.getenv("MEP_ENVIRONMENT", "local")
+if ENVIRONMENT not in ("local", "test", "staging", "production"):
+    raise ImproperlyConfigured("MEP_ENVIRONMENT must be local, test, staging, or production")
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
+if ENVIRONMENT in ("staging", "production") and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be disabled outside local development")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if ENVIRONMENT == "test":
         SECRET_KEY = "test-only-key-not-for-deployment"
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY is required")
+if ENVIRONMENT in ("staging", "production") and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured("A strong deployment secret is required")
 
 ALLOWED_HOSTS = [x.strip() for x in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if x.strip()]
 CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "http://127.0.0.1:5174").split(",") if x.strip()]
+if ENVIRONMENT in ("staging", "production") and (not os.getenv("DJANGO_ALLOWED_HOSTS") or not os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS")):
+    raise ImproperlyConfigured("Explicit hosts and CSRF origins are required")
 CSRF_FAILURE_VIEW = "config.http.csrf_failure"
 CORS_ALLOWED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 CORS_ALLOW_CREDENTIALS = False
+if ENVIRONMENT in ("staging", "production"):
+    if "*" in ALLOWED_HOSTS or any(not origin.startswith("https://") for origin in CSRF_TRUSTED_ORIGINS + CORS_ALLOWED_ORIGINS):
+        raise ImproperlyConfigured("Deployment hosts must be exact and origins HTTPS")
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -88,7 +99,7 @@ CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = ENVIRONMENT not in ("local", "test")
 CSRF_COOKIE_SECURE = ENVIRONMENT not in ("local", "test")
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if os.getenv("DJANGO_TRUST_PROXY_HEADER", "false").lower() == "true" else None
 SECURE_SSL_REDIRECT = ENVIRONMENT not in ("local", "test")
 SECURE_HSTS_SECONDS = 31536000 if ENVIRONMENT == "production" else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = ENVIRONMENT == "production"
@@ -103,6 +114,8 @@ CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lo
 CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
 if CAREER_SUBMISSIONS_ENABLED:
     raise ImproperlyConfigured("Career intake awaits approved private storage, scanning, and retention integration")
+if ENVIRONMENT in ("staging", "production") and CONTACT_SUBMISSIONS_ENABLED:
+    raise ImproperlyConfigured("Production contact intake awaits operational and privacy approval")
 PUBLIC_MEDIA_ROOT = Path(os.getenv("PUBLIC_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "public")))
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "private")))
 if ENVIRONMENT in ("staging", "production"):

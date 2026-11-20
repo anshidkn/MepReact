@@ -2,6 +2,7 @@ from io import StringIO
 from pathlib import Path
 from datetime import timedelta
 import uuid
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -82,6 +83,22 @@ class SeedDefaultsTests(TestCase):
         project.slug = "different"
         with self.assertRaises(ValidationError):
             project.save()
+
+    def test_partial_failure_rolls_back_all_seeded_rows(self):
+        with patch("content.management.commands.seed_defaults.ServiceOffering.objects.create", side_effect=RuntimeError("synthetic failure")):
+            with self.assertRaises(RuntimeError):
+                self.seed()
+        self.assertFalse(SeedLedger.objects.exists())
+        self.assertFalse(MediaAsset.objects.exists())
+
+    def test_tombstone_prevents_recreating_missing_record(self):
+        self.seed()
+        partner = Partner.objects.order_by("position").first()
+        source_key = partner.source_key
+        partner.delete()
+        SeedLedger.objects.filter(source_key=source_key).update(tombstone=True)
+        self.seed()
+        self.assertFalse(Partner.objects.filter(source_key=source_key).exists())
 
 
 class SectionSchemaTests(TestCase):
