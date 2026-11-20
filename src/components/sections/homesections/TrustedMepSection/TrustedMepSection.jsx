@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import StatBox from '../../../StatBox';
 import './TrustedMepSection.css';
@@ -9,7 +10,7 @@ const TrustedMepSection = ({ trustedMepImage, silverImage }) => {
         <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16 mt-4">
           {/* Left - Image */}
           <div className="flex-1 w-full max-w-md lg:max-w-none">
-            <img
+            <ResponsiveImage
               src={trustedMepImage}
               alt="MEP Engineer"
               className="arc-image w-full h-auto shadow-xl object-cover"

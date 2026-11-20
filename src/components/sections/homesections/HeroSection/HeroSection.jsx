@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import './HeroSection.css';
@@ -7,6 +8,7 @@ const HeroSection = ({ sliderImages }) => {
 
   // Auto-slide every 5 seconds
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || sliderImages.length < 2) return undefined;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % sliderImages.length);
     }, 5000);
@@ -39,7 +41,7 @@ const HeroSection = ({ sliderImages }) => {
             index === currentSlide ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
-            backgroundImage: `url(${image})`,
+            backgroundImage: `url(${optimizedImageUrl(image)})`,
           }}
         >
           <div className="absolute inset-0 bg-black/50"></div>

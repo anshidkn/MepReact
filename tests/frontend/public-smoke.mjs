@@ -26,6 +26,12 @@ try {
       assert.equal(await page.locator('.not-found-page').count(), 0, `${width}: ${route} should resolve`);
     }
     await page.goto(new URL('projects', base).href);
+    const cardImage = page.locator('.project-card-image img').first();
+    await cardImage.waitFor();
+    assert.match(await cardImage.getAttribute('srcset') || '', /\.webp/, 'project card has responsive sources');
+    await cardImage.scrollIntoViewIfNeeded();
+    await cardImage.evaluate((image) => image.decode());
+    assert.match(await cardImage.evaluate((image) => image.currentSrc), /\.webp/, 'browser selects optimized image');
     await page.locator('.project-card-btn').first().click();
     assert.match(page.url(), /projects\/luxury-residential-villa-dubai$/, 'project card uses canonical slug');
     if (width === 1280) {
@@ -44,7 +50,35 @@ try {
     }
     await page.close();
   }
-  console.log(`PASS: ${routes.length * 2} route loads; project navigation, keyboard menu, mobile tabs/menu`);
+  const formsPage = await browser.newPage();
+  await formsPage.route('**/api/v1/public/contact', async (route) => {
+    assert.equal(route.request().method(), 'POST');
+    assert.equal(route.request().postDataJSON().firstName, 'Test');
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Service unavailable' } }) });
+  });
+  await formsPage.goto(new URL('contact', base).href);
+  await formsPage.getByLabel('First Name *').fill('Test');
+  await formsPage.getByLabel('Last Name *').fill('Person');
+  await formsPage.getByLabel('Email Address *').fill('test@example.invalid');
+  await formsPage.getByLabel('Phone Number *').fill('0000000000');
+  await formsPage.getByLabel('Message *').fill('Synthetic test message');
+  await formsPage.getByRole('button', { name: 'Send' }).click();
+  await formsPage.getByRole('status').filter({ hasText: 'Service unavailable' }).waitFor();
+  await formsPage.unroute('**/api/v1/public/contact');
+  await formsPage.route('**/api/v1/public/contact', (route) => route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { receiptId: 'synthetic-receipt', status: 'received' }, meta: { apiVersion: '1.0.0' } }) }));
+  await formsPage.getByRole('button', { name: 'Send' }).click();
+  await formsPage.getByRole('status').filter({ hasText: /synthetic-receipt/ }).waitFor();
+  await formsPage.route('**/api/v1/public/careers', (route) => route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { receiptId: 'synthetic-career-receipt', status: 'received' }, meta: { apiVersion: '1.0.0' } }) }));
+  await formsPage.goto(new URL('careers', base).href);
+  await formsPage.getByLabel('First Name *').fill('Test');
+  await formsPage.getByLabel('Last Name *').fill('Applicant');
+  await formsPage.getByLabel('Email Address *').fill('test@example.invalid');
+  await formsPage.getByLabel('Phone Number *').fill('0000000000');
+  await formsPage.getByLabel('Upload your resume').setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
+  await formsPage.getByRole('button', { name: 'Send' }).click();
+  await formsPage.getByRole('status').filter({ hasText: /synthetic-career-receipt/ }).waitFor();
+  await formsPage.close();
+  console.log(`PASS: ${routes.length * 2} route loads; responsive image, project navigation, keyboard menu, mobile tabs/menu; contact error/receipt and career receipt states`);
 } finally {
   await browser.close();
 }

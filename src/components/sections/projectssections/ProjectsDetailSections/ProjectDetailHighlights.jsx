@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsDetailSections.css';
 
@@ -44,7 +45,7 @@ const ProjectDetailHighlights = ({ highlights = [], mainImage }) => {
           {/* Right Column - Image */}
           <div className="highlights-image-col">
             <div className="highlights-image-wrapper">
-              <img src={mainImage} alt="Project Highlight" />
+              <ResponsiveImage src={mainImage} alt="Project Highlight" />
             </div>
           </div>
         </div>

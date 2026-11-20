@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './TrustedPartnerSection.css';
 
@@ -18,7 +19,7 @@ const TrustedPartnerSection = ({ image }) => {
           </p>
         </div>
         <div className="trusted-partner-image-wrapper">
-          <img src={image} alt="MEP Engineer" className="trusted-partner-image" />
+          <ResponsiveImage src={image} alt="MEP Engineer" className="trusted-partner-image" />
         </div>
       </div>
     </section>

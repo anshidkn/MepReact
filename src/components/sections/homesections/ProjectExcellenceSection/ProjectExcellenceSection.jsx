@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectExcellenceSection.css';
 
@@ -64,7 +65,7 @@ const ProjectExcellenceSection = ({
         {projects.map((project, index) => (
           <div className="project-slide" key={index}>
             {/* Background Image */}
-            <img 
+            <ResponsiveImage
               src={project.image} 
               alt={project.title}
               className="project-slide-image"

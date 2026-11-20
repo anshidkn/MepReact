@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../shared/media/ResponsiveImage';
 import React from 'react';
 import './StatBox.css';
 
@@ -6,7 +7,7 @@ const StatBox = ({ number, label1, label2, bgImage }) => {
     <div className="stat-box">
       {/* Background Image */}
       {bgImage && (
-        <img 
+        <ResponsiveImage
           src={bgImage} 
           alt="" 
           className="stat-box-bg"

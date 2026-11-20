@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './IndustriesSection.css';
 
@@ -58,7 +59,7 @@ const IndustriesSection = ({
             {duplicatedIndustries.map((industry, index) => (
               <div className="industry-card" key={index}>
                 <div className="industry-card-image">
-                  <img src={industry.image} alt={industry.title.join(' ')} />
+                  <ResponsiveImage src={industry.image} alt={industry.title.join(' ')} />
                 </div>
                 
                 {/* Ribbon Label with Folded Corners */}

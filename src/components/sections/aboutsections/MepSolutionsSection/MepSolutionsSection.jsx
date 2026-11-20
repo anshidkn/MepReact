@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import "./MepSolutionsSection.css";
 
@@ -19,7 +20,7 @@ const MepSolutionsSection = ({ services }) => {
               className="mep-solution-pill"
             >
               <div className="mep-solution-avatar">
-                <img src={service.icon} alt={service.title} />
+                <ResponsiveImage src={service.icon} alt={service.title} />
               </div>
 
               <div className="mep-solution-text">

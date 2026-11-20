@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import redDiamond from "../../../../assets/red_diamond.png";
@@ -37,7 +38,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   return (
     <section
       className="services-hero"
-      style={{ backgroundImage: `url(${backgroundImage})` }}
+      style={{ backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` }}
     >
       <div className="services-hero-overlay" />
 
@@ -51,7 +52,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
                 <button
                   key={tab.id}
                   className={getTabClasses(tab.id, index)}
-                  style={activeTab === tab.id ? { backgroundImage: `url(${redDiamond})` } : undefined}
+                  style={activeTab === tab.id ? { backgroundImage: `url(${optimizedImageUrl(redDiamond)})` } : undefined}
                   onClick={() => navigate(`/services/${tab.id}`)}
                   aria-current={activeTab === tab.id ? 'page' : undefined}
                 >

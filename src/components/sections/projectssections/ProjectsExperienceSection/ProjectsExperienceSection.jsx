@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsExperienceSection.css';
 
@@ -11,7 +13,7 @@ const ProjectsExperienceSection = ({
   return (
     <section 
       className="projects-experience-section"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
     >
       <div className="projects-experience-container">
         <div className="projects-experience-content">
@@ -24,7 +26,7 @@ const ProjectsExperienceSection = ({
           </p>
         </div>
         <div className="projects-experience-image">
-          <img src={image} alt="Experienced professional at work" />
+          <ResponsiveImage src={image} alt="Experienced professional at work" />
         </div>
       </div>
     </section>

@@ -19,12 +19,14 @@ import ProjectDetails from './pages/ProjectDetail';
 import Careers from './pages/Careers';
 import ContactUs from './pages/ContactUs';
 import NotFound from './pages/NotFound';
+import RouteMetadata from './shared/layout/RouteMetadata';
 
 const publicRouteBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 const App = () => {
   return (
     <Router basename={publicRouteBase}>
+      <RouteMetadata />
       <div className="app">
         <a className="skip-link" href="#main-content">Skip to content</a>
         {/* Navbar - appears on all pages */}

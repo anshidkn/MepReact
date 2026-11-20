@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './AboutIntroSection.css';
 
@@ -17,7 +18,7 @@ const AboutIntroSection = ({ image }) => {
 
         <div className="about-intro-images">
           <div className="about-intro-image-wrapper">
-            <img src={image} alt="MEP Engineers" className="about-intro-image" />
+            <ResponsiveImage src={image} alt="MEP Engineers" className="about-intro-image" />
           </div>
         </div>
       </div>

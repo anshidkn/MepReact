@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React from 'react';
 import './AboutHeroSection.css';
 
@@ -5,7 +6,7 @@ const AboutHeroSection = ({ backgroundImage, title}) => {
   return (
     <section 
       className="about-hero-section"
-      style={{ backgroundImage: `url(${backgroundImage})` }}
+      style={{ backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` }}
     >
       <div className="about-hero-overlay"></div>
       <div className="about-hero-content">

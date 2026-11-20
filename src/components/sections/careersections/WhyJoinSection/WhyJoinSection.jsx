@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './WhyJoinSection.css';
 
@@ -37,7 +39,7 @@ const WhyJoinSection = ({
   return (
     <section 
       className="why-join-section"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
     >
       <div className="why-join-container">
         <div className="why-join-content">
@@ -58,7 +60,7 @@ const WhyJoinSection = ({
         </div>
 
         <div className="why-join-image">
-          <img src={image} alt="Join our team" />
+          <ResponsiveImage src={image} alt="Join our team" />
         </div>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './SafetyQualitySection.css';
 
@@ -6,7 +7,7 @@ const SafetyQualitySection = ({ image }) => {
     <section className="safety-quality-section">
       <div className="safety-quality-container">
         <div className="safety-quality-image-wrapper">
-          <img src={image} alt="Safety and Quality" className="safety-quality-image" />
+          <ResponsiveImage src={image} alt="Safety and Quality" className="safety-quality-image" />
         </div>
         <div className="safety-quality-content">
           <h2 className="safety-quality-title">

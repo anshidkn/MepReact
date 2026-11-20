@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsIntroSection.css';
 
@@ -21,7 +22,7 @@ const ProjectsIntroSection = ({
         </p>
         <div className="projects-intro-images">
           <div className="projects-intro-image projects-intro-image">
-            <img src={image1} alt="Project showcase 1" />
+            <ResponsiveImage src={image1} alt="Project showcase 1" />
           </div>
         </div>
       </div>

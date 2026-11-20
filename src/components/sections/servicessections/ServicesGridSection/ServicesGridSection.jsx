@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./ServicesGridSection.css";
@@ -64,7 +65,7 @@ const ServicesGridSection = ({ services }) => {
                 onClick={() => navigate(`/services/${service.id}`)}
               >
                 <div className="service-tile-image">
-                  <img src={service.image} alt={service.title} />
+                  <ResponsiveImage src={service.image} alt={service.title} />
                 </div>
 
                 <div className="service-tile-content">

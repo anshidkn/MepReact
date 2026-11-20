@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import amemcoWhiteLogo from "../../assets/amemcowhite.svg";
-import amemcoGrayLogo from "../../assets/amemcogray.svg";
+import amemcoWhiteLogo from "../../assets/variants/amemcowhite-156.webp";
+import amemcoGrayLogo from "../../assets/variants/amemcogray-156.webp";
 import CaretDown from "../../assets/CaretDown.png";
 import './Navbar.css';
 

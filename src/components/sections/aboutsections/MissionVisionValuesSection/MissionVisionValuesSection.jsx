@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './MissionVisionValuesSection.css';
 
@@ -28,13 +30,13 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
   return (
     <section 
       className="mvv-section"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
     >
       {/* Mission */}
       <div className="mvv-block mvv-mission">
         <div className="mvv-container mvv-container-mission">
           <div className="mvv-image-wrapper mvv-image-wrapper-mission">
-            <img src={missionImage} alt="Our Mission" className="mvv-image mvv-image-mission" />
+            <ResponsiveImage src={missionImage} alt="Our Mission" className="mvv-image mvv-image-mission" />
           </div>
           <div className="mvv-content mvv-content-mission">
             <h3 className="mvv-title">Our <span className="text-red">Mission</span></h3>
@@ -55,7 +57,7 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
             </p>
           </div>
           <div className="mvv-image-wrapper mvv-image-wrapper-vision">
-            <img src={visionImage} alt="Our Vision" className="mvv-image mvv-image-vision" />
+            <ResponsiveImage src={visionImage} alt="Our Vision" className="mvv-image mvv-image-vision" />
           </div>
         </div>
       </div>

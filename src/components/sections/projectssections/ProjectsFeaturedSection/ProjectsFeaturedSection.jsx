@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './ProjectsFeaturedSection.css';
@@ -17,7 +18,7 @@ const ProjectsFeaturedSection = ({
           {projects.map((project) => (
             <div key={project.id} className="project-card">
               <div className="project-card-image">
-                <img src={project.image} alt={project.title} />
+                <ResponsiveImage src={project.image} alt={project.title} />
                 <div className="project-image-tag">
                   {project.tag}
                 </div>

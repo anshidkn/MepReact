@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './ProjectsDetailSections.css';
@@ -27,7 +28,7 @@ const ProjectDetailContent = ({
           {/* Image Column */}
           <div className="project-detail-image-col">
             <div className="project-detail-image-wrapper">
-              <img src={mainImage} alt={title} />
+              <ResponsiveImage src={mainImage} alt={title} />
             </div>
           </div>
 

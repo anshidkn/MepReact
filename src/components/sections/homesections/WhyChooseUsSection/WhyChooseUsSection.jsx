@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import CheckItem from '../../../CheckItem';
 import './WhyChooseUsSection.css';
@@ -37,7 +38,7 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
             <div className="why-figma-grid">
               {/* Large top image with rounded TOP-RIGHT corner */}
               <div className="figma-img-large">
-                <img
+                <ResponsiveImage
                   src={homeImage1}
                   alt="Engineers working"
                 />
@@ -47,7 +48,7 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
               <div className="figma-bottom-row">
                 {/* Small overlapping image */}
                 <div className="figma-img-small">
-                  <img
+                  <ResponsiveImage
                     src={homeImage2}
                     alt="Construction crane"
                   />

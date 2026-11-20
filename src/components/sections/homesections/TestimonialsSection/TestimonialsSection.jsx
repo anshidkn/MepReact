@@ -1,3 +1,4 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useState } from 'react';
 import './TestimonialsSection.css';
 
@@ -92,7 +93,7 @@ const TestimonialsSection = () => {
                 </div>
                 <div className="testimonial-header">
                   <div className="testimonial-avatar">
-                    <img src={testimonial.image} alt={testimonial.name} />
+                    <ResponsiveImage src={testimonial.image} alt={testimonial.name} />
                   </div>
                   <div className="testimonial-info">
                     <h4>{testimonial.name}</h4>

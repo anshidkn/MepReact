@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React from 'react';
 import './WeHereToHelpSection.css';
 
@@ -50,7 +51,7 @@ const WeHereToHelpSection = ({
   return (
     <section 
       className="we-here-section"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
     >
       <div className="we-here-container">
         {/* Left - Contact Info */}

@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React from 'react';
 import './NumbersTrustSection.css';
 
@@ -19,7 +20,7 @@ const NumbersTrustSection = ({ backgroundImage }) => {
         </div>
 
         <div className="numbers-trust-stats"
-        style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+        style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
         >
           {stats.map((stat, index) => (
             <div key={index} className="numbers-trust-stat">

@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from '../../shared/media/variants';
+import ResponsiveImage from '../../shared/media/ResponsiveImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import ctaBg from '../../assets/cta_bg.png';
@@ -8,12 +10,12 @@ const CtaSection = () => {
   return (
     <section 
       className="cta-section"
-      style={{ backgroundImage: `url(${ctaBg})` }}
+      style={{ backgroundImage: `url(${optimizedImageUrl(ctaBg)})` }}
     >
       <div className="cta-container">
         <div className="cta-card">
           <div className="cta-image-wrapper">
-            <img
+            <ResponsiveImage
               src={engineerImg}
               alt="MEP Engineer"
               className="cta-image"

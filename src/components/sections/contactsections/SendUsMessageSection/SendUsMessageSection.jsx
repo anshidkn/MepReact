@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
+import React, { useRef, useState } from 'react';
+import { submitContact } from '../../../../shared/api/submissions';
 import './SendUsMessageSection.css';
 
 const SendUsMessageSection = ({ 
@@ -12,8 +14,11 @@ const SendUsMessageSection = ({
     email: '',
     phone: '',
     company: '',
-    message: ''
+    message: '',
+    websiteTrap: ''
   });
+  const [status, setStatus] = useState({ state: 'idle', message: '' });
+  const retryKey = useRef(crypto.randomUUID());
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -23,10 +28,17 @@ const SendUsMessageSection = ({
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Contact form submitted:', formData);
-    // Handle form submission logic here
+    setStatus({ state: 'pending', message: 'Sending your message…' });
+    try {
+      const receiptId = await submitContact(formData, retryKey.current);
+      setStatus({ state: 'success', message: `Message received. Reference: ${receiptId}` });
+      retryKey.current = crypto.randomUUID();
+      setFormData({ firstName: '', lastName: '', email: '', phone: '', company: '', message: '', websiteTrap: '' });
+    } catch (error) {
+      setStatus({ state: 'error', message: error.message });
+    }
   };
 
   return (
@@ -34,7 +46,7 @@ const SendUsMessageSection = ({
       <div className="send-us-container">
         {/* Left Image */}
         <div className="send-us-image">
-          <img src={image} alt="Contact us" />
+          <ResponsiveImage src={image} alt="Contact us" />
         </div>
 
         {/* Right Form */}
@@ -43,9 +55,12 @@ const SendUsMessageSection = ({
           <p className="send-us-subtitle">{subtitle}</p>
           
           <form className="send-us-form" onSubmit={handleSubmit}>
+            <div className="form-trap" aria-hidden="true"><label htmlFor="contact-website">Website</label><input id="contact-website" name="websiteTrap" value={formData.websiteTrap} onChange={handleChange} tabIndex="-1" autoComplete="off" /></div>
             <div className="form-row">
               <div className="form-group">
+                <label htmlFor="contact-first-name">First Name *</label>
                 <input
+                  id="contact-first-name"
                   type="text"
                   name="firstName"
                   placeholder="First Name *"
@@ -55,7 +70,9 @@ const SendUsMessageSection = ({
                 />
               </div>
               <div className="form-group">
+                <label htmlFor="contact-last-name">Last Name *</label>
                 <input
+                  id="contact-last-name"
                   type="text"
                   name="lastName"
                   placeholder="Last Name *"
@@ -68,7 +85,9 @@ const SendUsMessageSection = ({
 
             <div className="form-row">
               <div className="form-group">
+                <label htmlFor="contact-email">Email Address *</label>
                 <input
+                  id="contact-email"
                   type="email"
                   name="email"
                   placeholder="Email Address *"
@@ -78,7 +97,9 @@ const SendUsMessageSection = ({
                 />
               </div>
               <div className="form-group">
+                <label htmlFor="contact-phone">Phone Number *</label>
                 <input
+                  id="contact-phone"
                   type="tel"
                   name="phone"
                   placeholder="Phone Number *"
@@ -91,7 +112,9 @@ const SendUsMessageSection = ({
 
             <div className="form-row">
               <div className="form-group form-group-full">
+                <label htmlFor="contact-company">Company Name (Optional)</label>
                 <input
+                  id="contact-company"
                   type="text"
                   name="company"
                   placeholder="Company Name (Optional)"
@@ -102,17 +125,22 @@ const SendUsMessageSection = ({
             </div>
 
             <div className="form-group form-group-full">
+              <label htmlFor="contact-message">Message *</label>
               <textarea
+                id="contact-message"
                 name="message"
                 placeholder="Write your message"
                 value={formData.message}
                 onChange={handleChange}
                 rows="4"
+                required
+                minLength="5"
               ></textarea>
             </div>
 
-            <button type="submit" className="send-us-btn">
-              Send
+            <p role="status" aria-live="polite" className={`form-status form-status-${status.state}`}>{status.message}</p>
+            <button type="submit" className="send-us-btn" disabled={status.state === 'pending'}>
+              {status.state === 'pending' ? 'Sending…' : 'Send'}
             </button>
           </form>
         </div>

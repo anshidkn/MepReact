@@ -1,3 +1,5 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./ServiceDetailSection.css";
@@ -45,7 +47,7 @@ const ServiceDetailSection = ({ service, silverShade }) => {
       {/* Content Section - Full Width Background */}
       <div 
         className="service-detail-content-wrapper"
-        style={silverShade ? { backgroundImage: `url(${silverShade})` } : {}}
+        style={silverShade ? { backgroundImage: `url(${optimizedImageUrl(silverShade)})` } : {}}
       >
         <div className="service-detail-content">
           <div className="service-detail-list">
@@ -68,7 +70,7 @@ const ServiceDetailSection = ({ service, silverShade }) => {
 
           <div className="service-detail-image">
             {service.image ? (
-              <img src={service.image} alt={service.servicesTitle} />
+              <ResponsiveImage src={service.image} alt={service.servicesTitle} />
             ) : (
               <div className="service-detail-image-placeholder" />
             )}

@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React from 'react';
 import './ProjectsDetailSections.css';
 
@@ -5,7 +6,7 @@ const ProjectDetailScope = ({ scopeItems = [], backgroundImage }) => {
   return (
     <section
       className="project-detail-scope"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
     >
       <div className="project-detail-scope-container">
         <h2 className="scope-title">

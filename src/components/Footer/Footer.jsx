@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import amemcoLogo from '../../assets/amemcogray.svg';
+import amemcoLogo from '../../assets/variants/amemcogray-156.webp';
 import faceBookIcon from '../../assets/facebook.svg';
 import instagramIcon from '../../assets/instagram.svg';
 import linkedinIcon from '../../assets/linkedin.svg';
