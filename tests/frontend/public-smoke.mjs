@@ -25,6 +25,8 @@ try {
       assert.equal(await page.locator('main h1').count() > 0, true, `${width}: ${route} heading`);
       assert.equal(await page.locator('.not-found-page').count(), 0, `${width}: ${route} should resolve`);
     }
+    await page.goto(new URL('services/unknown-service', base).href);
+    assert.equal(await page.getByRole('heading', { name: 'Service not found' }).count(), 1, 'unknown service has a clear state');
     await page.goto(new URL('projects', base).href);
     const cardImage = page.locator('.project-card-image img').first();
     await cardImage.waitFor();
@@ -34,6 +36,18 @@ try {
     assert.match(await cardImage.evaluate((image) => image.currentSrc), /\.webp/, 'browser selects optimized image');
     await page.locator('.project-card-btn').first().click();
     assert.match(page.url(), /projects\/luxury-residential-villa-dubai$/, 'project card uses canonical slug');
+    await page.goto(new URL('services', base).href);
+    await page.locator('.service-tile').first().focus();
+    await page.keyboard.press('Enter');
+    assert.match(page.url(), /services\/mechanical$/, 'service card supports keyboard navigation');
+    await page.goto(new URL('projects/luxury-residential-villa-dubai', base).href);
+    const galleryOpener = page.getByRole('button', { name: /Open Luxury Residential Villa.*gallery image 1/i });
+    await galleryOpener.click();
+    await page.getByRole('dialog', { name: /gallery/i }).waitFor();
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('.lightbox-counter').innerText(), /^2 \/ 9$/);
+    await page.keyboard.press('Escape');
+    assert.equal(await galleryOpener.evaluate((node) => node === document.activeElement), true, 'gallery returns focus');
     if (width === 1280) {
       await page.goto(base);
       const trigger = page.getByRole('button', { name: 'Services', exact: true });

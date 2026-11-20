@@ -1,7 +1,7 @@
 import { optimizedImageUrl } from '../../../../shared/media/variants';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "./ServiceDetailSection.css";
 
 const CheckIcon = () => (
@@ -11,20 +11,15 @@ const CheckIcon = () => (
 );
 
 const ServiceDetailSection = ({ service, silverShade }) => {
-  const navigate = useNavigate();
-
   return (
     <section className="service-detail-section">
       {/* Breadcrumb & Intro - Contained */}
       <div className="service-detail-container">
         {/* Breadcrumb */}
         <div className="service-detail-breadcrumb">
-          <span
-            className="breadcrumb-link"
-            onClick={() => navigate("/services")}
-          >
+          <Link className="breadcrumb-link" to="/services">
             Services
-          </span>
+          </Link>
           <span className="breadcrumb-separator">&gt;</span>
           <span className="breadcrumb-current">
             {service.breadcrumb}

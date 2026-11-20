@@ -81,7 +81,7 @@ const TestimonialsSection = () => {
         </h2>
 
         <div className="testimonials-slider">
-          <button className="slider-arrow slider-arrow-left" onClick={handlePrev}>
+          <button type="button" className="slider-arrow slider-arrow-left" onClick={handlePrev} aria-label="Previous testimonials">
             <ArrowLeft />
           </button>
 
@@ -105,7 +105,7 @@ const TestimonialsSection = () => {
             ))}
           </div>
 
-          <button className="slider-arrow slider-arrow-right" onClick={handleNext}>
+          <button type="button" className="slider-arrow slider-arrow-right" onClick={handleNext} aria-label="Next testimonials">
             <ArrowRight />
           </button>
         </div>
@@ -114,8 +114,11 @@ const TestimonialsSection = () => {
           {Array.from({ length: totalSlides }).map((_, index) => (
             <button
               key={index}
+              type="button"
               className={`slider-dot ${index === activeSlide ? 'active' : ''}`}
               onClick={() => setActiveSlide(index)}
+              aria-label={`Show testimonials page ${index + 1}`}
+              aria-current={index === activeSlide ? 'true' : undefined}
             />
           ))}
         </div>

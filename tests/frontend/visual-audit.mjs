@@ -4,8 +4,8 @@ import path from 'node:path';
 
 const auditRequire = createRequire(path.resolve('../mep-browser-audit/package.json'));
 const { chromium } = auditRequire('playwright');
-const base = process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:5173/MepReact/';
-const output = process.env.SCREENSHOT_DIR || path.resolve('tests/frontend/output');
+const base = process.argv[3] || process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:5173/MepReact/';
+const output = process.argv[2] || process.env.SCREENSHOT_DIR || path.resolve('tests/frontend/output');
 const widths = [320, 375, 430, 768, 1024, 1280, 1440];
 const projects = ['luxury-residential-villa-dubai', 'commercial-office-building-sharjah', 'warehouse-facility-jebel-ali', 'retail-showroom-dubai', 'corporate-office-fit-out-abu-dhabi', 'residential-apartment'];
 const services = ['mechanical', 'electrical', 'plumbing', 'fire-fighting', 'low-current', 'amc'];

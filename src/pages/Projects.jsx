@@ -1,4 +1,5 @@
 import React from 'react';
+import { projectSlugs } from '../features/projects/projectSlugs';
 
 // Assets
 import projectsBg from "../assets/pages_bg.jpg";
@@ -29,7 +30,7 @@ const Projects = () => {
   const featuredProjects = [
     {
       id: 1,
-      slug: 'luxury-residential-villa-dubai',
+      slug: projectSlugs.luxuryVilla,
       image: ProjectFeatureImage1,
       tag: "Residential",
       title: "Luxury Residential Villa – Dubai",
@@ -37,7 +38,7 @@ const Projects = () => {
     },
     {
       id: 2,
-      slug: 'commercial-office-building-sharjah',
+      slug: projectSlugs.commercialOffice,
       image: ProjectFeatureImage2,
       tag: "Commercial",
       title: "Commercial Office Building – Sharjah",
@@ -45,7 +46,7 @@ const Projects = () => {
     },
     {
       id: 3,
-      slug: 'warehouse-facility-jebel-ali',
+      slug: projectSlugs.warehouse,
       image: ProjectFeatureImage3,
       tag: "Industrial",
       title: "Warehouse Facility – Jebel Ali",
@@ -53,7 +54,7 @@ const Projects = () => {
     },
     {
       id: 4,
-      slug: 'retail-showroom-dubai',
+      slug: projectSlugs.retailShowroom,
       image: ProjectFeatureImage4,
       tag: "Commercial",
       title: "Retail Showroom – Dubai",
@@ -61,7 +62,7 @@ const Projects = () => {
     },
     {
       id: 5,
-      slug: 'corporate-office-fit-out-abu-dhabi',
+      slug: projectSlugs.corporateOffice,
       image: ProjectFeatureImage5,
       tag: "Commercial",
       title: "Corporate Office Fit-Out – Abu Dhabi",
@@ -69,7 +70,7 @@ const Projects = () => {
     },
     {
       id: 6,
-      slug: 'residential-apartment',
+      slug: projectSlugs.residentialApartment,
       image: ProjectFeatureImage6,
       tag: "Residential",
       title: "Residential Apartment",

@@ -1,4 +1,5 @@
 import React from 'react';
+import { serviceSlugs } from '../features/services/serviceSlugs';
 
 // Assets
 import servicesBg from "../assets/pages_bg.jpg";
@@ -18,37 +19,37 @@ import CtaSection from '../components/CtaSection';
 const Services = () => {
   const services = [
     {
-      id: 'mechanical',
+      id: serviceSlugs.mechanical,
       image: serviceImg1,
       title: 'Mechanical (HVAC)',
       description: 'DX, VRF/VRV, chilled water systems, ducting, ventilation & smoke management.',
     },
     {
-      id: 'electrical',
+      id: serviceSlugs.electrical,
       image: serviceImg2,
       title: 'Electrical Engineering',
       description: 'MDB/SMDB/DB installations, busbar systems, containment, cable laying & full power distribution.',
     },
     {
-      id: 'plumbing',
+      id: serviceSlugs.plumbing,
       image: serviceImg3,
       title: 'Plumbing & Drainage',
       description: 'Water supply, drainage, sanitary ware, tank installation, pump systems & piping networks.',
     },
     {
-      id: 'fire-fighting',
+      id: serviceSlugs.fireFighting,
       image: serviceImg4,
       title: 'Fire Fighting & Fire Alarm',
       description: 'Sprinklers, pumps, hose/dry riser, emergency lighting, HSSD, fire alarm & system commissioning.',
     },
     {
-      id: 'low-current',
+      id: serviceSlugs.lowCurrent,
       image: serviceImg5,
       title: 'Low-Current (ELV)',
       description: 'Access control, CCTV, GRMS, IP communication, AV systems, BMS, lighting, controls & structured cabling.',
     },
     {
-      id: 'amc',
+      id: serviceSlugs.amc,
       image: serviceImg6,
       title: 'AMC & Facility Maintenance',
       description: 'Preventive/reactive maintenance for HVAC, electrical, plumbing, fire safety & ELV systems.',

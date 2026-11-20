@@ -1,5 +1,6 @@
 import React from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { serviceSlugs } from '../features/services/serviceSlugs';
+import { useParams, Link } from 'react-router-dom';
 
 // Assets
 import servicesBg from "../assets/pages_bg.jpg";
@@ -17,7 +18,7 @@ import CtaSection from '../components/CtaSection';
 
 // Service Data
 const servicesData = {
-  'mechanical': {
+  [serviceSlugs.mechanical]: {
     breadcrumb: 'Mechanical (HVAC)',
     category: 'Mechanical (HVAC) Engineering Solutions',
     title: 'Efficient, reliable, and compliant HVAC systems',
@@ -34,7 +35,7 @@ const servicesData = {
     ],
     image: serviceImg1,
   },
-  'electrical': {
+  [serviceSlugs.electrical]: {
     breadcrumb: 'Electrical Engineering',
     category: 'Electrical Engineering Solutions',
     title: 'Safe, efficient, and code-compliant electrical systems',
@@ -51,7 +52,7 @@ const servicesData = {
     ],
     image: serviceImg2,
   },
-  'plumbing': {
+  [serviceSlugs.plumbing]: {
     breadcrumb: 'Plumbing & Drainage',
     category: 'Plumbing & Drainage Solutions',
     title: 'Reliable plumbing systems designed for',
@@ -68,7 +69,7 @@ const servicesData = {
     ],
     image: serviceImg3,
   },
-  'fire-fighting': {
+  [serviceSlugs.fireFighting]: {
     breadcrumb: 'Fire Fighting & Fire Alarm',
     category: 'Fire Fighting & Fire Alarm Solutions',
     title: 'Life-safety systems engineered for',
@@ -85,7 +86,7 @@ const servicesData = {
     ],
     image: serviceImg4,
   },
-  'low-current': {
+  [serviceSlugs.lowCurrent]: {
     breadcrumb: 'Low-Current (ELV)',
     category: 'Low-Current (ELV) System Solutions',
     title: 'Smart building systems for',
@@ -102,7 +103,7 @@ const servicesData = {
     ],
     image: serviceImg5,
   },
-  'amc': {
+  [serviceSlugs.amc]: {
     breadcrumb: 'AMC & Facility Maintenance',
     category: 'AMC & Facility Maintenance Solutions',
     title: 'Comprehensive maintenance services for',
@@ -128,7 +129,7 @@ const ServiceDetail = () => {
   const service = servicesData[serviceId];
   
   if (!service) {
-    return <Navigate to="/services" replace />;
+    return <section className="not-found-page"><h1>Service not found</h1><p>We couldn’t find the service you requested.</p><Link to="/services">Browse services</Link></section>;
   }
 
   return (
