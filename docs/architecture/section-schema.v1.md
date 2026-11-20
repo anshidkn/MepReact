@@ -1,6 +1,6 @@
-# Page-section payload registry — API v1.0.0
+# Page-section payload registry — API contract v1.0.1 (additive)
 
-This registry is normative for `GET/PATCH /api/v1/{public|admin}/pages/{key}`. It covers the **44 rendered section instances** in [baseline fixture](../content/fixtures/baseline-content.v1.json): six page keys plus service/project detail templates. The fixture retains exact source text, line breaks, props, ordering and provenance; implementation maps those values into these semantic fields without rewriting copy. No fields beyond those listed are accepted for a section in v1.
+This registry is normative for page-section responses and `GET/PATCH /api/v1/admin/pages/{key}/sections/{sectionKey}`. It covers the **44 rendered section instances** in [baseline fixture](../content/fixtures/baseline-content.v1.json): six page keys plus service/project detail templates. The fixture retains exact source text, line breaks, props, ordering and provenance; implementation maps those values into these semantic fields without rewriting copy. Revision 1.0.1 adds `content.formCopy` to the two existing form sections; no existing field is renamed or removed.
 
 ## Common shape and null rules
 
@@ -18,7 +18,9 @@ This registry is normative for `GET/PATCH /api/v1/{public|admin}/pages/{key}`. I
 
 `key,type,order,enabled,content,media,recordRefs` are **required and non-null** on every section. `order` is an integer ≥0, unique within a page. `enabled` is boolean. `content`, `media`, `recordRefs` are objects, even when empty. Unknown keys are rejected with 400. In the table below, **all listed fields are required and non-null unless suffixed `?` (optional, omit when absent) or `|null` (required key whose value may be null)**. Empty string is not a substitute for null; an originally empty string in the baseline is retained if visibly meaningful. Optional fields may not be sent as null unless `|null` is stated.
 
-Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:boolean}]}` (nonempty, exact display order and explicit `<br />` boundaries); `Action = {label:string,target:string|null}`; `Media = {id:UUID,url:HTTPS string,alt:string,width:int,height:int,focalPoint:{x:number,y:number}|null}`; `TextItem = {id:UUID,order:int,text:string}`; `Stat = {id:UUID,order:int,number:string,labelLines:string[]}`. For migration fixtures, each media item also carries `sourcePath`/SHA-256 provenance server-side; those fields are not public response keys. External Unsplash defaults have provider `external_url` and URL, with no local SHA-256.
+Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:boolean}]}` (nonempty, exact display order and explicit `<br />` boundaries); `Action = {label:string,target:string|null}`; `Media = {id:UUID,url:HTTPS string,alt:string,width:int|null,height:int|null,focalPoint:{x:number,y:number}|null}`; `TextItem = {id:UUID,order:int,text:string}`; `Stat = {id:UUID,order:int,number:string,labelLines:string[]}`. For migration fixtures, each media item also carries `sourcePath`/SHA-256 provenance server-side; those fields are not public response keys. External Unsplash defaults have provider `external_url` and URL, with no local SHA-256.
+
+`FormFieldCopy = {label:string|null,placeholder:string|null,helpText:string|null}`. `formCopy.fields` is a fixed object keyed by the submission field names specified in the two rows below; it must not contain `websiteTrap`, `challengeToken`, or server-only fields. Each field has all three keys, including explicit null for absent baseline copy. Contact `formCopy` also has `submitButtonLabel:string`. Careers `formCopy` has `browseButtonLabel:string`, `selectedFileLabel:string`, and `submitButtonLabel:string`. The contact subtitle is already `content.body`; no second copy is introduced. The [form examples](examples/README.md) provide exact baseline placeholders and buttons plus provenance for accessibility labels added by the Frontend Agent. Labels and help text are editorial display text. Required fields, allowed MIME/extensions, file size, length limits, challenge, anti-spam, server error codes, and eligibility to submit are code/policy validation rules and cannot be weakened by a content edit. The frontend derives `required`, `type`, `accept`, and constraints from the fixed form definition, never from an asterisk in editable copy.
 
 `Action.target=null` is allowed solely for the existing inert home hero CTA in a baseline-imported record, including its initial published parity snapshot, with a `legacyDestinationReview` flag. Existing broken raw targets remain in the extraction fixture and baseline publication with review flags; any newly created or changed action must have a reviewed internal route or HTTPS target. Publication of corrected destinations needs owner approval. Rich HTML and arbitrary CSS/JS are rejected. Text is escaped on render. Media slots in the table are `Media` unless marked nullable. A decorative slot may remain the bundled original until its Cloudinary association is approved.
 
@@ -56,11 +58,11 @@ Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:b
 | careers.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
 | careers.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | Preserve three title fragments and break. |
 | careers.why_join / `checklist_media` | `heading:Heading,body:string,items:TextItem[5]` | `primary,background` | none | — |
-| careers.submit_resume / `form_intro` | `heading:Heading` | `primary,background` | none | Form labels/placeholders are part of the baseline fixture; validation/status copy is new implementation UI copy. |
+| careers.submit_resume / `form_intro` | `heading:Heading,formCopy:{fields:{firstName,lastName,email,phone,expertise,experience,resume,message}:FormFieldCopy,browseButtonLabel:string,selectedFileLabel:string,submitButtonLabel:string}` | `primary,background` | none | `background` is the CSS-linked `cta_bg.png`, not a page prop. Original placeholders and Browse/Send remain exact; original source supplied no separate field labels or help text. |
 | contact.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
 | contact.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | — |
 | contact.here_to_help / `contact_details` | `heading:Heading,body:string,contact:{address,phone,email,website},map:{lat,lng}` | `background` | none | Page-rendered phone differs from footer; preserve override. |
-| contact.send_message / `form_intro` | `heading:Heading,body:string` | `primary` | none | Current subtitle becomes body. |
+| contact.send_message / `form_intro` | `heading:Heading,body:string,formCopy:{fields:{firstName,lastName,email,phone,company,message}:FormFieldCopy,submitButtonLabel:string}` | `primary` | none | Current subtitle becomes body. Original source supplied no separate field labels or per-field help text. |
 | service_detail.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | `serviceSlugs:string[6]` | `activeSlug:string` is route-derived and **not persisted**; existing detail uses tabs. |
 | service_detail.detail / `service_detail` | `breadcrumbLabel:string,offersLabel:string,offersHeading:Heading` | `background` | `serviceSlug:string` | Service-specific copy/offerings/image come from a pinned Service revision. |
 | service_detail.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
@@ -72,6 +74,8 @@ Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:b
 | project_detail.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
 
 The `service_detail` and `project_detail` rows are **template definitions**, not 12 separately editable Page records. Their domain references are resolved per route. Baseline fixture includes `sourceExpression` values for route-derived props; those are not literal defaults to write to Postgres.
+
+The 44 `(page,section)` keys in this table match the 44 keys in the immutable baseline fixture. `npm run` is not needed for the registry check: `node docs/testing/verify-section-contract.mjs` checks exact key coverage, order, original form placeholders/buttons, and required form-copy fields. This establishes structural representability; full 18-route DOM/text/media parity remains a separate integration gate before the first CMS publication.
 
 ## Migration parity requirement
 
