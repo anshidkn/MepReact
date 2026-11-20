@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 
 const auditRequire = createRequire(path.resolve('../mep-browser-audit/package.json'));
 const { chromium } = auditRequire('playwright');
 const origin = 'http://127.0.0.1:5173';
-const output = process.env.ADMIN_SCREENSHOT_DIR || path.resolve('tests/frontend/admin-output');
+const output = process.env.ADMIN_SCREENSHOT_DIR || path.join(os.tmpdir(), 'mep-admin-browser-audit');
 await mkdir(output, { recursive: true });
 const devShell = (await (await fetch(`${origin}/MepReact/`)).text()).replace('/MepReact/src/main.jsx', '/MepReact/src/adminMain.jsx');
 
