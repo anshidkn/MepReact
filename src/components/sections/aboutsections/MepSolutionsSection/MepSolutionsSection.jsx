@@ -14,9 +14,8 @@ const MepSolutionsSection = ({ services }) => {
 
         <div className="mep-solutions-grid">
           {services.map((service, index) => (
-            <a
+            <div
               key={index}
-              href={service.link || "#"}
               className="mep-solution-pill"
             >
               <div className="mep-solution-avatar">
@@ -33,7 +32,7 @@ const MepSolutionsSection = ({ services }) => {
                   </span>
                 )}
               </div>
-            </a>
+            </div>
           ))}
         </div>
       </div>

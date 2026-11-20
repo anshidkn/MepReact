@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import redDiamond from "../../../../assets/red_diamond.png";
 import "./ServicesHeroSection.css";
 
 const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) => {
@@ -50,7 +51,9 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
                 <button
                   key={tab.id}
                   className={getTabClasses(tab.id, index)}
+                  style={activeTab === tab.id ? { backgroundImage: `url(${redDiamond})` } : undefined}
                   onClick={() => navigate(`/services/${tab.id}`)}
+                  aria-current={activeTab === tab.id ? 'page' : undefined}
                 >
                   {tab.label}
                 </button>

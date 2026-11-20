@@ -7,9 +7,12 @@ import './Navbar.css';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMobileServicesOpen, setIsMobileServicesOpen] = useState(false);
   const location = useLocation();
+  const [mobileMenu, setMobileMenu] = useState({ path: '', open: false });
+  const [mobileServices, setMobileServices] = useState({ path: '', open: false });
+  const [desktopServicesOpen, setDesktopServicesOpen] = useState(false);
+  const isMobileMenuOpen = mobileMenu.path === location.pathname && mobileMenu.open;
+  const isMobileServicesOpen = mobileServices.path === location.pathname && mobileServices.open;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -20,12 +23,6 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu when route changes
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-    setIsMobileServicesOpen(false);
-  }, [location]);
-
   const isActive = (path) => {
     if (path === '/') {
       return location.pathname === '/';
@@ -33,13 +30,15 @@ const Navbar = () => {
     return location.pathname.startsWith(path);
   };
 
-  const toggleMobileServices = (e) => {
-    e.preventDefault();
-    setIsMobileServicesOpen(!isMobileServicesOpen);
-  };
+  const toggleMobileServices = () => setMobileServices({ path: location.pathname, open: !isMobileServicesOpen });
 
   return (
-    <nav className={`navbar fixed top-0 left-0 w-full z-50 ${isScrolled ? 'scrolled' : ''}`}>
+    <nav aria-label="Main navigation" className={`navbar fixed top-0 left-0 w-full z-50 ${isScrolled ? 'scrolled' : ''}`} onKeyDown={(event) => {
+      if (event.key === 'Escape') {
+        setDesktopServicesOpen(false);
+        setMobileMenu({ path: location.pathname, open: false });
+      }
+    }}>
       <div className="container">
         <div className="navbar-content">
           {/* Logo */}
@@ -62,14 +61,15 @@ const Navbar = () => {
             </li>
 
             {/* SERVICES DROPDOWN */}
-            <li className="navbar-dropdown">
-              <span className={`dropdown-trigger ${isActive('/services') ? 'active' : ''}`}>
+            <li className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
+              <button type="button" className={`dropdown-trigger ${isActive('/services') ? 'active' : ''}`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}>
                 Services
                 <img src={CaretDown} alt="" className="dropdown-caret" />
-              </span>
+              </button>
 
-              <div className="dropdown-menu-wrapper">
+              <div className="dropdown-menu-wrapper" id="desktop-services-menu">
                 <ul className="dropdown-menu">
+                  <li><Link to="/services" onClick={() => setDesktopServicesOpen(false)}>All Services</Link></li>
                   <li><Link to="/services/mechanical">Mechanical (HVAC)</Link></li>
                   <li><Link to="/services/electrical">Electrical Engineering</Link></li>
                   <li><Link to="/services/plumbing">Plumbing & Drainage</Link></li>
@@ -96,8 +96,11 @@ const Navbar = () => {
           {/* Mobile Menu Toggle */}
           <button
             className={`navbar-mobile-toggle ${isMobileMenuOpen ? 'active' : ''}`}
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle mobile menu"
+            type="button"
+            onClick={() => setMobileMenu({ path: location.pathname, open: !isMobileMenuOpen })}
+            aria-label={isMobileMenuOpen ? 'Close mobile menu' : 'Open mobile menu'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
             <span></span>
             <span></span>
@@ -107,7 +110,7 @@ const Navbar = () => {
       </div>
 
       {/* Mobile Menu */}
-      <div className={`navbar-mobile-menu ${isMobileMenuOpen ? 'active' : ''}`}>
+      <div id="mobile-navigation" className={`navbar-mobile-menu ${isMobileMenuOpen ? 'active' : ''}`}>
         <Link to="/" className={isActive('/') ? 'active' : ''}>
           Home
         </Link>
@@ -121,6 +124,9 @@ const Navbar = () => {
           <button 
             className={`mobile-services-title ${isActive('/services') ? 'active' : ''}`}
             onClick={toggleMobileServices}
+            type="button"
+            aria-expanded={isMobileServicesOpen}
+            aria-controls="mobile-services-links"
           >
             Services
             <img 
@@ -130,7 +136,8 @@ const Navbar = () => {
             />
           </button>
 
-          <div className={`mobile-services-links ${isMobileServicesOpen ? 'open' : ''}`}>
+          <div id="mobile-services-links" className={`mobile-services-links ${isMobileServicesOpen ? 'open' : ''}`}>
+            <Link to="/services">All Services</Link>
             <Link to="/services/mechanical">Mechanical (HVAC)</Link>
             <Link to="/services/electrical">Electrical Engineering</Link>
             <Link to="/services/plumbing">Plumbing & Drainage</Link>

@@ -74,9 +74,9 @@ const ProjectExcellenceSection = ({
             <div className="project-slide-overlay"></div>
             
             {/* View Details Button - appears on hover */}
-            <a href={project.link} className="project-view-btn">
+            <button type="button" disabled title="Project detail destination awaits content-owner approval" className="project-view-btn">
               View Details <ArrowIcon />
-            </a>
+            </button>
             
             {/* Project Info - appears on hover */}
             <div className="project-info">

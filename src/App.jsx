@@ -18,16 +18,20 @@ import Projects from './pages/Projects';
 import ProjectDetails from './pages/ProjectDetail';
 import Careers from './pages/Careers';
 import ContactUs from './pages/ContactUs';
+import NotFound from './pages/NotFound';
+
+const publicRouteBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 const App = () => {
   return (
-    <Router basename="/MepReact">
+    <Router basename={publicRouteBase}>
       <div className="app">
+        <a className="skip-link" href="#main-content">Skip to content</a>
         {/* Navbar - appears on all pages */}
         <Navbar />
         
         {/* Main Content */}
-        <main className="main-content">
+        <main id="main-content" className="main-content" tabIndex="-1">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<AboutUs />} />
@@ -37,6 +41,7 @@ const App = () => {
             <Route path="/projects/:projectId" element={<ProjectDetails />} />
             <Route path="/careers" element={<Careers />} />
             <Route path="/contact" element={<ContactUs />} /> 
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         

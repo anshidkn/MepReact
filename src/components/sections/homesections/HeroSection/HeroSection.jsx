@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import './HeroSection.css';
 
 const HeroSection = ({ sliderImages }) => {
@@ -101,7 +102,7 @@ const HeroSection = ({ sliderImages }) => {
         </p>
 
         {/* CTA Button */}
-        <button
+        <Link to="/services"
           className="text-white font-semibold rounded-[50px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:opacity-90 active:translate-y-0"
           style={{
             padding: '16px 20px',
@@ -109,7 +110,7 @@ const HeroSection = ({ sliderImages }) => {
           }}
         >
           Explore Our Services
-        </button>
+        </Link>
       </div>
 
       {/* Navigation Dots */}

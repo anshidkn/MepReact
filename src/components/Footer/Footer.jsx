@@ -18,7 +18,7 @@ const Footer = () => {
     { name: 'Projects', path: '/projects' },
     { name: 'Careers', path: '/careers' },
     { name: 'Contact Us', path: '/contact' },
-    { name: 'Request a Quote', path: '/quote' },
+    { name: 'Request a Quote', path: null },
   ];
 
   const services = [
@@ -63,7 +63,7 @@ const Footer = () => {
             <ul className="footer-links">
               {quickLinks.map((link, index) => (
                 <li key={index}>
-                  <Link to={link.path}>{link.name}</Link>
+                  {link.path ? <Link to={link.path}>{link.name}</Link> : <span title="Destination awaiting content-owner approval">{link.name}</span>}
                 </li>
               ))}
             </ul>
@@ -75,7 +75,7 @@ const Footer = () => {
             <ul className="footer-links">
               {services.map((service, index) => (
                 <li key={index}>
-                  <Link to={service.path}>{service.name}</Link>
+                  <span title="Service destination awaiting content-owner approval">{service.name}</span>
                 </li>
               ))}
             </ul>

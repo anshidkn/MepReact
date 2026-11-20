@@ -6,8 +6,7 @@ const ProjectsIntroSection = ({
   title,
   titleHighlight,
   description,
-  image1,
-  image2
+  image1
 }) => {
   return (
     <section className="projects-intro-section">

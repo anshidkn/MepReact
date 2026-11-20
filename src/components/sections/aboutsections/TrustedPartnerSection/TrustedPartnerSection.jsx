@@ -1,7 +1,7 @@
 import React from 'react';
 import './TrustedPartnerSection.css';
 
-const TrustedPartnerSection = ({ image, backgroundImage }) => {
+const TrustedPartnerSection = ({ image }) => {
   return (
     <section className="trusted-partner-section">
       <div className="trusted-partner-container">

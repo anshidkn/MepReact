@@ -1,8 +1,7 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import "./ProjectsHeroSection.css";
 
-const ProjectsHeroSection = ({ backgroundImage, activeTab, showTabs = true }) => {
+const ProjectsHeroSection = ({ backgroundImage }) => {
   return (
     <section
       className="projects-hero"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import ServiceCard from '../../../ServiceCard';
 import './CoreServicesSection.css';
 
@@ -74,12 +75,12 @@ const CoreServicesSection = ({
         </div>
 
         <div className="text-center">
-          <a
-            href="/services"
+          <Link
+            to="/services"
             className="inline-block text-[#000000] font-semibold text-lg border-b-2 border-[#000000] pb-1 hover:text-[#B20E29] transition-colors duration-300"
           >
             View All Services
-          </a>
+          </Link>
         </div>
       </div>
     </section>

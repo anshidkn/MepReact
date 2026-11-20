@@ -58,3 +58,22 @@ body {
 .section-title h2 span {
   color: var(--primary-red);
 }
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 10002;
+  background: #fff;
+  color: #1a1a1a;
+  padding: 12px 16px;
+}
+
+.skip-link:focus { top: 8px; }
+
+.not-found-page {
+  min-height: 65vh;
+  padding: 150px 20px 80px;
+  text-align: center;
+}
+
+.not-found-page a { color: #a01729; }

@@ -1,102 +1,76 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './ProjectsDetailSections.css';
 
 const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) => {
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState(0);
-
-  const openLightbox = (index) => {
-    setCurrentImage(index);
-    setLightboxOpen(true);
-    document.body.style.overflow = 'hidden';
-  };
+  const [currentImage, setCurrentImage] = useState(null);
+  const dialogRef = useRef(null);
+  const openerRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const visibleImages = images.slice(0, 9);
 
   const closeLightbox = () => {
-    setLightboxOpen(false);
-    document.body.style.overflow = 'auto';
+    setCurrentImage(null);
+    openerRef.current?.focus();
   };
 
-  const goToPrevious = (e) => {
-    e.stopPropagation();
-    setCurrentImage((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-  };
-
-  const goToNext = (e) => {
-    e.stopPropagation();
-    setCurrentImage((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-  };
-
-  // Handle keyboard navigation
-  React.useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (!lightboxOpen) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowLeft') setCurrentImage((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-      if (e.key === 'ArrowRight') setCurrentImage((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+  useEffect(() => {
+    if (currentImage === null) return undefined;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCurrentImage(null);
+        openerRef.current?.focus();
+      } else if (event.key === 'ArrowLeft') {
+        setCurrentImage((index) => (index + visibleImages.length - 1) % visibleImages.length);
+      } else if (event.key === 'ArrowRight') {
+        setCurrentImage((index) => (index + 1) % visibleImages.length);
+      } else if (event.key === 'Tab') {
+        const controls = [...dialogRef.current.querySelectorAll('button')];
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxOpen, images.length]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentImage, visibleImages.length]);
+
+  const openLightbox = (index, event) => {
+    openerRef.current = event.currentTarget;
+    setCurrentImage(index);
+  };
 
   return (
-    <section 
-      className="project-detail-gallery"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
-    >
+    <section className="project-detail-gallery" style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}>
       <div className="project-detail-gallery-container">
-        <h2 className="gallery-title">
-          Project <span className="gallery-title-red">Gallery</span>
-        </h2>
-
+        <h2 className="gallery-title">Project <span className="gallery-title-red">Gallery</span></h2>
         <div className="gallery-grid">
-          {images.slice(0, 9).map((image, index) => (
-            <div 
-              key={index} 
-              className={`gallery-item gallery-item-${index + 1}`}
-              onClick={() => openLightbox(index)}
-            >
-              <img src={image} alt={`${projectTitle} - Image ${index + 1}`} />
-              <div className="gallery-item-overlay">
-                <span className="gallery-zoom-icon">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="11" cy="11" r="7" stroke="white" strokeWidth="2"/>
-                    <path d="M16 16L20 20" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                    <path d="M11 8V14M8 11H14" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                </span>
-              </div>
-            </div>
+          {visibleImages.map((image, index) => (
+            <button type="button" key={`${image}-${index}`} className={`gallery-item gallery-item-${index + 1}`} onClick={(event) => openLightbox(index, event)} aria-label={`Open ${projectTitle} gallery image ${index + 1}`}>
+              <img src={image} alt={`${projectTitle} - Image ${index + 1}`} loading="lazy" />
+              <span className="gallery-item-overlay" aria-hidden="true"><span className="gallery-zoom-icon">+</span></span>
+            </button>
           ))}
         </div>
       </div>
-
-      {/* Lightbox */}
-      {lightboxOpen && (
-        <div className="gallery-lightbox" onClick={closeLightbox}>
-          <button className="lightbox-close" onClick={closeLightbox} aria-label="Close">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M6 6L18 18M6 18L18 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-          </button>
-          
-          <button className="lightbox-nav lightbox-prev" onClick={goToPrevious} aria-label="Previous">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M15 6L9 12L15 18" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-
-          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <img src={images[currentImage]} alt={`${projectTitle} - Image ${currentImage + 1}`} />
-            <div className="lightbox-counter">
-              {currentImage + 1} / {images.length}
+      {currentImage !== null && (
+        <div className="gallery-lightbox" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${projectTitle} gallery`} className="gallery-lightbox-dialog">
+            <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={closeLightbox} aria-label="Close gallery">×</button>
+            <button type="button" className="lightbox-nav lightbox-prev" onClick={() => setCurrentImage((index) => (index + visibleImages.length - 1) % visibleImages.length)} aria-label="Previous image">‹</button>
+            <div className="lightbox-content">
+              <img src={visibleImages[currentImage]} alt={`${projectTitle} - Image ${currentImage + 1}`} />
+              <div className="lightbox-counter" aria-live="polite">{currentImage + 1} / {visibleImages.length}</div>
             </div>
+            <button type="button" className="lightbox-nav lightbox-next" onClick={() => setCurrentImage((index) => (index + 1) % visibleImages.length)} aria-label="Next image">›</button>
           </div>
-
-          <button className="lightbox-nav lightbox-next" onClick={goToNext} aria-label="Next">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M9 6L15 12L9 18" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
         </div>
       )}
     </section>
