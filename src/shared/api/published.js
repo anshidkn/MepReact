@@ -28,9 +28,10 @@ export async function publishedGet(path, releaseId) {
 }
 
 function routeTarget(route) {
-  const parts = route.replace(/^\/+|\/+$/g, '').split('/');
-  if (parts[0] === 'services' && parts[1]) return { type: 'service', path: `services/${encodeURIComponent(parts[1])}` };
-  if (parts[0] === 'projects' && parts[1]) return { type: 'project', path: `projects/${encodeURIComponent(parts[1])}` };
+  const parts = route.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  if (parts.length === 2 && parts[0] === 'services') return { type: 'service', path: `services/${encodeURIComponent(parts[1])}` };
+  if (parts.length === 2 && parts[0] === 'projects') return { type: 'project', path: `projects/${encodeURIComponent(parts[1])}` };
+  if (parts.length > 1) throw new PublishedApiError('Page not found.', 404, 'not_found');
   const key = parts[0] || 'home';
   if (!['home', 'about', 'services', 'projects', 'careers', 'contact'].includes(key)) throw new PublishedApiError('Page not found.', 404, 'not_found');
   return { type: 'page', key, path: `pages/${key}` };

@@ -1,18 +1,9 @@
-# Project Lead build handoff
+# Frontend integration handoff
 
-The frontend source entry is `src/adminMain.jsx`. The frozen root build interface still needs the Project Lead to add `admin.html`, package scripts, and mode-based `vite.config.js`. No root files are changed by this frontend branch.
+The approved Lead commit `879a5abd70826d413385edf7bed39712399f8fbf` is cherry-picked on this branch as `ab8fc82`. It supplies `admin.html`, the three build modes and the `/manage/*` development rewrite. The frontend keeps `src/adminMain.jsx` and all editor code in `src/**`.
 
-Required scripts in `package.json`:
+`npm run build:render`, `npm run build:pages`, and `npm run build:admin` pass with this combined source. `node tests/frontend/public-artifact-check.mjs` confirms separate public and admin shells, the correct asset bases, and an admin-only manifest. `node tests/frontend/admin-browser.mjs` and `node tests/frontend/admin-editor-browser.mjs` exercise the real admin development shell against **mocked API responses**. They do not establish real Django session, CSRF, media storage, or publish behavior.
 
-```json
-"build:render": "vite build --mode public-render",
-"build:pages": "vite build --mode public-pages",
-"build:admin": "vite build --mode admin",
-"dev:admin": "vite --mode admin-dev --host 127.0.0.1 --port 5174"
-```
+The typed editor covers the 44 fixed section keys, site/page metadata, services/projects, and the four ordered collections. Page order and publish use the page aggregate ETag, section PATCH uses its child ETag, collection item PATCH uses its item ETag, and collection order/publish use the collection ETag. Form-copy fallback matches the approved v1.0.1 examples. Public published-content adapters cover all 18 routes and remain inactive while the static public UI and original assets retain authority.
 
-Required `admin.html` imports only `/src/adminMain.jsx` into `<div id="root"></div>`. Vite must use one HTML input per build: `index.html` for `public-render` and `public-pages`, `admin.html` for `admin`. Define the exact `__APP_ROUTE_BASE__` compile-time value as `/`, `/MepReact`, or `/manage`, respectively. Set asset bases `/`, `/MepReact/`, `/static/admin/`; output directories `dist`, `dist-pages`, `dist-admin`; enable the admin manifest at `dist-admin/.vite/manifest.json`.
-
-For `admin-dev`, proxy `/api` unchanged to `http://127.0.0.1:8000` and rewrite `/manage/*` to `/admin.html` in development middleware. Keep the browser hostname `127.0.0.1` to match Django CSRF trusted origins and host-only cookies. Django must serve the admin shell with a nested-route fallback and no-store caching as specified in `docs/architecture/build-interface.md`.
-
-After the Lead adds these root files, verify `npm run build:render`, `npm run build:pages`, `npm run build:admin`, `npm run dev:admin`, artifact isolation, direct `/manage/` refresh, and real login/CSRF through the proxy. The source-only admin test is `node tests/frontend/admin-source-check.mjs`; the temporary-shell browser mock is `node tests/frontend/admin-browser.mjs`.
+Real integration still requires Backend B2–B3 endpoints for site, collections, projects, staff invitation, and a complete verified baseline release, plus QA parity of copy and media associations on all 18 routes. Do not enable public CMS rendering until that gate passes. After Backend integration, verify real login/logout/CSRF, section/page/collection conflicts, upload/preview/publish/restore, `/manage/` direct refresh, Django static collection, Docker artifact isolation, and full public parity in a disposable environment.
