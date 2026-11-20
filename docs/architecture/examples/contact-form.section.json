@@ -1,0 +1,25 @@
+{
+  "key": "send_message",
+  "type": "form_intro",
+  "order": 3,
+  "enabled": true,
+  "content": {
+    "heading": { "segments": [{ "text": "Send Us a Message", "emphasis": false, "breakAfter": false }] },
+    "body": "Fill out the form below and our team will get back to you as soon as possible.",
+    "formCopy": {
+      "fields": {
+        "firstName": { "label": "First Name *", "placeholder": "First Name *", "helpText": null },
+        "lastName": { "label": "Last Name *", "placeholder": "Last Name *", "helpText": null },
+        "email": { "label": "Email Address *", "placeholder": "Email Address *", "helpText": null },
+        "phone": { "label": "Phone Number *", "placeholder": "Phone Number *", "helpText": null },
+        "company": { "label": "Company Name (Optional)", "placeholder": "Company Name (Optional)", "helpText": null },
+        "message": { "label": "Message *", "placeholder": "Write your message", "helpText": null }
+      },
+      "submitButtonLabel": "Send"
+    }
+  },
+  "media": {
+    "primary": { "id": "00000000-0000-4000-8000-000000000301", "url": "https://cdn.example.test/send_us.jpg", "alt": "Contact us", "width": 1500, "height": 1000, "focalPoint": null }
+  },
+  "recordRefs": {}
+}

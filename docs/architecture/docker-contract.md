@@ -1,12 +1,12 @@
 # Frozen Docker context and Compose contract
 
-Status: **contract v1.0.0** for Backend Agent. No Dockerfile/Compose exists yet. Docker CLI is unavailable in this environment, so actual image/Compose startup is **NOT VERIFIED**. [Docker context rules](https://docs.docker.com/build/concepts/context/), [Compose build paths](https://docs.docker.com/reference/compose-file/build/).
+Status: **contract revision v1.0.1** for Backend Agent. `backend/Dockerfile`, Dockerfile-specific ignore and Compose now exist only in Backend commit `01f78b8`; the Docker CLI is unavailable in this environment, so actual image/Compose startup is **NOT VERIFIED**. [Docker context rules](https://docs.docker.com/build/concepts/context/), [Compose build paths](https://docs.docker.com/reference/compose-file/build/).
 
 ## Build context and ignore location
 
 Run from repository root: `docker build -f backend/Dockerfile -t mep-api:local .`. The final `.` is the **repository root** build context because the Node stage needs root `package.json`, lockfile, `vite.config.js`, `admin.html`, `src/adminMain.jsx`, admin/shared source, and approved logo assets. A `backend/.dockerignore` would **not** control that context. Use `backend/Dockerfile.dockerignore` beside the Dockerfile; Docker gives this file precedence over any root `.dockerignore` for that Dockerfile. Do not also create a conflicting root ignore without Lead review.
 
-Required initial `backend/Dockerfile.dockerignore` patterns:
+Required effective `backend/Dockerfile.dockerignore` patterns after the Backend Agent's correction (the existing file is missing the `dev-media` and logo-variant rules):
 
 ```dockerignore
 .git
@@ -18,6 +18,7 @@ Required initial `backend/Dockerfile.dockerignore` patterns:
 **/.env.*
 !backend/.env.example
 **/uploads
+backend/dev-media
 **/private
 **/media
 **/screenshots
@@ -35,10 +36,12 @@ mep-browser-audit
 src/assets/*
 !src/assets/amemcogray.svg
 !src/assets/amemcowhite.svg
+!src/assets/variants/
+!src/assets/variants/amemcogray-156.webp
 public
 ```
 
-The logo exceptions are the only original assets needed by the admin entry under this contract; Frontend must notify Backend/Lead before importing another public asset into admin. The 71-asset source library stays in Git and public builds but is not shipped in the backend image. No secret, applicant upload, local DB file, audit screenshot, review ZIP, or generated build belongs in the context or image. Dockerfile explicitly copies `docs/content/fixtures/baseline-content.v1.json` and `assets.sha256.v1.json` to `/app/backend/fixtures/`; `WORKDIR` is `/app/backend`. Uploaded original media is migrated by a controlled separate job, not embedded in the API image. Validate effective context with a Docker build after CLI is available; ignore rules are not a substitute for secret scanning.
+The real admin import in Frontend `2631a9f` is `src/assets/variants/amemcogray-156.webp`; the existing Backend `01f78b8` ignore excludes it via `src/assets/*`, so **Backend must add the two variant exceptions and `backend/dev-media` exclusion above before Docker build**. The existing SVG exceptions may remain but are not needed by this current import. Frontend must notify Backend/Lead before importing another public asset into admin. The 71-asset source library stays in Git and public builds but is not shipped in the backend image. No secret, applicant upload, local DB file, audit screenshot, review ZIP, or generated build belongs in the context or image. Dockerfile explicitly copies `docs/content/fixtures/baseline-content.v1.json`, `assets.sha256.v1.json`, and `manifest.v1.json` to `/app/backend/fixtures/`; `WORKDIR` is `/app/backend`. Uploaded original media is migrated by a controlled separate job, not embedded in the API image. Validate effective context with a Docker build after CLI is available; ignore rules are not a substitute for secret scanning.
 
 ## Compose path and persistent development data
 
@@ -70,7 +73,7 @@ volumes:
   mep_pgdata:
 ```
 
-This is a contract sketch, not a complete runnable Compose file: Backend must supply environment/ports/secrets and verify Windows path resolution. `./dev-media` is relative to the Compose file's directory and is development-only; it must be ignored by Git and Docker. The named Postgres volume persists across ordinary container recreation. Do not use the volume in Render or treat it as a backup.
+The Backend Agent's Compose file has these build and volume paths, plus environment/ports/health checks; Windows path resolution and startup remain unverified without Docker CLI. `./dev-media` is relative to the Compose file's directory and is development-only; it must be ignored by Git and Docker. The named Postgres volume persists across ordinary container recreation. Do not use the volume in Render or treat it as a backup.
 
 Exact explicit local commands after Backend implements service `api`, from repository root:
 

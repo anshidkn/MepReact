@@ -1,0 +1,29 @@
+{
+  "key": "submit_resume",
+  "type": "form_intro",
+  "order": 3,
+  "enabled": true,
+  "content": {
+    "heading": { "segments": [{ "text": "Submit Your Resume", "emphasis": false, "breakAfter": false }] },
+    "formCopy": {
+      "fields": {
+        "firstName": { "label": "First Name *", "placeholder": "First Name *", "helpText": null },
+        "lastName": { "label": "Last Name *", "placeholder": "Last Name *", "helpText": null },
+        "email": { "label": "Email Address *", "placeholder": "Email Address *", "helpText": null },
+        "phone": { "label": "Phone Number *", "placeholder": "Phone Number *", "helpText": null },
+        "expertise": { "label": "Area of Expertise", "placeholder": "Area of Expertise", "helpText": null },
+        "experience": { "label": "Years of Experience", "placeholder": "Years of Experience", "helpText": null },
+        "resume": { "label": "Upload your resume", "placeholder": "Upload your resume *", "helpText": null },
+        "message": { "label": "Message (Optional)", "placeholder": "Write your message", "helpText": null }
+      },
+      "browseButtonLabel": "Browse",
+      "selectedFileLabel": "Selected resume file",
+      "submitButtonLabel": "Send"
+    }
+  },
+  "media": {
+    "primary": { "id": "00000000-0000-4000-8000-000000000302", "url": "https://cdn.example.test/resume_section.png", "alt": "Join our team", "width": 2000, "height": 1333, "focalPoint": null },
+    "background": { "id": "00000000-0000-4000-8000-000000000303", "url": "https://cdn.example.test/cta_bg.png", "alt": "", "width": 2000, "height": 2000, "focalPoint": null }
+  },
+  "recordRefs": {}
+}
