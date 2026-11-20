@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const read = name => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
 const hash = data => crypto.createHash('sha256').update(data).digest('hex');
+// Git autocrlf may check out the frozen JSON as CRLF on Windows. Match the
+// Backend seed's byte-level canonicalization; no other bytes are normalized.
+const canonicalBytes = data => Buffer.from(data.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
 const fixture = read('baseline-content.v1.json');
 const assets = read('assets.sha256.v1.json');
 const source = read('source-text.v1.json');
@@ -17,7 +20,7 @@ assert.equal(fixture.schemaVersion, 'baseline-v1');
 assert.equal(fixture.baselineCommit, manifest.baselineCommit);
 assert.equal(assets.baselineCommit, manifest.baselineCommit);
 assert.equal(source.baselineCommit, manifest.baselineCommit);
-for (const file of manifest.files) assert.equal(hash(fs.readFileSync(path.join(dir,file.name))), file.sha256, file.name);
+for (const file of manifest.files) assert.equal(hash(canonicalBytes(fs.readFileSync(path.join(dir,file.name)))), file.sha256, file.name);
 assert.equal(fixture.pages.length, 8);
 assert.equal(fixture.pages.reduce((n,p) => n + p.sections.length, 0), 44);
 assert.equal(Object.keys(fixture.services.details).length, 6);
