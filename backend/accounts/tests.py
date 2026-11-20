@@ -1,11 +1,15 @@
 import json
 from datetime import timedelta
+from pathlib import Path
+import tempfile
 
+from django.conf import settings
 from django.contrib.auth.models import Group, User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from submissions.models import CareerSubmission, ContactSubmission
+from accounts.models import AuditEvent
 
 
 class SessionTests(TestCase):
@@ -46,6 +50,21 @@ class SessionTests(TestCase):
         response = self.client.get("/manage/projects/any")
         self.assertEqual(response.status_code, 503)
         self.assertIn("no-store", response["Cache-Control"])
+
+    def test_manage_shell_nested_refresh_with_synthetic_bundle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "admin_spa.html").write_text('<html><script src="/static/admin/assets/admin-testhash12345.js"></script></html>', encoding="utf-8")
+            templates = [dict(item, DIRS=[folder]) for item in settings.TEMPLATES]
+            with override_settings(TEMPLATES=templates):
+                root = self.client.get("/manage/")
+                nested = self.client.get("/manage/projects/synthetic")
+                self.assertEqual(root.status_code, 200)
+                self.assertEqual(nested.status_code, 200)
+                self.assertEqual(root.content, nested.content)
+                self.assertIn("no-store", root["Cache-Control"])
+                self.assertNotIn("admin-testhash12345", self.client.get("/api/v1/admin/session").content.decode())
+        self.assertTrue(settings.WHITENOISE_IMMUTABLE_FILE_TEST("", "/static/admin/assets/admin-testhash12345.js"))
+        self.assertFalse(settings.WHITENOISE_IMMUTABLE_FILE_TEST("", "/static/admin/assets/admin.js"))
 
     def test_reviewer_boundaries_and_submission_status(self):
         record = ContactSubmission.objects.create(
@@ -90,3 +109,31 @@ class SessionTests(TestCase):
         record.scan_status = "clean"
         record.save()
         self.assertEqual(self.client.post(f"/api/v1/admin/submissions/careers/{record.id}/download", HTTP_X_CSRFTOKEN=token).status_code, 503)
+
+    def test_site_admin_creates_inactive_staff_without_invite_delivery(self):
+        self.user.groups.clear()
+        self.user.groups.add(Group.objects.get(name="site_admin"))
+        self.client.force_login(self.user)
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        payload = {"login": "new_editor", "displayName": "New Editor", "email": "editor@example.invalid", "roles": ["content_editor"]}
+        created = self.client.post("/api/v1/admin/staff", json.dumps(payload), content_type="application/json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(created.status_code, 201)
+        staff = User.objects.get(username="new_editor")
+        self.assertFalse(staff.is_active)
+        self.assertFalse(staff.is_staff)
+        self.assertFalse(staff.is_superuser)
+        self.assertFalse(staff.has_usable_password())
+        self.assertNotIn("password", created.content.decode())
+        self.assertEqual(self.client.post(f"/api/v1/admin/staff/{staff.id}/invite", HTTP_X_CSRFTOKEN=token).status_code, 503)
+        self.assertEqual(self.client.patch(f"/api/v1/admin/staff/{self.user.id}", json.dumps({"isActive": False}), content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code, 403)
+        self.assertEqual(self.client.put(f"/api/v1/admin/staff/{self.user.id}/roles", json.dumps({"roles": ["content_editor"]}), content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code, 403)
+
+    def test_publisher_audit_is_content_only(self):
+        self.user.groups.clear()
+        self.user.groups.add(Group.objects.get(name="publisher"))
+        self.client.force_login(self.user)
+        AuditEvent.objects.create(action="edit", target_type="service", target_key="mechanical")
+        AuditEvent.objects.create(action="login", target_type="session", target_key="private")
+        response = self.client.get("/api/v1/admin/audit-events")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["targetType"] for item in response.json()["data"]], ["service"])

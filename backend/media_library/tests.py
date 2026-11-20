@@ -1,8 +1,10 @@
 import io
 import tempfile
+from pathlib import Path
 
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from PIL import Image
 
@@ -43,6 +45,8 @@ class MediaUploadTests(TestCase):
         served = self.client.get(f"/media/{media.id}")
         self.assertEqual(served.status_code, 200)
         served.close()
+        self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 403)
+        self.editor.groups.add(Group.objects.get(name="site_admin"))
         self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 200)
         self.assertEqual(self.client.get(f"/media/{media.id}").status_code, 404)
 
@@ -64,6 +68,18 @@ class MediaUploadTests(TestCase):
         created = self.upload(synthetic_png())
         media = MediaAsset.objects.get(pk=created.json()["data"]["id"])
         HeroSlide.objects.create(source_key="synthetic-slide", position=0, image=media)
+        self.editor.groups.add(Group.objects.get(name="site_admin"))
         response = self.client.delete(f"/api/v1/admin/media/{media.id}")
         self.assertEqual(response.status_code, 409)
         self.assertTrue(MediaAsset.objects.filter(pk=media.id).exists())
+
+    def test_local_orphan_cleanup_only_removes_known_upload_names(self):
+        orphan = Path(self.tmp.name) / ("a" * 32 + ".png")
+        unrelated = Path(self.tmp.name) / "do-not-touch.txt"
+        orphan.write_bytes(synthetic_png())
+        unrelated.write_text("keep", encoding="utf-8")
+        call_command("purge_orphan_media", dry_run=True, verbosity=0)
+        self.assertTrue(orphan.exists())
+        call_command("purge_orphan_media", verbosity=0)
+        self.assertFalse(orphan.exists())
+        self.assertTrue(unrelated.exists())

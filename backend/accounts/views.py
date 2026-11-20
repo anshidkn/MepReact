@@ -18,7 +18,7 @@ from submissions.models import RateLimitBucket
 
 ROLE_PERMISSIONS = {
     "content_editor": ["content.edit"],
-    "publisher": ["content.edit", "content.publish"],
+    "publisher": ["content.edit", "content.publish", "audit.content.read"],
     "submission_reviewer": ["submissions.review"],
     "site_admin": ["content.edit", "content.publish", "submissions.review", "staff.manage", "audit.read"],
 }

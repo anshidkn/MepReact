@@ -131,6 +131,9 @@ def media_detail(request, media_id):
         media.save()
         AuditEvent.objects.create(actor=request.user, action="media_edit", target_type="media", target_key=str(media.id))
         return success(media_data(request, media))
+    denied = require_action(request, "staff.manage")
+    if denied:
+        return denied
     if media.provider != "local":
         return failure("forbidden", 403, "Seeded and external media cannot be deleted here.")
     try:
@@ -140,7 +143,10 @@ def media_detail(request, media_id):
     except ProtectedError:
         return failure("conflict", 409, "Media is referenced by content.")
     if local_media_allowed():
-        (Path(settings.PUBLIC_MEDIA_ROOT).resolve() / media.provider_key).unlink(missing_ok=True)
+        try:
+            (Path(settings.PUBLIC_MEDIA_ROOT).resolve() / media.provider_key).unlink(missing_ok=True)
+        except OSError:
+            AuditEvent.objects.create(actor=request.user, action="media_orphan_cleanup_pending", target_type="media", target_key=str(media_id))
     return success({"deleted": True})
 
 
