@@ -101,12 +101,12 @@ PUBLIC_MEDIA_DRIVER = os.getenv("PUBLIC_MEDIA_DRIVER", "local")
 PRIVATE_MEDIA_DRIVER = os.getenv("PRIVATE_MEDIA_DRIVER", "local")
 CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lower() == "true"
 CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
+if CAREER_SUBMISSIONS_ENABLED:
+    raise ImproperlyConfigured("Career intake awaits approved private storage, scanning, and retention integration")
 PUBLIC_MEDIA_ROOT = Path(os.getenv("PUBLIC_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "public")))
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "dev-media" / "private")))
 if ENVIRONMENT in ("staging", "production"):
     if PUBLIC_MEDIA_DRIVER != "cloudinary" or PRIVATE_MEDIA_DRIVER != "r2":
         raise ImproperlyConfigured("Durable public and private storage drivers are required")
-    if CAREER_SUBMISSIONS_ENABLED:
-        raise ImproperlyConfigured("Career intake awaits approved scanning and retention integration")
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend" if ENVIRONMENT == "local" else "django.core.mail.backends.locmem.EmailBackend"

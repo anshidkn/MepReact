@@ -87,6 +87,10 @@ class PageSection(models.Model):
         from content.schema import validate_section
         validate_section(self.page.key, self.key, self.type, self.content_json, None, self.record_refs)
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
 
 class SectionMedia(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

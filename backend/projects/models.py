@@ -1,5 +1,6 @@
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from content.models import Editable
@@ -23,6 +24,11 @@ class Project(Editable):
     class Meta:
         ordering = ["position", "id"]
         constraints = [models.UniqueConstraint(fields=["position"], name="unique_project_order")]
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exclude(slug=self.slug).exists():
+            raise ValidationError({"slug": "Existing public slugs are immutable."})
+        return super().save(*args, **kwargs)
 
 
 class ProjectScopeGroup(models.Model):

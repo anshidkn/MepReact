@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
 from django.utils import timezone
 
-from submissions.models import ContactSubmission
+from submissions.models import CareerSubmission, ContactSubmission
 
 
 class SessionTests(TestCase):
@@ -68,3 +68,25 @@ class SessionTests(TestCase):
         self.assertEqual(changed.status_code, 200)
         record.refresh_from_db()
         self.assertEqual(record.status, "reviewed")
+
+    def test_private_resume_key_is_never_serialized_or_downloaded(self):
+        record = CareerSubmission.objects.create(
+            first_name="Synthetic", last_name="Applicant", email="test@example.invalid", phone="+971 500000000",
+            expertise="Engineering", experience="Synthetic experience", private_object_key="never-expose-this-key",
+            original_filename="synthetic.pdf", mime="application/pdf", byte_count=8, sha256="0" * 64,
+            retention_due_at=timezone.now() + timedelta(days=30),
+        )
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get("/api/v1/admin/submissions/careers").status_code, 403)
+        self.user.groups.clear()
+        self.user.groups.add(Group.objects.get(name="submission_reviewer"))
+        listed = self.client.get("/api/v1/admin/submissions/careers")
+        self.assertEqual(listed.status_code, 200)
+        self.assertNotIn("never-expose-this-key", listed.content.decode())
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        pending = self.client.post(f"/api/v1/admin/submissions/careers/{record.id}/download", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(pending.status_code, 403)
+        self.assertEqual(pending.json()["error"]["code"], "forbidden")
+        record.scan_status = "clean"
+        record.save()
+        self.assertEqual(self.client.post(f"/api/v1/admin/submissions/careers/{record.id}/download", HTTP_X_CSRFTOKEN=token).status_code, 503)

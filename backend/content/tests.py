@@ -72,6 +72,17 @@ class SeedDefaultsTests(TestCase):
             call_command("seed_defaults", fixture="missing.json", stdout=StringIO())
         self.assertFalse(SeedLedger.objects.exists())
 
+    def test_seeded_slugs_cannot_change(self):
+        self.seed()
+        service = Service.objects.get(slug="mechanical")
+        service.slug = "different"
+        with self.assertRaises(ValidationError):
+            service.save()
+        project = Project.objects.get(slug="luxury-residential-villa-dubai")
+        project.slug = "different"
+        with self.assertRaises(ValidationError):
+            project.save()
+
 
 class SectionSchemaTests(TestCase):
     def test_frozen_registry_has_all_44_sections(self):

@@ -7,6 +7,7 @@ from accounts import views as account_views
 from accounts import admin_api
 from submissions import views as submission_views
 from content import public_api
+from media_library import views as media_views
 
 
 def healthz(request):
@@ -30,6 +31,8 @@ urlpatterns = [
     path("api/v1/admin/me", account_views.me),
     path("api/v1/admin/overview", admin_api.overview),
     path("api/v1/admin/roles", admin_api.roles),
+    path("api/v1/admin/media", media_views.media_collection),
+    path("api/v1/admin/media/<uuid:media_id>", media_views.media_detail),
     path("api/v1/admin/audit-events", admin_api.audit_events),
     path("api/v1/admin/submissions/contact", admin_api.submission_list, {"kind": "contact"}),
     path("api/v1/admin/submissions/careers", admin_api.submission_list, {"kind": "careers"}),
@@ -44,6 +47,7 @@ urlpatterns = [
     path("api/v1/public/projects", public_api.projects),
     path("api/v1/public/projects/<slug:slug>", public_api.project),
     path("api/v1/public/<str:kind>", public_api.collection),
+    path("media/<uuid:media_id>", media_views.public_media),
     path("manage/", admin_shell),
     re_path(r"^manage/(?!api/|static/)[^?]*$", admin_shell),
 ]

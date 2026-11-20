@@ -2,6 +2,10 @@
 
 The API uses PostgreSQL outside explicit tests. Copy `.env.example` to `.env` for local Docker only, and replace its example secret before starting. The admin image build depends on the Frontend Agent's `admin.html`, `src/adminMain.jsx`, and `build:admin` script.
 
+Current scope: the schema, draft-only seed, session/CSRF, contact receipts, protected reviewer reads, release-pinned public read transport, and local public image upload are implemented. The source fixture is not yet a typed section payload: the 44 PageSections, initial baseline promotion, admin draft/publish/revision workflows, staff invitations, Cloudinary/R2 adapters, private resume scan/download, and production form intake remain unavailable. The public read API returns 503 until an approved complete release exists. Do not switch the live website to this backend yet.
+
+Local Python checks run from `backend/` with `MEP_ENVIRONMENT=test`: `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `python manage.py test`. The tests use only synthetic contact/resume metadata. Install from `requirements.lock` in an isolated virtual environment.
+
 From the repository root, after that artifact exists:
 
 ```powershell
