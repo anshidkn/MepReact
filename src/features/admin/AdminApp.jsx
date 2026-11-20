@@ -176,26 +176,30 @@ function ResourceList({ resource, title }) {
 
 function ResourceCreate({ resource, title }) {
   const navigate = useNavigate();
+  const [collection, reloadCollection] = useRemote(`/${resource}`);
   const [draft, setDraft] = useState(() => newResource(resource));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [errorStatus, setErrorStatus] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
   const schema = editorSchema(`/${resource}/new`);
   const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous, path, value)); };
   const save = async () => {
     setPending(true); setError('');
     try {
-      const result = await adminRequest(`/${resource}`, { method: 'POST', body: draft });
+      if (!collection.etag) throw new Error('The server did not provide a collection ETag. Reload before creating.');
+      const result = await adminRequest(`/${resource}`, { method: 'POST', body: draft, etag: collection.etag });
       const id = result.data?.slug || result.data?.id;
       if (!id) throw new Error('The server created a record without returning its identifier. Reload the collection.');
       navigate(`/${resource}/${pathPart(id)}`, { replace: true });
-    } catch (cause) { setError(cause.message); setFieldErrors(cause.fields || {}); }
+    } catch (cause) { setError(cause.message); setErrorStatus(cause.status || 0); setFieldErrors(cause.fields || {}); }
     finally { setPending(false); }
   };
   if (!draft || !schema) return <div className="admin-panel" role="alert">This resource cannot be created here.</div>;
   return <><div className="admin-page-heading"><p className="admin-eyebrow">New draft</p><h1>Add {singularResource(title)}</h1></div>
-    <Notice state="error">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor"><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
-    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={pending} onClick={save}>{pending ? 'Creating…' : 'Create draft'}</button><Link to={`/${resource}`}>Cancel</Link></div>
+    {collection.state === 'error' && <Notice state="error" retry={reloadCollection}>{collection.error}</Notice>}
+    <Notice state="error" retry={errorStatus === 409 ? reloadCollection : undefined} retryLabel="Reload collection version">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor"><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={pending || collection.state !== 'ready' || !collection.etag} onClick={save}>{pending ? 'Creating…' : 'Create draft'}</button><Link to={`/${resource}`}>Cancel</Link></div>
   </>;
 }
 
@@ -212,6 +216,11 @@ function editablePatch(original, edited) {
   return Object.fromEntries(Object.entries(edited).filter(([key, value]) => !immutableKeys.has(key) && key !== 'order' && JSON.stringify(value) !== JSON.stringify(original[key])));
 }
 
+function withGalleryAlt(endpoint, data) {
+  if (!endpoint.startsWith('/projects/') || !Array.isArray(data?.gallery)) return data;
+  return { ...data, gallery: data.gallery.map((item) => ({ ...item, altOverride: item.altOverride ?? item.media?.alt ?? '' })) };
+}
+
 function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload }) {
   const permissions = useContext(PermissionContext);
   const navigate = useNavigate();
@@ -224,7 +233,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const [fieldErrors, setFieldErrors] = useState({});
   const [preview, setPreview] = useState(null);
   const [revisions, setRevisions] = useState(null);
-  const original = remote.data;
+  const original = withGalleryAlt(endpoint, remote.data);
   const current = draft || withFormCopy(endpoint, original);
   const schema = editorSchema(endpoint);
   const dirty = Boolean(original && draft && Object.keys(editablePatch(original, draft)).length);

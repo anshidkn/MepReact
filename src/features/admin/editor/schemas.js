@@ -62,7 +62,7 @@ sectionDefinitions['projects.intro'] = { content: { eyebrow: text('Eyebrow'), he
 
 const page = { title: text('Title'), metaDescription: long('Meta description') };
 const service = { ...fields('category', 'cardTitle', 'cardDescription', 'breadcrumb', 'title', 'titleHighlight', 'description', 'servicesTitle'), visible: bool('Visible'), cardImage: media('Card image'), detailImage: media('Detail image'), offerings: array('Offerings', textItem, { create: newOwnedTextItem }) };
-const project = { ...fields('tag', 'title', 'subtitle', 'description', 'detailedDescription', 'cardDescription'), visible: bool('Visible'), cardImage: media('Card image'), mainImage: media('Main image'), scopeOfWork: array('Scope groups', object('Scope group', { title: text('Title'), items: array('Items', textItem, { create: newOwnedTextItem }) }), { create: () => ({ order: 0, title: '', items: [] }) }), highlights: array('Highlights', textItem, { create: newOwnedTextItem }), gallery: array('Gallery images', object('Gallery image', { media: media('Image') }), { create: () => ({ order: 0, media: null }) }) };
+const project = { ...fields('tag', 'cardTitle', 'title', 'subtitle', 'description', 'detailedDescription', 'cardDescription'), visible: bool('Visible'), cardImage: media('Card image'), mainImage: media('Main image'), scopeOfWork: array('Scope groups', object('Scope group', { title: text('Title'), items: array('Items', textItem, { create: newOwnedTextItem }) }), { create: () => ({ order: 0, title: '', items: [] }) }), highlights: array('Highlights', textItem, { create: newOwnedTextItem }), gallery: array('Gallery images', object('Gallery image', { media: media('Image'), altOverride: text('Gallery alternative text override') }), { create: () => ({ order: 0, media: null, altOverride: '' }) }) };
 const collection = {
   'hero-slides': { image: media('Slide image') },
   partners: { displayName: text('Display name'), target: text('Target'), logo: media('Logo') },
@@ -102,6 +102,6 @@ export function newResource(resource) {
   if (resource === 'industries') return { titleLines: [''], image: null };
   if (resource === 'testimonials') return { quote: '', displayName: '', attribution: '', portrait: null };
   if (resource === 'services') return { slug: '', category: '', cardTitle: '', cardDescription: '', breadcrumb: '', title: '', titleHighlight: '', description: '', servicesTitle: '', visible: true, cardImage: null, detailImage: null, offerings: [] };
-  if (resource === 'projects') return { slug: '', tag: '', title: '', subtitle: '', description: '', detailedDescription: '', cardDescription: '', visible: true, cardImage: null, mainImage: null, scopeOfWork: [], highlights: [], gallery: [] };
+  if (resource === 'projects') return { slug: '', tag: '', cardTitle: '', title: '', subtitle: '', description: '', detailedDescription: '', cardDescription: '', visible: true, cardImage: null, mainImage: null, scopeOfWork: [], highlights: [], gallery: [] };
   return null;
 }

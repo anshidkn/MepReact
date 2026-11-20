@@ -87,6 +87,7 @@ await page.route('**/api/v1/admin/**', (route) => {
   }
   if (apiPath === '/hero-slides' && method === 'GET') return respond(slides, `"collection-${collectionVersion}"`);
   if (apiPath === '/hero-slides' && method === 'POST') {
+    assert.equal(etag, '"collection-3"');
     assert.equal(request.postDataJSON().image.id, uploadedImage.id);
     return respond({ id: createdSlideId, order: 2, image: uploadedImage }, '"item-new"', {}, 201);
   }
@@ -121,6 +122,7 @@ await page.route('**/api/v1/admin/**', (route) => {
     assert.equal(next.length, 2);
     assert.equal(next[0].media.id, image.id);
     assert.equal(next[1].id, galleryB);
+    assert.equal(next[1].altOverride, oldImage.alt);
     assert.deepEqual(next.map((entry) => entry.order), [0, 1]);
     gallery = next; projectVersion = 2;
     projectConflictNext = true;
