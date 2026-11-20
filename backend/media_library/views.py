@@ -29,6 +29,8 @@ def media_data(request, media):
     url = None
     if media.provider == "local" and local_media_allowed():
         url = request.build_absolute_uri(f"/media/{media.id}")
+    elif media.provider == "bundled" and settings.ENVIRONMENT in ("local", "test"):
+        url = request.build_absolute_uri(f"/media/bundled/{media.id}")
     elif media.provider == "external_url":
         url = media.external_url
     return {
@@ -160,6 +162,23 @@ def public_media(request, media_id):
     root = Path(settings.PUBLIC_MEDIA_ROOT).resolve()
     target = (root / media.provider_key).resolve()
     if target.parent != root or not target.is_file():
+        return failure("not_found", 404, "Media not found.")
+    response = FileResponse(target.open("rb"), content_type=media.mime)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "public,max-age=60"
+    return response
+
+
+@require_GET
+def bundled_media(request, media_id):
+    if settings.ENVIRONMENT not in ("local", "test"):
+        return failure("not_found", 404, "Media not found.")
+    media = MediaAsset.objects.filter(pk=media_id, provider="bundled", state="ready").first()
+    if media is None or not media.source_path or not media.source_path.startswith("src/assets/"):
+        return failure("not_found", 404, "Media not found.")
+    root = (settings.BASE_DIR.parent / "src" / "assets").resolve()
+    target = (settings.BASE_DIR.parent / media.source_path).resolve()
+    if root not in target.parents or not target.is_file():
         return failure("not_found", 404, "Media not found.")
     response = FileResponse(target.open("rb"), content_type=media.mime)
     response["X-Content-Type-Options"] = "nosniff"

@@ -7,7 +7,10 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
-from content.models import HeroSlide, Industry, OrderedSiteLink, Page, Partner, SeedLedger, SiteSettings, Testimonial
+from content.models import HeroSlide, Industry, OrderedSiteLink, Page, PageSection, Partner, SectionMedia, SeedLedger, SiteSettings, Testimonial
+from content.baseline_mapper import mapping
+from content.asset_catalog import load_catalog
+from content.schema import REGISTRY
 from media_library.models import MediaAsset
 from projects.models import Project, ProjectGalleryItem, ProjectHighlight, ProjectScopeGroup, ProjectScopeItem
 from services.models import Service, ServiceOffering
@@ -71,13 +74,22 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         fixture, assets = verified_fixture(options["fixture"])
+        fixture_dir = Path(options["fixture"]).resolve().parent
+        examples_dir = fixture_dir if (fixture_dir / "contact-form.section.json").is_file() else fixture_dir.parents[1] / "architecture" / "examples"
+        try:
+            form_examples = {
+                "contact": json.loads((examples_dir / "contact-form.section.json").read_text(encoding="utf-8")),
+                "careers": json.loads((examples_dir / "career-form.section.json").read_text(encoding="utf-8")),
+            }
+        except FileNotFoundError as exc:
+            raise CommandError("Reviewed form-copy examples are required.") from exc
         self.created = 0
         with transaction.atomic():
             if connection.vendor == "postgresql":
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT pg_advisory_xact_lock(%s)", [1080189197])
-            self.seed(fixture, assets)
-        self.stdout.write(f"Created {self.created} draft records. Baseline publication was not performed. Section semantic mapping remains required before publication.")
+            self.seed(fixture, assets, form_examples)
+        self.stdout.write(f"Created {self.created} draft records. Baseline publication was not performed.")
 
     def once(self, key, payload, model, defaults):
         lookup = ({"source_path": defaults["source_path"], "sha256": defaults["sha256"]}
@@ -95,7 +107,21 @@ class Command(BaseCommand):
         self.created += int(created)
         return obj, created
 
-    def seed(self, f, assets):
+    def seed(self, f, assets, form_examples):
+        catalog = load_catalog(assets)
+        alt_by_path = {
+            "src/assets/amemcogray.svg": "AMEMCO Logo", "src/assets/amemcowhite.svg": "AMEMCO Logo",
+            "src/assets/trusted_mep.png": "MEP Engineer", "src/assets/home_image_1.png": "Engineers working",
+            "src/assets/home_image_2.png": "Construction crane", "src/assets/engineer.png": "MEP Engineer",
+            "src/assets/about_image1.png": "MEP Engineers", "src/assets/about_image2.png": "MEP Engineer",
+            "src/assets/about_image3.png": "Safety and Quality", "src/assets/projects_image1.png": "Project showcase 1",
+            "src/assets/projects_image2.png": "Experienced professional at work", "src/assets/join_team.png": "Join our team",
+            "src/assets/resume_section.png": "Join our team", "src/assets/send_us.jpg": "Contact us",
+        }
+        alt_by_path.update({item["image"]: " ".join(item["title"]) for item in f["home"]["industries"]})
+        alt_by_path.update({item["image"]: item["name"] for item in f["home"]["testimonials"]})
+        alt_by_path.update({item["image"]: item["title"] for item in f["services"]["cards"]})
+        alt_by_path.update({item["image"]: item["title"] for item in f["projects"]["cards"]})
         by_path = {}
         for asset in assets:
             path = asset["path"]
@@ -105,7 +131,8 @@ class Command(BaseCommand):
                 "source_path": path, "sha256": asset["sha256"], "provider": "bundled",
                 "provider_key": path, "original_filename": Path(path).name,
                 "mime": "image/svg+xml" if path.lower().endswith(".svg") else "image/png" if path.lower().endswith(".png") else "image/jpeg" if path.lower().endswith((".jpg", ".jpeg")) else "application/octet-stream",
-                "bytes": asset["bytes"], "alt": "", "state": "ready",
+                "bytes": asset["bytes"], "width": catalog[path]["width"], "height": catalog[path]["height"],
+                "alt": alt_by_path.get(path, ""), "state": "ready",
             })
             if obj:
                 by_path[path] = obj
@@ -122,7 +149,7 @@ class Command(BaseCommand):
                 obj, _ = self.once(key, value, MediaAsset, {
                     "kind": "public_image", "provider": "external_url", "external_url": value,
                     "original_filename": value.split("/")[-1].split("?")[0][:255],
-                    "mime": "image/jpeg", "alt": "", "state": "ready",
+                    "mime": "image/jpeg", "alt": alt_by_path.get(value, ""), "state": "ready",
                 })
                 return obj
             raise CommandError("Unresolved image reference: " + str(value))
@@ -140,15 +167,31 @@ class Command(BaseCommand):
             "footer_headings": {"quickLinksHeading": "Quick Links", "serviceLinksHeading": "Our Services", "companyHeading": "Company", "socialHeading": "Follow us on"},
             "logo_light": media("src/assets/amemcowhite.svg"), "logo_dark": media("src/assets/amemcogray.svg"),
         })
-        if created:
-            for group, links in (("footer_quick", footer["quickLinks"]), ("footer_service", footer["serviceLinks"])):
-                for pos, link in enumerate(links):
-                    OrderedSiteLink.objects.create(site=site, source_key=f"site:{group}:{pos}", group=group, label=link["name"], path=link["path"], position=pos, legacy_destination_review=link["path"] == "/quote" or "#" in link["path"])
+        for group, links in (("footer_quick", footer["quickLinks"]), ("footer_service", footer["serviceLinks"])):
+            for pos, link in enumerate(links):
+                self.once(f"site:{group}:{pos}", link, OrderedSiteLink, {"site": site, "group": group, "label": link["name"], "path": link["path"], "position": pos, "legacy_destination_review": link["path"] == "/quote" or "#" in link["path"]})
+
+        nav = [("Home", "/"), ("About Us", "/about"), ("Services", None),
+               ("Projects", "/projects"), ("Careers", "/careers"), ("Contact Us", "/contact")]
+        for pos, (label, path) in enumerate(nav):
+            parent, _ = self.once(f"site:navigation:{pos}", {"label": label, "path": path}, OrderedSiteLink,
+                                  {"site": site, "group": "navigation", "label": label, "path": path, "position": pos})
+            if label == "Services":
+                service_links = [("Mechanical (HVAC)", "/services/mechanical"), ("Electrical Engineering", "/services/electrical"),
+                                 ("Plumbing & Drainage", "/services/plumbing"), ("Fire Fighting & Fire Alarm", "/services/fire-fighting"),
+                                 ("Low-Current (ELV)", "/services/low-current"), ("AMC & Facility Maintenance", "/services/amc")]
+                for child_pos, (child_label, child_path) in enumerate(service_links):
+                    self.once(f"site:navigation:services:{child_pos}", {"label": child_label, "path": child_path}, OrderedSiteLink,
+                              {"site": site, "group": "navigation", "parent": parent, "label": child_label, "path": child_path, "position": child_pos})
+        for pos, (label, url, icon_path) in enumerate((("Facebook", "https://facebook.com", "src/assets/facebook.svg"),
+                                                       ("Instagram", "https://instagram.com", "src/assets/instagram.svg"),
+                                                       ("LinkedIn", "https://linkedin.com", "src/assets/linkedin.svg"))):
+            self.once(f"site:social:{pos}", {"label": label, "url": url}, OrderedSiteLink,
+                      {"site": site, "group": "social", "label": label, "url": url,
+                       "icon": media(icon_path), "position": pos})
 
         for page in f["pages"]:
             self.once("page:" + page["key"], page, Page, {"key": page["key"], "title": page["key"].replace("_", " ").title()})
-        # The extraction is not a typed section fixture. Do not invent 44 content
-        # payloads or mark the incomplete pages publishable.
 
         home = f["home"]
         for item in home["heroSlides"]:
@@ -193,3 +236,16 @@ class Command(BaseCommand):
                     ProjectHighlight.objects.create(project=obj, text=text, position=i)
                 for i, image in enumerate(detail["gallery"]):
                     ProjectGalleryItem.objects.create(project=obj, media=media(image), position=i)
+
+        for page_data in f["pages"]:
+            page = Page.objects.get(key=page_data["key"])
+            for section_data in page_data["sections"]:
+                content, slots, refs = mapping(page.key, section_data, form_examples)
+                source_key = f"page:{page.key}:section:{section_data['key']}"
+                section, created = self.once(source_key, section_data, PageSection, {
+                    "page": page, "key": section_data["key"], "type": REGISTRY[page.key][section_data["key"]][0],
+                    "position": section_data["order"], "content_json": content, "record_refs": refs,
+                })
+                if created:
+                    for slot, path in slots.items():
+                        SectionMedia.objects.create(section=section, slot=slot, media=media(path))

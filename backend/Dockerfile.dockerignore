@@ -9,6 +9,7 @@
 **/uploads
 **/private
 **/media
+backend/dev-media
 **/screenshots
 **/*.sqlite3
 **/*.db
@@ -24,4 +25,6 @@ mep-browser-audit
 src/assets/*
 !src/assets/amemcogray.svg
 !src/assets/amemcowhite.svg
+!src/assets/variants/
+!src/assets/variants/amemcogray-156.webp
 public

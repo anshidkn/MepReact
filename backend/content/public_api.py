@@ -3,6 +3,7 @@
 import hashlib
 import json
 import uuid
+from copy import deepcopy
 
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -43,7 +44,28 @@ def published(request, content_key, collection=False):
     revision = ContentRevision.objects.filter(pk=revision_id).first()
     if revision is None:
         return failure("temporarily_unavailable", 503, "Published release is incomplete.")
-    data = revision.snapshot
+    data = deepcopy(revision.snapshot.get("_public", revision.snapshot) if isinstance(revision.snapshot, dict) else revision.snapshot)
+    if content_key.startswith(("services:", "projects:")) and not content_key.endswith(":all"):
+        domain, slug = content_key.split(":", 1)
+        template_key = "service_detail" if domain == "services" else "project_detail"
+        template_revision_id = release.revision_map.get("pages:" + template_key)
+        template_revision = ContentRevision.objects.filter(pk=template_revision_id).first() if template_revision_id else None
+        if template_revision is None:
+            return failure("temporarily_unavailable", 503, "Published template is missing.")
+        template_snapshot = template_revision.snapshot.get("_public", template_revision.snapshot)
+        sections = deepcopy(template_snapshot["sections"])
+        for section in sections:
+            for ref_key in ("serviceSlug", "projectSlug"):
+                if section["recordRefs"].get(ref_key) == "{slug}":
+                    section["recordRefs"][ref_key] = slug
+        data["sections"] = sections
+    def absolute_media(value):
+        if isinstance(value, dict):
+            return {key: request.build_absolute_uri(item) if key == "url" and isinstance(item, str) and item.startswith("/media/") else absolute_media(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [absolute_media(item) for item in value]
+        return value
+    data = absolute_media(data)
     meta = {"apiVersion": "1.0.0", "releaseId": str(release.id), "contentRevision": str(revision.id)}
     if collection:
         if not isinstance(data, list):

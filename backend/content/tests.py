@@ -3,15 +3,21 @@ from pathlib import Path
 from datetime import timedelta
 import uuid
 from unittest.mock import patch
+import json
+from copy import deepcopy
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from content.models import ActiveRelease, ContentRelease, ContentRevision, HeroSlide, Industry, Page, PageSection, Partner, SeedLedger, Testimonial
+from content.models import ActiveRelease, ContentRelease, ContentRevision, HeroSlide, Industry, OrderedSiteLink, Page, PageSection, Partner, SectionMedia, SeedLedger, Testimonial
 from content.schema import REGISTRY, validate_section
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.contrib.auth.models import Group, User
+from django.test import Client
+from content.lifecycle import promote_baseline
+from content.baseline_mapper import mapping
 from media_library.models import MediaAsset
 from projects.models import Project, ProjectGalleryItem
 from services.models import Service
@@ -27,10 +33,12 @@ class SeedDefaultsTests(TestCase):
         return out.getvalue()
 
     def test_draft_counts_associations_and_repeat(self):
-        self.assertIn("Created 114", self.seed())
+        self.assertIn("Created 188", self.seed())
         self.assertEqual(MediaAsset.objects.count(), 77)
         self.assertEqual(Page.objects.count(), 8)
-        self.assertEqual(PageSection.objects.count(), 0)  # semantic mapping is not complete
+        self.assertEqual(PageSection.objects.count(), 44)
+        self.assertEqual(OrderedSiteLink.objects.count(), 30)
+        self.assertEqual(SectionMedia.objects.count(), 48)
         self.assertEqual(HeroSlide.objects.count(), 3)
         self.assertEqual(Partner.objects.count(), 3)
         self.assertEqual(Industry.objects.count(), 6)
@@ -38,6 +46,16 @@ class SeedDefaultsTests(TestCase):
         self.assertEqual(Service.objects.count(), 6)
         self.assertEqual(Project.objects.count(), 6)
         self.assertEqual(ProjectGalleryItem.objects.count(), 54)
+        self.assertTrue(all(item.width and item.height for item in MediaAsset.objects.filter(provider="bundled")))
+        hero = PageSection.objects.get(page__key="home", key="hero")
+        self.assertEqual(hero.content_json["heading"]["segments"][0]["text"], "Transforming Spaces with Reliable,")
+        self.assertTrue(hero.content_json["heading"]["segments"][0]["breakAfter"])
+        self.assertEqual(len(hero.record_refs["slideIds"]), 3)
+        partner_refs = PageSection.objects.get(page__key="home", key="partners").record_refs["partnerDisplayIds"]
+        self.assertEqual(partner_refs[:3], partner_refs[3:])
+        contact_form = PageSection.objects.get(page__key="contact", key="send_message")
+        self.assertEqual(contact_form.content_json["formCopy"]["fields"]["message"]["placeholder"], "Write your message")
+        self.assertEqual(contact_form.media_slots.get(slot="primary").media.source_path, "src/assets/send_us.jpg")
         self.assertEqual(list(Project.objects.order_by("position").values_list("slug", flat=True)), [
             "luxury-residential-villa-dubai", "commercial-office-building-sharjah",
             "warehouse-facility-jebel-ali", "retail-showroom-dubai",
@@ -49,9 +67,17 @@ class SeedDefaultsTests(TestCase):
         self.assertIn("Created 0", self.seed())
         self.assertEqual(SeedLedger.objects.count(), ledger_count)
         self.assertEqual(ProjectGalleryItem.objects.count(), 54)
+        self.assertEqual(PageSection.objects.count(), 44)
 
     def test_edit_and_archive_are_not_overwritten(self):
         self.seed()
+        section = PageSection.objects.get(page__key="home", key="hero")
+        section.content_json["body"] = "Administrator body"
+        section.save()
+        from content.models import SiteSettings
+        site = SiteSettings.objects.get(key="site")
+        site.footer_description = "Administrator footer"
+        site.save()
         project = Project.objects.get(slug="luxury-residential-villa-dubai")
         project.card_title = "Edited by administrator"
         project.position = 12
@@ -61,6 +87,10 @@ class SeedDefaultsTests(TestCase):
         original.alt_override = "Approved alternate description"
         original.save()
         self.seed()
+        section.refresh_from_db()
+        site.refresh_from_db()
+        self.assertEqual(section.content_json["body"], "Administrator body")
+        self.assertEqual(site.footer_description, "Administrator footer")
         project.refresh_from_db()
         original.refresh_from_db()
         self.assertEqual(project.card_title, "Edited by administrator")
@@ -99,6 +129,50 @@ class SeedDefaultsTests(TestCase):
         SeedLedger.objects.filter(source_key=source_key).update(tombstone=True)
         self.seed()
         self.assertFalse(Partner.objects.filter(source_key=source_key).exists())
+
+    def test_all_44_draft_sections_match_frozen_source_mapping(self):
+        self.seed()
+        report_output = StringIO()
+        call_command("verify_baseline", fixture=str(FIXTURE), stdout=report_output)
+        self.assertIn("PASS: 44", report_output.getvalue())
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        examples = Path(__file__).resolve().parents[2] / "docs" / "architecture" / "examples"
+        forms = {"contact": json.loads((examples / "contact-form.section.json").read_text(encoding="utf-8")),
+                 "careers": json.loads((examples / "career-form.section.json").read_text(encoding="utf-8"))}
+        compared = 0
+        for page in fixture["pages"]:
+            for source in page["sections"]:
+                section = PageSection.objects.get(page__key=page["key"], key=source["key"])
+                content, slots, refs = mapping(page["key"], source, forms)
+                self.assertEqual(section.position, source["order"])
+                self.assertEqual(section.content_json, content)
+                self.assertEqual(section.record_refs, refs)
+                self.assertEqual({item.slot: item.media.source_path for item in section.media_slots.select_related("media")}, slots)
+                compared += 1
+        self.assertEqual(compared, 44)
+
+    def test_navigation_footer_and_social_match_frozen_source(self):
+        self.seed()
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        # Compare the draft projection directly; no staff session is needed here.
+        from content.snapshots import site_data
+        from content.models import SiteSettings
+        data = site_data(SiteSettings.objects.get(key="site"))
+        source_nav = fixture["shared"]["navbar"]["links"]
+        desktop = [item for item in source_nav if 57 <= item["line"] <= 92]
+        root = [item for item in desktop if item["line"] in (57, 61, 84, 88, 92)]
+        self.assertEqual([(item["label"], item["path"]) for item in data["navigation"] if item["label"] != "Services"],
+                         [(item["label"], item["target"]) for item in root])
+        self.assertEqual([(item["label"], item["path"]) for item in data["navigation"][2]["children"]],
+                         [(item["label"], item["target"]) for item in desktop if 73 <= item["line"] <= 78])
+        footer = fixture["shared"]["footer"]
+        self.assertEqual([(item["label"], item["path"]) for item in data["footer"]["quickLinks"]],
+                         [(item["name"], item["path"]) for item in footer["quickLinks"]])
+        self.assertEqual([(item["label"], item["path"]) for item in data["footer"]["serviceLinks"]],
+                         [(item["name"], item["path"]) for item in footer["serviceLinks"]])
+        source_social = [(item["value"], footer["text"][i + 1]["value"]) for i, item in enumerate(footer["text"][:-1])
+                         if item.get("kind") == "jsxAttribute" and item.get("name") == "href" and item.get("value", "").startswith("https://") and footer["text"][i + 1].get("name") == "alt"]
+        self.assertEqual([(item["url"], item["label"]) for item in data["social"]], source_social)
 
 
 class SectionSchemaTests(TestCase):
@@ -151,3 +225,210 @@ class PublicReleaseTests(TestCase):
             revision.save()
         with self.assertRaises(ValidationError):
             release.save()
+
+
+class EditorialFlowTests(TestCase):
+    def setUp(self):
+        call_command("seed_defaults", fixture=str(FIXTURE), stdout=StringIO())
+        self.publisher = User.objects.create_user("publisher_test", password="StrongPass-12345")
+        self.publisher.groups.add(Group.objects.get(name="publisher"))
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.publisher)
+        self.token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+
+    def test_home_heading_draft_preview_publish_and_restore(self):
+        initial = promote_baseline(self.publisher)
+        old_public = self.client.get("/api/v1/public/pages/home").json()
+        original = old_public["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"]
+        old_service_revision = initial.revision_map["services:mechanical"]
+        section_url = "/api/v1/admin/pages/home/sections/hero"
+        draft = self.client.get(section_url)
+        child_etag = draft["ETag"]
+        content = deepcopy(draft.json()["data"]["content"])
+        content["heading"]["segments"][0]["text"] = "Synthetic revised heading"
+        changed = self.client.patch(section_url, json.dumps({"content": content}), content_type="application/json",
+                                    HTTP_IF_MATCH=child_etag, HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(changed.status_code, 200)
+        self.assertNotEqual(changed["ETag"], child_etag)
+        self.assertEqual(self.client.patch(section_url, json.dumps({"content": content}), content_type="application/json",
+                                           HTTP_IF_MATCH=child_etag, HTTP_X_CSRFTOKEN=self.token).status_code, 409)
+        self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
+        preview = self.client.get("/api/v1/admin/pages/home/preview")
+        self.assertEqual(preview.json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], "Synthetic revised heading")
+        first_publish = self.client.post("/api/v1/admin/pages/home/publish", HTTP_IF_MATCH=changed.json()["meta"]["parentETag"], HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(first_publish.status_code, 200)
+        new_release_id = first_publish.json()["data"]["releaseId"]
+        self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], "Synthetic revised heading")
+        self.assertEqual(self.client.get("/api/v1/public/pages/home", {"release": str(initial.id)}).json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
+        self.assertEqual(ContentRelease.objects.get(pk=new_release_id).revision_map["services:mechanical"], old_service_revision)
+        page_etag = self.client.get("/api/v1/admin/pages/home")["ETag"]
+        restored = self.client.post(f"/api/v1/admin/pages/home/restore/{initial.revision_map['pages:home']}",
+                                    HTTP_IF_MATCH=page_etag, HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(restored.json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
+        self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], "Synthetic revised heading")
+        second = self.client.post("/api/v1/admin/pages/home/publish", HTTP_IF_MATCH=restored["ETag"], HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
+        self.assertEqual(ContentRelease.objects.get(pk=second.json()["data"]["releaseId"]).revision_map["services:mechanical"], old_service_revision)
+
+    def test_editor_cannot_publish(self):
+        editor = User.objects.create_user("editor_test", password="StrongPass-12345")
+        editor.groups.add(Group.objects.get(name="content_editor"))
+        self.client.force_login(editor)
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        etag_value = self.client.get("/api/v1/admin/pages/home")["ETag"]
+        response = self.client.post("/api/v1/admin/pages/home/publish", HTTP_IF_MATCH=etag_value, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 403)
+
+
+class CmsSurfaceTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_defaults", fixture=str(FIXTURE), stdout=StringIO())
+        cls.publisher = User.objects.create_user("cms_publisher", password="StrongPass-12345")
+        cls.publisher.groups.add(Group.objects.get(name="publisher"))
+        cls.baseline = promote_baseline(cls.publisher)
+
+    def setUp(self):
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.publisher)
+        self.token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+
+    def patch_json(self, url, value, etag):
+        return self.client.patch(url, json.dumps(value), content_type="application/json",
+                                 HTTP_IF_MATCH=etag, HTTP_X_CSRFTOKEN=self.token)
+
+    def post(self, url, etag):
+        return self.client.post(url, HTTP_IF_MATCH=etag, HTTP_X_CSRFTOKEN=self.token)
+
+    def test_site_draft_publish_restore(self):
+        url = "/api/v1/admin/site"
+        first = self.client.get(url)
+        old = first.json()["data"]["footer"]["description"]
+        changed = self.patch_json(url, {"footer": {"description": "Edited footer"}}, first["ETag"])
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(self.client.get(url + "/preview").json()["data"]["footer"]["description"], "Edited footer")
+        self.assertEqual(self.post(url + "/publish", first["ETag"]).status_code, 409)
+        self.assertEqual(self.post(url + "/publish", changed["ETag"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/site").json()["data"]["footer"]["description"], "Edited footer")
+        restored = self.post(url + "/restore/" + self.baseline.revision_map["site:site"], changed["ETag"])
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertEqual(restored.json()["data"]["footer"]["description"], old)
+
+    def test_baseline_release_map_and_bundled_media(self):
+        self.assertEqual(len(self.baseline.revision_map), 27)
+        for key in ("site:site", "pages:home", "pages:project_detail", "services:mechanical", "projects:all", "testimonials:all"):
+            self.assertIn(key, self.baseline.revision_map)
+        home = self.client.get("/api/v1/public/pages/home")
+        self.assertEqual(home.status_code, 200)
+        media = home.json()["data"]["sections"][2]["media"]["primary"]
+        self.assertIn("/media/bundled/", media["url"])
+        self.assertGreater(media["width"], 0)
+        self.assertGreater(media["height"], 0)
+        asset = self.client.get("/media/bundled/" + media["id"])
+        self.assertEqual(asset.status_code, 200)
+        self.assertGreater(len(b"".join(asset.streaming_content)), 0)
+        for key in ("home", "about", "services", "projects", "careers", "contact"):
+            self.assertEqual(self.client.get("/api/v1/public/pages/" + key).status_code, 200)
+        for slug in Service.objects.values_list("slug", flat=True):
+            response = self.client.get("/api/v1/public/services/" + slug)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()["data"]["sections"]), 3)
+        for slug in Project.objects.values_list("slug", flat=True):
+            response = self.client.get("/api/v1/public/projects/" + slug)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()["data"]["sections"]), 6)
+
+    def test_collection_item_order_publish_restore(self):
+        url = "/api/v1/admin/hero-slides"
+        first = self.client.get(url)
+        ids = [item["id"] for item in first.json()["data"]]
+        self.assertEqual(len(ids), 3)
+        reversed_ids = list(reversed(ids))
+        changed = self.patch_json(url + "/order", {"ids": reversed_ids}, first["ETag"])
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual([item["id"] for item in changed.json()["data"]], reversed_ids)
+        self.assertEqual(self.post(url + "/publish", first["ETag"]).status_code, 409)
+        self.assertEqual(self.post(url + "/publish", changed["ETag"]).status_code, 200)
+        self.assertEqual([item["id"] for item in self.client.get("/api/v1/public/hero-slides").json()["data"]], reversed_ids)
+        restored = self.post(url + "/restore/" + self.baseline.revision_map["hero-slides:all"], changed["ETag"])
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertEqual([item["id"] for item in restored.json()["data"]], ids)
+
+    def test_service_children_and_project_gallery_restore(self):
+        service_url = "/api/v1/admin/services/mechanical"
+        first = self.client.get(service_url)
+        offerings = deepcopy(first.json()["data"]["offerings"])
+        offerings[0]["text"] = "Edited offering"
+        changed = self.patch_json(service_url, {"offerings": offerings}, first["ETag"])
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(self.post(service_url + "/publish", changed["ETag"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/services/mechanical").json()["data"]["offerings"][0]["text"], "Edited offering")
+        restored = self.post(service_url + "/restore/" + self.baseline.revision_map["services:mechanical"], changed["ETag"])
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertEqual(restored.json()["data"]["offerings"][0]["text"], first.json()["data"]["offerings"][0]["text"])
+        project = Project.objects.order_by("position").first()
+        project_url = "/api/v1/admin/projects/" + project.slug
+        original = self.client.get(project_url)
+        gallery = deepcopy(original.json()["data"]["gallery"])
+        gallery[0]["altOverride"] = "Edited gallery alt"
+        edited = self.patch_json(project_url, {"gallery": gallery}, original["ETag"])
+        self.assertEqual(edited.status_code, 200, edited.content)
+        self.assertEqual(self.post(project_url + "/publish", edited["ETag"]).status_code, 200)
+        reset = self.post(project_url + "/restore/" + self.baseline.revision_map["projects:" + project.slug], edited["ETag"])
+        self.assertEqual(reset.status_code, 200, reset.content)
+        self.assertEqual(reset.json()["data"]["gallery"][0]["media"]["alt"], original.json()["data"]["gallery"][0]["media"]["alt"])
+
+    def test_openapi_covers_frozen_sections_and_routes(self):
+        schema = self.client.get("/api/v1/openapi.json").json()
+        self.assertEqual(schema["info"]["version"], "1.0.1")
+        self.assertEqual(sum(len(value) for value in schema["x-pageSections"].values()), 44)
+        for path in ("/api/v1/admin/site", "/api/v1/admin/pages/{key}/sections/{sectionKey}",
+                     "/api/v1/admin/hero-slides/order", "/api/v1/admin/services/{slug}/publish",
+                     "/api/v1/admin/projects/{slug}/restore/{revisionId}"):
+            self.assertIn(path, schema["paths"])
+        operations = [operation for methods in schema["paths"].values() for operation in methods.values()]
+        self.assertEqual(len({operation["operationId"] for operation in operations}), len(operations))
+        self.assertIn("If-Match", [entry["name"] for entry in schema["paths"]["/api/v1/admin/pages/{key}/publish"]["post"]["parameters"]])
+
+    def test_new_service_and_project_remain_unpublished_until_publish(self):
+        image_id = str(MediaAsset.objects.filter(state="ready").first().id)
+        service = {"slug": "authored-service", "cardTitle": "Authored service", "title": "Authored detail",
+                   "cardImage": image_id, "detailImage": image_id,
+                   "offerings": [{"order": 0, "text": "First offering"}]}
+        created = self.client.post("/api/v1/admin/services", json.dumps(service), content_type="application/json", HTTP_X_CSRFTOKEN=self.token,
+                                   HTTP_IF_MATCH=self.client.get("/api/v1/admin/services")["ETag"])
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertEqual(self.client.get("/api/v1/public/services/authored-service").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/public/services").json()["meta"]["total"], 6)
+        self.assertEqual(self.post("/api/v1/admin/services/authored-service/publish", created["ETag"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/services").json()["meta"]["total"], 7)
+        project = {"slug": "authored-project", "cardTitle": "Authored project", "title": "Authored project detail",
+                   "cardImage": image_id, "mainImage": image_id, "gallery": [{"order": 0, "media": image_id}]}
+        made = self.client.post("/api/v1/admin/projects", json.dumps(project), content_type="application/json", HTTP_X_CSRFTOKEN=self.token,
+                                HTTP_IF_MATCH=self.client.get("/api/v1/admin/projects")["ETag"])
+        self.assertEqual(made.status_code, 201, made.content)
+        self.assertEqual(self.client.get("/api/v1/public/projects").json()["meta"]["total"], 6)
+        self.assertEqual(self.post("/api/v1/admin/projects/authored-project/publish", made["ETag"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/projects").json()["meta"]["total"], 7)
+
+    def test_draft_validation_and_collection_reference_repair(self):
+        section_url = "/api/v1/admin/pages/home/sections/core_services"
+        draft = self.client.get(section_url)
+        invalid = deepcopy(draft.json()["data"]["content"])
+        invalid["cards"][0]["image"]["id"] = str(uuid.uuid4())
+        rejected = self.patch_json(section_url, {"content": invalid}, draft["ETag"])
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(rejected.json()["error"]["code"], "validation_error")
+        partner = Partner.objects.order_by("position").first()
+        item_url = "/api/v1/admin/partners/" + str(partner.id)
+        before = self.client.get(item_url)
+        page_before = self.client.get("/api/v1/admin/pages/home")
+        removed = self.client.delete(item_url, HTTP_IF_MATCH=before["ETag"], HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(removed.status_code, 200, removed.content)
+        refs = PageSection.objects.get(page__key="home", key="partners").record_refs["partnerDisplayIds"]
+        self.assertNotIn(str(partner.id), refs)
+        self.assertNotEqual(self.client.get("/api/v1/admin/pages/home")["ETag"], page_before["ETag"])
+        self.assertEqual(self.client.get("/api/v1/public/partners").json()["meta"]["total"], 3)
+        self.assertEqual(self.client.get("/api/v1/admin/partners").json()["meta"]["total"], 2)

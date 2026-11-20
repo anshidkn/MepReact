@@ -16,6 +16,7 @@ WORKDIR /app/backend
 COPY --from=python-build /opt/venv /opt/venv
 COPY backend/ ./
 COPY docs/content/fixtures/baseline-content.v1.json docs/content/fixtures/assets.sha256.v1.json docs/content/fixtures/manifest.v1.json ./fixtures/
+COPY docs/architecture/examples/contact-form.section.json docs/architecture/examples/career-form.section.json ./fixtures/
 COPY --from=admin-build /app/dist-admin/admin.html ./templates/admin_spa.html
 COPY --from=admin-build /app/dist-admin/assets/ ./static/admin/assets/
 RUN addgroup --system mep && adduser --system --ingroup mep mep \

@@ -75,8 +75,8 @@ class PageSection(models.Model):
     type = models.CharField(max_length=80)
     position = models.PositiveIntegerField()
     enabled = models.BooleanField(default=True)
-    content_json = models.JSONField(default=dict)
-    record_refs = models.JSONField(default=dict)
+    content_json = models.JSONField(default=dict, blank=True)
+    record_refs = models.JSONField(default=dict, blank=True)
     draft_version = models.PositiveIntegerField(default=1)
 
     class Meta:
