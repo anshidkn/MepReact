@@ -5,7 +5,7 @@ import path from 'node:path';
 // Reuse the separate, approved browser-audit runner without changing root dependencies.
 const auditRequire = createRequire(path.resolve('../mep-browser-audit/package.json'));
 const { chromium } = auditRequire('playwright');
-const base = process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:5173/MepReact/';
+const base = process.argv[2] || process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:5173/MepReact/';
 const projectSlugs = [
   'luxury-residential-villa-dubai', 'commercial-office-building-sharjah',
   'warehouse-facility-jebel-ali', 'retail-showroom-dubai',
