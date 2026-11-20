@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "slug": "mechanical",
+      "order": 0,
+      "category": "Mechanical (HVAC) Engineering Solutions",
+      "cardTitle": "Mechanical (HVAC)",
+      "cardDescription": "DX, VRF/VRV, chilled water systems, ducting, ventilation & smoke management.",
+      "cardImage": {
+        "id": "00000000-0000-4000-8000-000000000201",
+        "url": "https://cdn.example.test/service_detail1.png",
+        "alt": "Mechanical (HVAC)",
+        "width": 2000,
+        "height": 1428,
+        "focalPoint": null
+      }
+    }
+  ],
+  "meta": {
+    "apiVersion": "1.0.0",
+    "releaseId": "00000000-0000-4000-8000-000000000301",
+    "contentRevision": "00000000-0000-4000-8000-000000000302",
+    "total": 6,
+    "limit": 1,
+    "offset": 0
+  }
+}

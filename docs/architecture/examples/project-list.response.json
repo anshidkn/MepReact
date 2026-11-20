@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-000000000401",
+      "slug": "luxury-residential-villa-dubai",
+      "order": 0,
+      "tag": "Residential",
+      "title": "Luxury Residential Villa – Dubai",
+      "cardDescription": "Complete MEP services including HVAC, DHW systems, electrical power distribution, fire fighting, drainage, and fire fighting systems integration.",
+      "cardImage": {
+        "id": "00000000-0000-4000-8000-000000000402",
+        "url": "https://cdn.example.test/projects_feature_image1.png",
+        "alt": "Luxury Residential Villa – Dubai",
+        "width": 2880,
+        "height": 1104,
+        "focalPoint": null
+      }
+    }
+  ],
+  "meta": {
+    "apiVersion": "1.0.0",
+    "releaseId": "00000000-0000-4000-8000-000000000301",
+    "contentRevision": "00000000-0000-4000-8000-000000000403",
+    "total": 6,
+    "limit": 1,
+    "offset": 0
+  }
+}

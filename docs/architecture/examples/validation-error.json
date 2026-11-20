@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Check the highlighted fields.",
+    "fields": {
+      "email": ["Enter a valid email address."],
+      "sections.hero.content.action.target": ["Provide an approved internal route or HTTPS URL before publication."]
+    }
+  },
+  "requestId": "example-request-id"
+}

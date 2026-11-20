@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "conflict",
+    "message": "This draft changed since you opened it. Refresh before saving."
+  },
+  "requestId": "example-request-id"
+}

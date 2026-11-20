@@ -1,0 +1,24 @@
+{
+  "key": "hero",
+  "type": "home_hero",
+  "order": 0,
+  "enabled": true,
+  "content": {
+    "heading": {
+      "segments": [
+        { "text": "Transforming Spaces with Reliable,", "emphasis": false, "breakAfter": true },
+        { "text": "High-Performance MEP Engineering", "emphasis": false, "breakAfter": false }
+      ]
+    },
+    "body": "Al Masaya Electro Mechanical Company powers the UAE's construction sector with precision-engineered Mechanical, Electrical, Plumbing, Fire Fighting & Low-Current solutions that deliver efficiency, safety, and long-term value.",
+    "action": { "label": "Explore Our Services", "target": null }
+  },
+  "media": {},
+  "recordRefs": {
+    "slideIds": [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
+      "00000000-0000-4000-8000-000000000003"
+    ]
+  }
+}

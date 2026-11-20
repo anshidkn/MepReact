@@ -1,0 +1,8 @@
+{
+  "data": {
+    "authenticated": false,
+    "user": null,
+    "csrfToken": "illustrative-masked-csrf-token"
+  },
+  "meta": { "apiVersion": "1.0.0" }
+}

@@ -1,0 +1,78 @@
+# Page-section payload registry — API v1.0.0
+
+This registry is normative for `GET/PATCH /api/v1/{public|admin}/pages/{key}`. It covers the **44 rendered section instances** in [baseline fixture](../content/fixtures/baseline-content.v1.json): six page keys plus service/project detail templates. The fixture retains exact source text, line breaks, props, ordering and provenance; implementation maps those values into these semantic fields without rewriting copy. No fields beyond those listed are accepted for a section in v1.
+
+## Common shape and null rules
+
+```json
+{
+  "key": "hero",
+  "type": "home_hero",
+  "order": 0,
+  "enabled": true,
+  "content": {},
+  "media": {},
+  "recordRefs": {}
+}
+```
+
+`key,type,order,enabled,content,media,recordRefs` are **required and non-null** on every section. `order` is an integer ≥0, unique within a page. `enabled` is boolean. `content`, `media`, `recordRefs` are objects, even when empty. Unknown keys are rejected with 400. In the table below, **all listed fields are required and non-null unless suffixed `?` (optional, omit when absent) or `|null` (required key whose value may be null)**. Empty string is not a substitute for null; an originally empty string in the baseline is retained if visibly meaningful. Optional fields may not be sent as null unless `|null` is stated.
+
+Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:boolean}]}` (nonempty, exact display order and explicit `<br />` boundaries); `Action = {label:string,target:string|null}`; `Media = {id:UUID,url:HTTPS string,alt:string,width:int,height:int,focalPoint:{x:number,y:number}|null}`; `TextItem = {id:UUID,order:int,text:string}`; `Stat = {id:UUID,order:int,number:string,labelLines:string[]}`. For migration fixtures, each media item also carries `sourcePath`/SHA-256 provenance server-side; those fields are not public response keys. External Unsplash defaults have provider `external_url` and URL, with no local SHA-256.
+
+`Action.target=null` is allowed solely for the existing inert home hero CTA in a baseline-imported record, including its initial published parity snapshot, with a `legacyDestinationReview` flag. Existing broken raw targets remain in the extraction fixture and baseline publication with review flags; any newly created or changed action must have a reviewed internal route or HTTPS target. Publication of corrected destinations needs owner approval. Rich HTML and arbitrary CSS/JS are rejected. Text is escaped on render. Media slots in the table are `Media` unless marked nullable. A decorative slot may remain the bundled original until its Cloudinary association is approved.
+
+## Exact section fields
+
+| Page.section / type | Required `content` fields | Required `media` slots | Required `recordRefs` fields | Optional / nullable notes |
+|---|---|---|---|---|
+| home.hero / `home_hero` | `heading:Heading,body:string,action:Action` | none | `slideIds:UUID[3]` | `action.target|null` legacy only; slides each have ordered image. |
+| home.partners / `partners` | none | none | `partnerDisplayIds:UUID[6]` | Three unique Partner records repeated in exact existing order. |
+| home.trusted_mep / `text_media` | `heading:Heading,body:string` | `primary,decorative` | none | — |
+| home.why_choose_us / `checklist_media` | `heading:Heading,items:TextItem[6]` | `primary,secondary` | none | — |
+| home.core_services / `home_service_cards` | `heading:Heading,body:string,cards:HomeServiceCard[6],action:Action` | none | none | `HomeServiceCard={id,order,title,subtitle,description,image:Media}`; keep copy distinct from Services listing. |
+| home.industries / `industries` | `heading:Heading,body:string` | `background` | `industryIds:UUID[6]` | UI duplicates six-card sequence for animation; database does not duplicate records. |
+| home.project_excellence / `home_project_cards` | `heading:Heading,body:string,cards:HomeProjectCard[3]` | none | none | `HomeProjectCard={id,order,title,description,image:Media,target:string}`; raw legacy targets flagged. |
+| home.testimonials / `testimonials` | `heading:Heading` | none | `testimonialIds:UUID[4]` | Portrait URLs preserved, claims flagged. |
+| home.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | Same rendered component/defaults on several routes, but page revisions may differ later. |
+| about.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
+| about.intro / `text_media` | `eyebrow:string,heading:Heading,body:string` | `primary` | none | — |
+| about.trusted_partner / `text_media` | `eyebrow:string,heading:Heading,paragraphs:string[2]` | `primary,background` | none | — |
+| about.mep_solutions / `solution_cards` | `eyebrow:string,heading:Heading,cards:SolutionCard[6]` | `background` | none | `SolutionCard={id,order,title,subtitle,icon:Media,target:string}`; current `#` targets flagged. |
+| about.mission_vision_values / `mission_vision` | `mission:{heading:Heading,body:string},vision:{heading:Heading,body:string},valuesHeading:Heading,values:ValueCard[5]` | `mission,vision,background` | none | `ValueCard={id,order,title,description}`. |
+| about.numbers_trust / `stats` | `heading:Heading,stats:Stat[4]` | `background` | none | Preserve label line splits. |
+| about.safety_quality / `text_media` | `heading:Heading,body:string` | `primary` | none | — |
+| about.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
+| services.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | none | Existing listing uses `showTabs=false`. |
+| services.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | — |
+| services.grid / `service_grid` | none | none | `serviceSlugs:string[6]` | Ordered published Service list; no duplicated card copy. |
+| services.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
+| projects.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
+| projects.intro / `text_media` | `eyebrow:string,heading:Heading,body:string` | `primary` | none | The page passes unused `image2`; preserve in raw fixture, do not present as displayed media. |
+| projects.experience / `text_media` | `heading:Heading,body:string` | `primary,background` | none | — |
+| projects.featured / `project_grid` | `heading:Heading` | none | `projectSlugs:string[6]` | Ordered published Project list; current card descriptions are separate from detail copy. |
+| projects.numbers_trust / `stats` | `heading:Heading,stats:Stat[4]` | `background` | none | Rendered component; unused page-local `stats` array is **not** the source. |
+| projects.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | Projects CTA differs from standard CTA. |
+| careers.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
+| careers.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | Preserve three title fragments and break. |
+| careers.why_join / `checklist_media` | `heading:Heading,body:string,items:TextItem[5]` | `primary,background` | none | — |
+| careers.submit_resume / `form_intro` | `heading:Heading` | `primary,background` | none | Form labels/placeholders are part of the baseline fixture; validation/status copy is new implementation UI copy. |
+| contact.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
+| contact.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | — |
+| contact.here_to_help / `contact_details` | `heading:Heading,body:string,contact:{address,phone,email,website},map:{lat,lng}` | `background` | none | Page-rendered phone differs from footer; preserve override. |
+| contact.send_message / `form_intro` | `heading:Heading,body:string` | `primary` | none | Current subtitle becomes body. |
+| service_detail.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | `serviceSlugs:string[6]` | `activeSlug:string` is route-derived and **not persisted**; existing detail uses tabs. |
+| service_detail.detail / `service_detail` | `breadcrumbLabel:string,offersLabel:string,offersHeading:Heading` | `background` | `serviceSlug:string` | Service-specific copy/offerings/image come from a pinned Service revision. |
+| service_detail.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
+| project_detail.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
+| project_detail.content / `project_content` | `breadcrumbLabel:string,fixedHeading:Heading` | none | `projectSlug:string` | Current fixed heading is displayed despite each Project having a `subtitle`; preserve both. |
+| project_detail.scope / `project_scope` | `heading:Heading` | `background` | `projectSlug:string` | Groups/items from pinned Project revision. |
+| project_detail.highlights / `project_highlights` | `heading:Heading` | none | `projectSlug:string` | Highlight text and main image from pinned Project revision. |
+| project_detail.gallery / `project_gallery` | `heading:Heading` | `background` | `projectSlug:string` | Nine ordered images from pinned Project revision. |
+| project_detail.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
+
+The `service_detail` and `project_detail` rows are **template definitions**, not 12 separately editable Page records. Their domain references are resolved per route. Baseline fixture includes `sourceExpression` values for route-derived props; those are not literal defaults to write to Postgres.
+
+## Migration parity requirement
+
+The extraction fixture includes raw JSX text, default props, page props, domain arrays, CSS-linked asset provenance, and a full source-literal catalog. A deterministic mapper must produce the fields above and a mapping report from each field to source path/line or asset SHA. Before first publish, compare rendered DOM text and line breaks at all 18 routes to the baseline; fail if a visible source token has no mapped field or an association changes. Admin-created content is later governed by this schema, not source line numbers.

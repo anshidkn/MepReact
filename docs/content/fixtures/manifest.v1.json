@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "baseline-v1",
+  "baselineCommit": "f29d12c0993b3e86a699c07580329c7c61d13da6",
+  "parserVersion": "7.28.5",
+  "files": [
+    {
+      "name": "baseline-content.v1.json",
+      "sha256": "0e85bd4da4e8c6ba87bcc77880f7eba6bf9f6177be2e2866154344aceb72f733"
+    },
+    {
+      "name": "assets.sha256.v1.json",
+      "sha256": "90a5f825025ee1c5a5050e5118da6d4c4098d786cf27ea0315c881fea4d22f19"
+    },
+    {
+      "name": "source-text.v1.json",
+      "sha256": "f0baadfb45cf044cc7a6e35c5a85181276f979b0c40563286111868f7517a374"
+    }
+  ],
+  "counts": {
+    "pages": 8,
+    "sections": 44,
+    "services": 6,
+    "projects": 6,
+    "industries": 6,
+    "testimonials": 4,
+    "assets": 71
+  }
+}

@@ -1,0 +1,1203 @@
+{
+  "schemaVersion": "baseline-v1",
+  "baselineCommit": "f29d12c0993b3e86a699c07580329c7c61d13da6",
+  "assets": [
+    {
+      "path": "src/assets/CaretDown.png",
+      "sha256": "b99a318a805f326296ac274a28a03554d5d611b378d50cac9a99dc3812dbcc52",
+      "bytes": 209,
+      "gitBlob": "f4f9523e592f2ce18ebae5c83e51bdb03b637056",
+      "references": [
+        {
+          "source": "src/components/Navbar/Navbar.jsx",
+          "lines": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/about_image1.png",
+      "sha256": "2bef5b6dc3d4409f08fa48b48b5850a5b449ac24480d03fb52cc8f3e2df9af7f",
+      "bytes": 2767626,
+      "gitBlob": "da375df79adabf495b34e151e7178ef5dad87ced",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/about_image2.png",
+      "sha256": "be3807d42fd114d268b9c57ac5c9297a1fcc1a5339dd32116464ab25dd45f341",
+      "bytes": 2846978,
+      "gitBlob": "a06899ea882a1eb21aa5403bf0ee79140a08a4e4",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/about_image3.png",
+      "sha256": "3d209d259ff0d3168325ddc9dc6177dc7a421c3653f8cd22156abc31116dbda9",
+      "bytes": 2531384,
+      "gitBlob": "f71766afdee07d6189495dc2271e33e50a203e6d",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/about_mission.png",
+      "sha256": "3c63b2fce5e8bd3e08f985e6362bcce6723e6afda50839039e5c978bbb938911",
+      "bytes": 2546649,
+      "gitBlob": "16a57cd15cc07666d376c3aa6760cce416801bdf",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/about_vision.png",
+      "sha256": "eeffd006756491b3053e0abb3f4edfe355a87f27db3d242dd886d2821b2d7064",
+      "bytes": 1829446,
+      "gitBlob": "76fa43069d9bb6e39af8c3786a8bec9413499ed0",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/amemcogray.svg",
+      "sha256": "d428feda551bc59845c02b05c37d3f8dcef0ee3763c4399d106a20fd78d9e52b",
+      "bytes": 2926632,
+      "gitBlob": "7711ebdfa936aaa0bb8c36f5f85328fa7b9d7b8e",
+      "references": [
+        {
+          "source": "src/components/Footer/Footer.jsx",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "source": "src/components/Navbar/Navbar.jsx",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/amemcowhite.svg",
+      "sha256": "6b096d401b6fdfc0654d385ae3309ce34fd05369372f1c16bbaa4c3982833815",
+      "bytes": 2897328,
+      "gitBlob": "1a32d15090cbeef4c40864eb8b21f8b28eea1cd2",
+      "references": [
+        {
+          "source": "src/components/Navbar/Navbar.jsx",
+          "lines": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/blue_shade_bg.jpg",
+      "sha256": "c5b924158c30d5c69e7d84d7d8ae07a3b78d70cff4500d674c671f4613008640",
+      "bytes": 352513,
+      "gitBlob": "2a8c78702fe050a14f72e92687863a9f06b0b3ac",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            8
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/cta_bg.png",
+      "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d",
+      "bytes": 1134235,
+      "gitBlob": "9c5fca5a343aeaeca48ce4589067d6bc3d864a2b",
+      "references": [
+        {
+          "source": "src/components/CtaSection/CtaSection.jsx",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "source": "src/components/ProjectsctaSection/projectsctaSection.jsx",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "source": "src/components/sections/careersections/SubmitResumeSection/SubmitResumeSection.css",
+          "lines": [
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/engineer.png",
+      "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56",
+      "bytes": 5547189,
+      "gitBlob": "f5d3be6f05f58d604018dd04659565d9d0f24015",
+      "references": [
+        {
+          "source": "src/components/CtaSection/CtaSection.jsx",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "source": "src/components/ProjectsctaSection/projectsctaSection.jsx",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/facebook.svg",
+      "sha256": "345cfe3317cacc02359b73a51682079d696baa4e55a1e51ecf2e91387507f74f",
+      "bytes": 1836,
+      "gitBlob": "6f84d92aaba068250a407dc05057a1fe632738e8",
+      "references": [
+        {
+          "source": "src/components/Footer/Footer.jsx",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/first_image.png",
+      "sha256": "2cbde26106cbda519fb2d2551dc3278d499f1dd2264a63446fdad78824463347",
+      "bytes": 1344621,
+      "gitBlob": "0300e360c1d4c16effc746486c7a4d71680c2027",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/gallery_bg.jpg",
+      "sha256": "98a6f40e3f8edfa0e4298533436ac09165bab9966c27a2a8265b803448b027ef",
+      "bytes": 161966,
+      "gitBlob": "62f035450db3068a97b82e20f8c5e1184bdc35e9",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/home_image_1.png",
+      "sha256": "6e9b9a19f378fccf1e2f49bb4e0849219389b0a19b344b4d3e491ddf522de81a",
+      "bytes": 888589,
+      "gitBlob": "09d65c712a090dd5aab669633041e92e8345d2e3",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/home_image_2.png",
+      "sha256": "0f994b3b6699fd94bfa6f83f3b5a9fc4fd82f16d812a13e1675fe53d54d88a86",
+      "bytes": 3811152,
+      "gitBlob": "a53a4a091353d46a0eb4e48b7a2eb2c7ce995a95",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/industries_bg.png",
+      "sha256": "9fceb3a4a95a3d61aa5c4fe3cf861a635366e4bea03b35864e551488425daf65",
+      "bytes": 6113236,
+      "gitBlob": "3a0130058eb448899928528de7c73e5e8b44c012",
+      "references": [
+        {
+          "source": "src/components/sections/homesections/IndustriesSection/IndustriesSection.css",
+          "lines": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/industry_slide_image1.jpg",
+      "sha256": "1fb03d0e0bb213790969be0a62c697ac86a737c2b0623913aeb7dae3915b1a79",
+      "bytes": 1593453,
+      "gitBlob": "dc11ab40a63e79ced504af5e8db7df7b5e092340",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/industry_slide_image2.jpg",
+      "sha256": "6c581f82205ae757f794acda9dcc957e4bcdeb632ba8b5b49ccd0f1c059f9c25",
+      "bytes": 584961,
+      "gitBlob": "5c989284fcc6e6fb3627a3a4872e95b5f9a25970",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/industry_slide_image3.jpg",
+      "sha256": "5e1f8d13c2994da19579dae8e09468e7cc466c29017160af2793289b009ba3aa",
+      "bytes": 7118870,
+      "gitBlob": "b766997689ffb1b0c224c8e51f9386eee83acc29",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/industry_slide_image4.jpg",
+      "sha256": "ce8f716a093c7fa3c876b95e276558ecfeafd94f6175d0b2f109c431e9474f3e",
+      "bytes": 1793145,
+      "gitBlob": "b27ca2f8f6e9e5fd2ff625b54f91b2821dec39a1",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/instagram.svg",
+      "sha256": "3b95897623bb99428fe26542ee467dbe660713f6b17ba66c4ffbaee0a185b77e",
+      "bytes": 2431,
+      "gitBlob": "51211d5acfd74d9bb9b78bf38c1ca2206744e8ef",
+      "references": [
+        {
+          "source": "src/components/Footer/Footer.jsx",
+          "lines": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/join_team.png",
+      "sha256": "9bf7cb76eebdb339802c7bc007b9a8c0d49848e9e489b34d3f3574f79c975b2e",
+      "bytes": 2406565,
+      "gitBlob": "d2b0d08a06945f5139f47689344433be8f7374c9",
+      "references": [
+        {
+          "source": "src/pages/Careers.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/linkedin.svg",
+      "sha256": "ee59181b89bb8e9620d3777ffd9e6b9eabd4224d3ebbd4d1cc9fc555c6fc13ea",
+      "bytes": 2495,
+      "gitBlob": "d6270bd84f66554fed66f8f9db9b52e24979fe83",
+      "references": [
+        {
+          "source": "src/components/Footer/Footer.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/logo-1.png",
+      "sha256": "c408e3be28e925c5d80963225a3d63921e787fd64ba965b9adafb7eb63c885f2",
+      "bytes": 6895,
+      "gitBlob": "822b6876f3f032b2aa6313edf188369b63d92d4d",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/logo-2.png",
+      "sha256": "3f247e913bf69fe5abb64864c0e47df3ff2f9803f50c759dd2b7ce9b2c7f3660",
+      "bytes": 6487,
+      "gitBlob": "26c2ccdc17881d8c743a55a5cbc64eda8c035a7b",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/logo-3.png",
+      "sha256": "603271f4159fdeb8c69bae3b70d875cf48bc18ccc6740c12377a74392e9027ba",
+      "bytes": 5912,
+      "gitBlob": "b47563e8506405f345e05ec491b1d67d8045f224",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/mission_vision_bg.png",
+      "sha256": "f82694896cb80c336645bea7d330c831818bd62387f64ef620317fb1105dd15f",
+      "bytes": 1257897,
+      "gitBlob": "f8bec88329023242e0235136aa36004e51642b0a",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/pages_bg.jpg",
+      "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee",
+      "bytes": 931519,
+      "gitBlob": "090149c8ad0aaa568a49dcd64843e1d9a614015c",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "source": "src/pages/Careers.jsx",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "source": "src/pages/ContactUs.jsx",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery1.png",
+      "sha256": "a3b8618de9d762bcbdb1dc03694cccd3b653b18a2f83454754b2acdba0981e4b",
+      "bytes": 1071396,
+      "gitBlob": "bd2ee1a649999a407e250f2b9c358d382c693ce9",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery2.png",
+      "sha256": "1860f88afd6500b0e1f58475eaf4cd5a7e4d3c236d4c606eccce01c2b46499d3",
+      "bytes": 375515,
+      "gitBlob": "36c39b6f136ce2c7bd09377f48f02864a6311707",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery3.png",
+      "sha256": "f850c181bafa6092dadb82938747948a6732f25d85c66dfd10527823cc489668",
+      "bytes": 281771,
+      "gitBlob": "06d0c69efa80db4da59555485f138b756c54bd8f",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery4.png",
+      "sha256": "6b611c07308061a424befc95196206e9b0fd7e928feaf1583c7f67f9ad2ee968",
+      "bytes": 313727,
+      "gitBlob": "bcba43627db4ec6754c5fb4c05d29d8ba0d82ff4",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery5.png",
+      "sha256": "6c573506863c9e0a484ea1c46dcc5d0294c12f961bfc36a8b2ca239235e465ca",
+      "bytes": 630604,
+      "gitBlob": "33ce7510c5b0020a8e54afb76b835ee245e14b21",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery6.png",
+      "sha256": "6c573506863c9e0a484ea1c46dcc5d0294c12f961bfc36a8b2ca239235e465ca",
+      "bytes": 630604,
+      "gitBlob": "33ce7510c5b0020a8e54afb76b835ee245e14b21",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery7.png",
+      "sha256": "56d03c75c2826670a0a1ea9212b6c61a71e4de5cc37f952ef8e22344c9a9f49f",
+      "bytes": 339600,
+      "gitBlob": "d57e1cb201bfcbf8ec94466355a534a6ee5d0e2d",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery8.png",
+      "sha256": "44dbd103e28d67f52eb70ae178fe80862c678d1efc26cfdcd77c72fd57985e33",
+      "bytes": 307586,
+      "gitBlob": "3eb946e78d9d9d47031ecf11d399821ca086cef6",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/project_gallery9.png",
+      "sha256": "d634891710b834bc0dfa1ac58df349d74878b8afe364ca625c9ae557ef49aeb4",
+      "bytes": 459924,
+      "gitBlob": "f2857ac292961fb000a1c9109574368716aeb86d",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projectexcellence_image1.png",
+      "sha256": "2e777cde0205ddcd4bd3c664aa60117d7d6d238c4effa05f29a1a1caddc44c1c",
+      "bytes": 3901328,
+      "gitBlob": "19c7b8d84cfec301f23cf6ecfa88defe9ac4036e",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projectexcellence_image2.png",
+      "sha256": "8ddee45562c16e744b38e95fe4371044529c4ec1d93fca51e97ff888d1e9f5ac",
+      "bytes": 3305663,
+      "gitBlob": "24ef42eafcc3b82bb94b8f3c3118ea4cb5aa493b",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projectexcellence_image3.png",
+      "sha256": "8cf6bd9aaff315eea13161db4bbac91ec4b34382276d2d7dc89a96267ed1a8ae",
+      "bytes": 4633083,
+      "gitBlob": "a490c65d8a746830e5a8274fc698bf47d5ff45a2",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image1.png",
+      "sha256": "3dd058dccd70ea570ea813f534dbc3ba2b925ba6627c8c0e20c47310487d7096",
+      "bytes": 3007482,
+      "gitBlob": "c86fe6b830f296f5bdb434315e949325524def44",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            8
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image2.png",
+      "sha256": "49fee9bb4dce0ed0a3c2a251fb4529b8db7bcebcec36acde44473917a953942e",
+      "bytes": 3208079,
+      "gitBlob": "2a4be097e6cb767c9683c6090c3f644e93511696",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image3.png",
+      "sha256": "cfdfa22624638751ed823681e27e4b8b5e33d49029a60d021220595269ed0336",
+      "bytes": 5434219,
+      "gitBlob": "b3879e614b4dfba8ae5ec183307fe04e96ce2e09",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image4.png",
+      "sha256": "733d1c34244bec7e8b5ca780bb36e3b41e4080bc11808621b9bb83724727c689",
+      "bytes": 3225242,
+      "gitBlob": "77887546f81b1c37b26fbf19e0966c846252a8b0",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            11
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image5.png",
+      "sha256": "8d9703f5a5e509e2369296b4d503a2216ef0fdddbd11a0da5fa6a4e99ad2d60e",
+      "bytes": 3181781,
+      "gitBlob": "5207a1aade72bfa3b89552212f7668a2bec29366",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            12
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_feature_image6.png",
+      "sha256": "ef7d9d4000ef5046306cbbcf905258401c39b0d41db83905691edbc79dc9e586",
+      "bytes": 4952194,
+      "gitBlob": "bf0882f16d66901c56ab953794dac1c5626dc84c",
+      "references": [
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            13
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_image1.png",
+      "sha256": "adf2ea9ba79d1c0b660661b7ea904a3d7d88e0452b38d07f486ff092a5c9f88e",
+      "bytes": 3469225,
+      "gitBlob": "b8dd8c5b19f0cb9b2e56c481bd34882bf02f9022",
+      "references": [
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/projects_image2.png",
+      "sha256": "468ffc09beef092bd526eb32f52924ea31e1f4864a13a3b4616692e772c2d3d1",
+      "bytes": 3943828,
+      "gitBlob": "4af12b8bc1e97ad8f1c9fd674803c4f3c0d1090c",
+      "references": [
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/red_diamond.png",
+      "sha256": "34518348fa374ea8ced2cfb6797fb36eeacaa2735c060d4de66a1e7607b6487b",
+      "bytes": 276612,
+      "gitBlob": "869614ac22583202ceb314cab2342f3cb7a7e1c2",
+      "references": [
+        {
+          "source": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.css",
+          "lines": [
+            95
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/red_diamond1.png",
+      "sha256": "31e3e63e5b2212a24597773b2e8c5a13d660432c26ead926613988c9cde94e1f",
+      "bytes": 542801,
+      "gitBlob": "a9dbd9b63cadd35425ccc54a69a921717169ff12",
+      "references": []
+    },
+    {
+      "path": "src/assets/resume_section.png",
+      "sha256": "a1930879e376b8660bb7ee470e352af1876cd6508b80f295391f775806838313",
+      "bytes": 3458528,
+      "gitBlob": "b58d623ac2ea2934fcb9942141614a76dcf1ae87",
+      "references": [
+        {
+          "source": "src/pages/Careers.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/second_image.png",
+      "sha256": "ce2220b8c261581c89d3793d2850ed1dcf6e2929a43326ce9535fdc2871e6035",
+      "bytes": 1427827,
+      "gitBlob": "816b23556dceadb9339e2c8b2adf9361f078ca74",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/send_us.jpg",
+      "sha256": "8e56125b75bf24f5c079b4fec105e94f36851008eaa802b1930eb32fc24d02b1",
+      "bytes": 733520,
+      "gitBlob": "abe320d75be4de3edfa4ff467d02d965bc769e2a",
+      "references": [
+        {
+          "source": "src/pages/ContactUs.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail1.png",
+      "sha256": "4f933e368bbc82b69fc71ed6f7a26739b187a317babe294e48bc21a0678e879c",
+      "bytes": 4676387,
+      "gitBlob": "8dfd3501636fb7a90a2a7e9bf71e6ca200ee47d5",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            7
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail2.png",
+      "sha256": "63f7a25ae37f2c0a0353b4db4e5970eb8609d7f82dfedd6cddce23c00f898717",
+      "bytes": 1777893,
+      "gitBlob": "17f96dc7e44f789303d1278dd4873d0cddc9cdb2",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            8
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail3.png",
+      "sha256": "27461a7ff66c4362400e0cd9997f600d2ad51f82be290b199e61f45b724233d5",
+      "bytes": 417589,
+      "gitBlob": "f5fa9a27bf397f7b7655577b377dcd2bf6db4f29",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail4.png",
+      "sha256": "c05a64422bb19c7a1b632751a19ded2ce25768196e5e1f50680b68c685bda9ff",
+      "bytes": 3756006,
+      "gitBlob": "330c1dce131a08f3581c682b98496df5628850f7",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail5.png",
+      "sha256": "6a6ea7060f9421a34e57167fffb171f1f5e27b914254b3c6e3b9c28bc357da28",
+      "bytes": 1764213,
+      "gitBlob": "155420a5ce09558f2d1455f08315558671d26dd7",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_detail6.png",
+      "sha256": "9d6a06f48a1cbee1a2718fad7ad4fe6b0308a932891ecf499cd2a13fddb6706f",
+      "bytes": 1441386,
+      "gitBlob": "d5f37c8a527eb09f1c8a8ac481dbadbfe7e6bede",
+      "references": [
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            12
+          ]
+        },
+        {
+          "source": "src/pages/Services.jsx",
+          "lines": [
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image1.png",
+      "sha256": "2c49867e375ddd2eeece7c2256bd0f7b7229b44da3aaa3557d3bab96cc8086f8",
+      "bytes": 608728,
+      "gitBlob": "900290ff4f208562fabbaaef8d7a9b3d4bd4b320",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image2.png",
+      "sha256": "7c9a513bb10aeda8e55eb377350665c7bc19fa3b40b187a35be6defa57d53978",
+      "bytes": 672261,
+      "gitBlob": "ad00977a2a331ffe950f3bec5ccba41616004981",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image3.png",
+      "sha256": "c8f89543026c4e8be52edbd1692947cff6cd1be453445b06e5218c169b97f80f",
+      "bytes": 118520,
+      "gitBlob": "35b27c0b4b65034e9ed9b3beaf4903dd9affd25d",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image4.png",
+      "sha256": "b11ba6148df23e6416da1a3dbc706664dc1d208e65b008a304e8cee0349a0d1d",
+      "bytes": 2767124,
+      "gitBlob": "b437321913eccaf02fda827e027c6579db083f92",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            12
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image5.png",
+      "sha256": "f1ad4a7034894013fd75f5eea552298441f0540266bcbfc8af5ac8fa3f7d6f4b",
+      "bytes": 1069832,
+      "gitBlob": "5055c704513e518811e0481dcde77e0c9e5736d8",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            13
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/service_image6.png",
+      "sha256": "ff8f30f11d1388e8033eeb97497fc783bbfc33c0ac2b5385e313fad95efb0f9a",
+      "bytes": 808985,
+      "gitBlob": "3c2a3708af3a60aac4e1817303bba517577a8139",
+      "references": [
+        {
+          "source": "src/pages/AboutUs.jsx",
+          "lines": [
+            14
+          ]
+        },
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/silver_diamond.jpg",
+      "sha256": "e7bd51eff6a16863eb9fd6d195a7fdf5f18846d4f349b8ec44724136dd6b311f",
+      "bytes": 204338,
+      "gitBlob": "600c9bac22055f439cbf32c5d884eeb52c8cf05a",
+      "references": [
+        {
+          "source": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.css",
+          "lines": [
+            51
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/silver_image.png",
+      "sha256": "ab5978aae5c9e4172c11f8d8f2186716c2a3d15fa0e55b80b94fc12451b31f1e",
+      "bytes": 45505,
+      "gitBlob": "c4541b8ae0e0119d6521253cab2a3fa998d5997b",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            11
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/silver_shade.png",
+      "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5",
+      "bytes": 28296,
+      "gitBlob": "7397870f2c5a54a49b38f83b622dcd7bd21b27c8",
+      "references": [
+        {
+          "source": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.css",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "source": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.css",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "source": "src/pages/Careers.jsx",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "source": "src/pages/ContactUs.jsx",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "source": "src/pages/ProjectDetail.jsx",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "source": "src/pages/Projects.jsx",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "source": "src/pages/ServiceDetail.jsx",
+          "lines": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/third_image.png",
+      "sha256": "b4bcce61c699db872078a63a358a843e61b32eab65b0676bc8491ef045e57dba",
+      "bytes": 1377688,
+      "gitBlob": "06d2d0ed202d519d94e5ce2acfd41f22a367ec80",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/assets/trusted_mep.png",
+      "sha256": "c6fc7b3ee3a32644ae1544b8cbf62514e1527f03e9a09903226db43992b23d79",
+      "bytes": 1965635,
+      "gitBlob": "16fc073f56b5b9bc377083e782d0c21ad0f7e811",
+      "references": [
+        {
+          "source": "src/pages/Home.jsx",
+          "lines": [
+            10
+          ]
+        }
+      ]
+    }
+  ]
+}
