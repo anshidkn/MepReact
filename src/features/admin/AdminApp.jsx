@@ -2,6 +2,10 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import logo from '../../assets/variants/amemcogray-156.webp';
 import { adminRequest, bootstrapSession, login, logout, setSessionExpiredHandler, uploadMedia } from './api/client';
+import TypedFields from './editor/TypedFields';
+import DraftPreview from './editor/DraftPreview';
+import { editorSchema, newResource } from './editor/schemas';
+import { withFormCopy } from './editor/formCopyDefaults';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -9,6 +13,7 @@ const collections = [
   ['hero-slides', 'Hero slides'], ['partners', 'Partners'], ['industries', 'Industries'],
   ['testimonials', 'Testimonials'], ['services', 'Services'], ['projects', 'Projects'], ['media', 'Media'],
 ];
+const singularResource = (title) => title === 'Industries' ? 'industry' : title.toLowerCase().replace(/s$/, '');
 const navItems = [
   ['/', 'Overview'], ['/pages', 'Pages', 'content.edit'], ['/hero-slides', 'Homepage hero', 'content.edit'],
   ['/services', 'Services', 'content.edit'], ['/projects', 'Projects', 'content.edit'],
@@ -23,12 +28,12 @@ const PermissionContext = createContext([]);
 const pathPart = (value) => encodeURIComponent(value);
 const rows = (value) => Array.isArray(value) ? value : value?.results || value?.items || [];
 
-function Notice({ state, children, retry }) {
+function Notice({ state, children, retry, retryLabel = 'Retry' }) {
   if (!children) return null;
-  return <div className={`admin-notice admin-notice-${state}`} role={state === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>Retry</button>}</div>;
+  return <div className={`admin-notice admin-notice-${state}`} role={state === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
 }
 
-function useRemote(path) {
+function useRemote(path, enabled = true) {
   const [remote, setRemote] = useState({ state: 'loading', data: null, etag: null, error: '' });
   const load = useCallback(async () => {
     setRemote((previous) => ({ ...previous, state: 'loading', error: '' }));
@@ -39,7 +44,7 @@ function useRemote(path) {
       setRemote({ state: 'error', data: null, etag: null, error: error.message });
     }
   }, [path]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useEffect(() => { if (enabled) Promise.resolve().then(load); }, [enabled, load]);
   return [remote, load, setRemote];
 }
 
@@ -128,22 +133,69 @@ function PageDirectory() {
 function ResourceList({ resource, title }) {
   const [remote, reload] = useRemote(`/${resource}`);
   const [action, setAction] = useState('');
+  const [actionError, setActionError] = useState(false);
+  const [orderDraft, setOrderDraft] = useState(null);
   const permissions = useContext(PermissionContext);
-  const items = rows(remote.data);
+  const items = orderDraft || rows(remote.data);
+  const isCollection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
+  const move = (index, direction) => {
+    const next = [...items];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    setOrderDraft(next);
+  };
+  const saveOrder = async () => {
+    setAction('Saving order…'); setActionError(false);
+    try {
+      if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before ordering.');
+      await adminRequest(`/${resource}/order`, { method: 'PATCH', body: { ids: items.map((item) => item.id) }, etag: remote.etag });
+      setOrderDraft(null); await reload(); setAction('Order saved.');
+    } catch (error) { setAction(error.message); setActionError(true); }
+  };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p></div>
-    {['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource) && permissions.includes('content.publish') && remote.state === 'ready' && <div className="admin-toolbar"><button type="button" onClick={async () => {
+    {resource !== 'media' && <div className="admin-toolbar"><Link className="admin-action-link" to={`/${resource}/new`}>Add {singularResource(title)}</Link></div>}
+    {isCollection && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={async () => {
       if (!window.confirm(`Publish the current ${title.toLowerCase()} collection?`)) return;
-      setAction('Publishing…');
-      try { await adminRequest(`/${resource}/publish`, { method: 'POST', etag: remote.etag }); await reload(); setAction('Collection published.'); }
-      catch (error) { setAction(error.message); }
-    }}>Publish collection</button><span role="status">{action}</span></div>}
+      setAction('Publishing…'); setActionError(false);
+      try {
+        if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before publishing.');
+        await adminRequest(`/${resource}/publish`, { method: 'POST', etag: remote.etag }); await reload(); setAction('Collection published.');
+      }
+      catch (error) { setAction(error.message); setActionError(true); }
+    }}>Publish collection</button>}</div>}
+    {isCollection && action && <Notice state={actionError ? 'error' : 'success'}>{action}</Notice>}
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item) => {
+    {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
       const id = item.slug || item.id;
       const name = item.cardTitle || item.title || item.displayName || item.name || item.originalFilename || id;
-      return <Link className="admin-list-card" key={id} to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong><span>{item.status || item.state || item.category || label(resource)} →</span></Link>;
+      return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
+        {isCollection && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
     })}</div> : <div className="admin-panel">No records are available.</div>)}
+  </>;
+}
+
+function ResourceCreate({ resource, title }) {
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState(() => newResource(resource));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const schema = editorSchema(`/${resource}/new`);
+  const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous, path, value)); };
+  const save = async () => {
+    setPending(true); setError('');
+    try {
+      const result = await adminRequest(`/${resource}`, { method: 'POST', body: draft });
+      const id = result.data?.slug || result.data?.id;
+      if (!id) throw new Error('The server created a record without returning its identifier. Reload the collection.');
+      navigate(`/${resource}/${pathPart(id)}`, { replace: true });
+    } catch (cause) { setError(cause.message); setFieldErrors(cause.fields || {}); }
+    finally { setPending(false); }
+  };
+  if (!draft || !schema) return <div className="admin-panel" role="alert">This resource cannot be created here.</div>;
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">New draft</p><h1>Add {singularResource(title)}</h1></div>
+    <Notice state="error">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor"><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={pending} onClick={save}>{pending ? 'Creating…' : 'Create draft'}</button><Link to={`/${resource}`}>Cancel</Link></div>
   </>;
 }
 
@@ -156,57 +208,28 @@ function updatedObject(source, path, value) {
   return copy;
 }
 
-function Fields({ value, path = [], onChange }) {
-  if (Array.isArray(value)) {
-    return <div className="admin-array">{value.map((item, index) => <fieldset key={item?.id || index}><legend>Item {index + 1}</legend>
-      {value.length > 1 && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => {
-        const next = [...value]; [next[index - 1], next[index]] = [next[index], next[index - 1]];
-        onChange(path, next.map((entry, position) => entry && typeof entry === 'object' && 'order' in entry ? { ...entry, order: position } : entry));
-      }}>Move up</button><button type="button" disabled={index === value.length - 1} onClick={() => {
-        const next = [...value]; [next[index + 1], next[index]] = [next[index], next[index + 1]];
-        onChange(path, next.map((entry, position) => entry && typeof entry === 'object' && 'order' in entry ? { ...entry, order: position } : entry));
-      }}>Move down</button></div>}
-      <Fields value={item} path={[...path, index]} onChange={onChange} />
-    </fieldset>)}</div>;
-  }
-  if (value && typeof value === 'object') {
-    return <div className="admin-fields">{value.url && <img className="admin-media-preview" src={value.url} alt={value.alt || 'Selected media preview'} loading="lazy" />}
-      {Object.entries(value).map(([key, item]) => <div className="admin-field" key={key}>
-        {(item && typeof item === 'object') ? <><h3>{label(key)}</h3><Fields value={item} path={[...path, key]} onChange={onChange} /></> :
-          <Field value={item} name={key} path={[...path, key]} disabled={immutableKeys.has(key) || key === 'order'} onChange={onChange} />}
-      </div>)}
-    </div>;
-  }
-  return <Field value={value} name={String(path.at(-1))} path={path} onChange={onChange} />;
-}
-
-function Field({ value, name, path, onChange, disabled = false }) {
-  const id = `field-${path.join('-')}`;
-  const title = label(name);
-  if (typeof value === 'boolean') return <label className="admin-check" htmlFor={id}><input id={id} type="checkbox" checked={value} disabled={disabled} onChange={(event) => onChange(path, event.target.checked)} />{title}</label>;
-  if (typeof value === 'number') return <><label htmlFor={id}>{title}</label><input id={id} type="number" value={value} disabled={disabled} onChange={(event) => onChange(path, Number(event.target.value))} /></>;
-  if (value === null) return <><label htmlFor={id}>{title}</label><input id={id} value="" placeholder="Not set" disabled={disabled} onChange={(event) => onChange(path, event.target.value || null)} /></>;
-  const text = String(value);
-  return <><label htmlFor={id}>{title}</label>{text.length > 100 || /body|description|message|quote/i.test(name) ?
-    <textarea id={id} rows={Math.min(8, Math.max(3, Math.ceil(text.length / 90)))} value={text} disabled={disabled} onChange={(event) => onChange(path, event.target.value)} /> :
-    <input id={id} value={text} disabled={disabled} onChange={(event) => onChange(path, event.target.value)} />}</>;
-}
-
 function editablePatch(original, edited) {
   return Object.fromEntries(Object.entries(edited).filter(([key, value]) => !immutableKeys.has(key) && key !== 'order' && JSON.stringify(value) !== JSON.stringify(original[key])));
 }
 
-function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields }) {
+function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload }) {
   const permissions = useContext(PermissionContext);
+  const navigate = useNavigate();
   const allowPublish = canPublish && permissions.includes('content.publish');
-  const [remote, reload] = useRemote(endpoint);
+  const [ownedRemote, ownedReload] = useRemote(endpoint, !externalRemote);
+  const remote = externalRemote || ownedRemote;
+  const reload = externalReload || ownedReload;
   const [draft, setDraft] = useState(null);
   const [notice, setNotice] = useState({ state: '', message: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [preview, setPreview] = useState(null);
   const [revisions, setRevisions] = useState(null);
   const original = remote.data;
-  const current = draft || original;
+  const current = draft || withFormCopy(endpoint, original);
+  const schema = editorSchema(endpoint);
   const dirty = Boolean(original && draft && Object.keys(editablePatch(original, draft)).length);
+  const approvedCopyPending = Boolean(original?.content && !original.content.formCopy && current?.content?.formCopy);
+  const canSave = dirty || approvedCopyPending;
   const mediaPoint = editableFields && current?.focalPoint;
   const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
@@ -223,7 +246,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
     return () => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('click', onLinkClick, true); };
   }, [dirty]);
 
-  const change = (path, value) => setDraft((previous) => updatedObject(previous || original, path, value));
+  const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous || current, path, value)); };
   const changeMediaPoint = (axis, raw) => {
     const next = { x: current.focalPoint?.x ?? '', y: current.focalPoint?.y ?? '', [axis]: raw === '' ? '' : Number(raw) };
     change(['focalPoint'], next.x === '' && next.y === '' ? null : next);
@@ -233,29 +256,44 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
     if (!Object.keys(patch).length || !validMediaPoint) return;
     setNotice({ state: 'pending', message: 'Saving draft…' });
     try {
+      if (!remote.etag && !editableFields) throw new Error('The server did not provide a draft ETag. Reload before saving.');
       await adminRequest(endpoint, { method: 'PATCH', body: patch, etag: remote.etag });
       setDraft(null); await reload();
+      setFieldErrors({});
       setNotice({ state: 'success', message: 'Draft saved.' });
-    } catch (error) { setNotice({ state: 'error', message: error.status === 409 ? 'This draft changed elsewhere. Reload before editing again.' : error.message }); }
+    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
   };
   const runAction = async (suffix, titleText) => {
     setNotice({ state: 'pending', message: `${titleText}…` });
     try {
-      const result = await adminRequest(`${publishEndpoint}${suffix}`, { method: 'POST', etag: remote.etag });
+      const aggregate = publishEndpoint === endpoint ? remote : await adminRequest(publishEndpoint);
+      if (!aggregate.etag) throw new Error('The server did not provide an aggregate ETag. Reload before publishing.');
+      const result = await adminRequest(`${publishEndpoint}${suffix}`, { method: 'POST', etag: aggregate.etag });
       await reload(); setDraft(null);
       setNotice({ state: 'success', message: `${titleText} complete${result.data?.releaseId ? ` — release ${result.data.releaseId}` : ''}.` });
+    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
+  };
+  const remove = async () => {
+    if (!window.confirm(`Archive or delete ${title}? Referenced published content will remain protected.`)) return;
+    setNotice({ state: 'pending', message: 'Removing record…' });
+    try {
+      if (!remote.etag && !editableFields) throw new Error('The server did not provide an item ETag. Reload before removing.');
+      await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
+      navigate(`/${endpoint.split('/')[1]}`, { replace: true });
     } catch (error) { setNotice({ state: 'error', message: error.message }); }
   };
   if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   if (!current || typeof current !== 'object') return <div className="admin-panel">No editable record is available.</div>;
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Draft editor</p><h1>{title}</h1><p>{current.publicationStatus || current.status || 'Draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
-    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!dirty || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
-      {canPublish && <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>Preview</button>}
+    {approvedCopyPending && <p className="admin-notice" role="status">This older form draft needs the approved field copy saved before publication.</p>}
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
+      {canPublish && <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview</button>}
       {allowPublish && <>
-      <button type="button" disabled={dirty} onClick={() => { if (window.confirm('Publish this saved draft?')) runAction('/publish', 'Publish'); }}>Publish</button>
+      <button type="button" disabled={canSave} onClick={() => { if (window.confirm('Publish this saved draft?')) runAction('/publish', 'Publish'); }}>Publish</button>
       <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/revisions`); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button></>}
-    </div><Notice state={notice.state}>{notice.message}</Notice>
+      {canDelete && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={remove}>{editableFields ? 'Delete media' : 'Archive record'}</button>}
+    </div><Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); setFieldErrors({}); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice>
     <div className="admin-panel admin-editor">{editableFields ? <>
       {current.url && <img className="admin-media-preview" src={current.url} alt={current.alt || 'Selected media preview'} />}
       <p>{current.originalFilename} · {current.width} × {current.height}</p>
@@ -263,8 +301,8 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
         <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
           <label htmlFor="media-focal-y">Vertical, 0 to 1</label><input id="media-focal-y" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.y ?? ''} onChange={(event) => changeMediaPoint('y', event.target.value)} /></fieldset>
         {!validMediaPoint && <p role="alert">Enter both focal coordinates between 0 and 1, or clear both.</p>}</div>
-    </> : <Fields value={current} onChange={change} />}</div>
-    {preview && <section className="admin-panel"><h2>Private preview</h2><pre>{JSON.stringify(preview, null, 2)}</pre><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
+    </> : <TypedFields schema={schema} value={current} onChange={change} errors={fieldErrors} />}</div>
+    {preview && <section className="admin-panel"><h2>Private preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
     {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => { if (window.confirm('Restore this revision to a new draft?')) runAction(`/restore/${pathPart(revision.id)}`, 'Restore'); }}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
   </>;
 }
@@ -272,23 +310,26 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
 function PageEditor() {
   const { pageKey } = useParams();
   const [remote, reload] = useRemote(`/pages/${pageKey}/sections`);
+  const [parent, reloadParent] = useRemote(`/pages/${pageKey}`);
   const [orderMessage, setOrderMessage] = useState('');
+  const [orderError, setOrderError] = useState(false);
   const sections = rows(remote.data);
   const moveSection = async (index, direction) => {
     const next = [...sections];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
-    setOrderMessage('Saving section order…');
+    setOrderMessage('Saving section order…'); setOrderError(false);
     try {
-      await adminRequest(`/pages/${pageKey}/section-order`, { method: 'PATCH', body: { sectionKeys: next.map((section) => section.key) }, etag: remote.etag });
-      await reload(); setOrderMessage('Section order saved.');
-    } catch (error) { setOrderMessage(error.message); }
+      if (!parent.etag) throw new Error('The page ETag is unavailable. Reload before ordering sections.');
+      await adminRequest(`/pages/${pageKey}/section-order`, { method: 'PATCH', body: { sectionKeys: next.map((section) => section.key) }, etag: parent.etag });
+      await Promise.all([reload(), reloadParent()]); setOrderMessage('Section order saved.');
+    } catch (error) { setOrderMessage(error.message); setOrderError(true); }
   };
-  return <><RecordEditor key={pageKey} endpoint={`/pages/${pageKey}`} title={`${label(pageKey)} page`} />
+  return <><RecordEditor key={pageKey} endpoint={`/pages/${pageKey}`} title={`${label(pageKey)} page`} externalRemote={parent} externalReload={reloadParent} />
     <section className="admin-panel"><h2>Sections</h2>
       {remote.state === 'loading' && <p role="status">Loading sections…</p>}
       {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-      {remote.state === 'ready' && (sections.length ? <div className="admin-card-grid">{sections.map((section, index) => <div className="admin-list-card" key={section.key}><Link to={`/pages/${pageKey}/sections/${section.key}`}><strong>{label(section.key)}</strong></Link><span>{section.enabled ? 'Enabled' : 'Disabled'} · {section.type}</span><div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => moveSection(index, -1)}>Move up</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}>Move down</button></div></div>)}</div> : <p>No sections are available.</p>)}
-      <p role="status">{orderMessage}</p>
+      {remote.state === 'ready' && (sections.length ? <div className="admin-card-grid">{sections.map((section, index) => <div className="admin-list-card" key={section.key}><Link to={`/pages/${pageKey}/sections/${section.key}`}><strong>{label(section.key)}</strong></Link><span>{section.enabled ? 'Enabled' : 'Disabled'} · {section.type}</span><div className="admin-item-actions"><button type="button" disabled={parent.state !== 'ready' || index === 0} onClick={() => moveSection(index, -1)}>Move up</button><button type="button" disabled={parent.state !== 'ready' || index === sections.length - 1} onClick={() => moveSection(index, 1)}>Move down</button></div></div>)}</div> : <p>No sections are available.</p>)}
+      <Notice state={orderError ? 'error' : 'success'}>{orderMessage}</Notice>
     </section>
   </>;
 }
@@ -401,7 +442,8 @@ function RecordRoute({ resource }) {
   const { id } = useParams();
   const endpoint = `/${resource}/${pathPart(id)}`;
   const collection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
-  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} />;
+  const permissions = useContext(PermissionContext);
+  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} canDelete={resource !== 'media' || permissions.includes('staff.manage')} />;
 }
 
 function Permission({ allowed, children }) {
@@ -419,6 +461,7 @@ function AdminRoutes({ permissions }) {
     <Route path="/pages/:pageKey/sections/:sectionKey" element={<Permission allowed={canEdit}><SectionRoute /></Permission>} />
     {collections.map(([resource, title]) => <React.Fragment key={resource}>
       <Route path={`/${resource}`} element={<Permission allowed={canEdit}>{resource === 'media' ? <MediaLibrary /> : <ResourceList resource={resource} title={title} />}</Permission>} />
+      {resource !== 'media' && <Route path={`/${resource}/new`} element={<Permission allowed={canEdit}><ResourceCreate resource={resource} title={title} /></Permission>} />}
       <Route path={`/${resource}/:id`} element={<Permission allowed={canEdit}><RecordRoute resource={resource} /></Permission>} />
     </React.Fragment>)}
     <Route path="/site" element={<Permission allowed={canEdit}><RecordEditor endpoint="/site" title="Site & footer" /></Permission>} />

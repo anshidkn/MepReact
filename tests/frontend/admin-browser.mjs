@@ -6,10 +6,9 @@ import path from 'node:path';
 
 const auditRequire = createRequire(path.resolve('../mep-browser-audit/package.json'));
 const { chromium } = auditRequire('playwright');
-const origin = 'http://127.0.0.1:5173';
+const origin = 'http://127.0.0.1:5174';
 const output = process.env.ADMIN_SCREENSHOT_DIR || path.join(os.tmpdir(), 'mep-admin-browser-audit');
 await mkdir(output, { recursive: true });
-const devShell = (await (await fetch(`${origin}/MepReact/`)).text()).replace('/MepReact/src/main.jsx', '/MepReact/src/adminMain.jsx');
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
@@ -22,7 +21,6 @@ try {
     let etag = '"1"';
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('dialog', (dialog) => dialog.accept());
-    await page.route(`${origin}/manage/**`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: devShell }));
     await page.route('**/api/v1/admin/**', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -41,10 +39,11 @@ try {
       }
       if (apiPath === '/media') return respond([{ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: '/MepReact/media-placeholder.png', alt: 'Test image', width: 400, height: 300, focalPoint: null, state: 'ready', originalFilename: 'test.png' }]);
       if (apiPath === '/media/00000000-0000-4000-8000-000000000001' && request.method() === 'PATCH') {
+        assert.equal(request.headers()['if-match'], '"media-1"');
         assert.deepEqual(request.postDataJSON(), { alt: 'Updated image', focalPoint: { x: 0.25, y: 0.75 } });
         return respond({ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: null, alt: 'Updated image', width: 400, height: 300, focalPoint: { x: 0.25, y: 0.75 }, state: 'ready', originalFilename: 'test.png' });
       }
-      if (apiPath === '/media/00000000-0000-4000-8000-000000000001') return respond({ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: null, alt: 'Test image', width: 400, height: 300, focalPoint: null, state: 'ready', originalFilename: 'test.png' });
+      if (apiPath === '/media/00000000-0000-4000-8000-000000000001') return respond({ id: '00000000-0000-4000-8000-000000000001', kind: 'public_image', url: null, alt: 'Test image', width: 400, height: 300, focalPoint: null, state: 'ready', originalFilename: 'test.png' }, 200, { ETag: '"media-1"' });
       if (apiPath === '/pages/home/sections') return respond([{ key: 'hero', type: 'home_hero', enabled: true }]);
       if (apiPath === '/pages/home' && request.method() === 'PATCH') {
         assert.equal(request.headers()['x-csrftoken'], 'rotated-csrf');
@@ -104,7 +103,7 @@ try {
     }
     assert.deepEqual(errors, [], `${width}px browser errors`);
     await page.close();
-    console.log(`PASS: admin login, overview, page editor at ${width}px`);
+    console.log(`PASS (mocked API): admin login, overview, page editor at ${width}px`);
   }
 } finally {
   await browser.close();
