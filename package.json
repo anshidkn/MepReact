@@ -6,7 +6,11 @@
   "homepage": "https://anshidkn.github.io/MepReact",
   "scripts": {
     "dev": "vite",
+    "dev:admin": "vite --mode admin-dev --host 127.0.0.1 --port 5174",
     "build": "vite build",
+    "build:render": "vite build --mode public-render",
+    "build:pages": "vite build --mode public-pages",
+    "build:admin": "vite build --mode admin",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "lint": "eslint .",
