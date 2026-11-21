@@ -10,7 +10,7 @@ const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) =>
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
   const closeButtonRef = useRef(null);
-  const visibleImages = images.slice(0, 9);
+  const visibleImages = images;
 
   const closeLightbox = () => {
     setCurrentImage(null);

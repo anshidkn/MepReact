@@ -26,6 +26,14 @@ try {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data, meta: { apiVersion: '1.0.0', releaseId } }) });
   });
   await page.goto(base);
+  await page.evaluate(() => {
+    const originalFetch = window.fetch;
+    window.publishedFetchOptions = [];
+    window.fetch = (url, options) => {
+      if (String(url).includes('/api/v1/public/')) window.publishedFetchOptions.push(options);
+      return originalFetch(url, options);
+    };
+  });
   const result = await page.evaluate(async () => {
     const { loadPublishedRoute } = await import('/MepReact/src/shared/api/published.js');
     return loadPublishedRoute('home');
@@ -53,6 +61,7 @@ try {
     assert.equal(loaded.type, route.startsWith('services/') ? 'service' : route.startsWith('projects/') ? 'project' : 'page');
   }
   assert.equal(routes.length, 18);
+  assert.equal(await page.evaluate(() => window.publishedFetchOptions.length > 0 && window.publishedFetchOptions.every((options) => options.cache === 'no-store' && options.credentials === 'omit')), true, 'all public reads bypass cache and omit credentials');
   console.log('PASS (mocked API): 18 route adapters, release pinning, 410 restart, and explicit API failure');
 } finally {
   await browser.close();

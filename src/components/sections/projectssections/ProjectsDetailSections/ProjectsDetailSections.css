@@ -389,6 +389,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: 150px 150px 130px;
+  grid-auto-rows: 130px;
   gap: 15px;
 }
 
@@ -690,6 +691,7 @@
   /* Gallery section */
   .gallery-grid {
     grid-template-rows: 130px 130px 110px;
+    grid-auto-rows: 110px;
     gap: 12px;
   }
 }
@@ -822,6 +824,7 @@
   .gallery-grid {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
+    grid-auto-rows: auto;
     gap: 10px;
   }
 

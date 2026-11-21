@@ -14,7 +14,7 @@ export async function publishedGet(path, releaseId) {
   const url = new URL(`${apiBase}/public/${path.replace(/^\//, '')}`, window.location.origin);
   if (releaseId) url.searchParams.set('release', releaseId);
   let response;
-  try { response = await fetch(url, { credentials: 'omit' }); }
+  try { response = await fetch(url, { credentials: 'omit', cache: 'no-store' }); }
   catch { throw new PublishedApiError('Published content is unavailable. Please retry.', 0, 'unavailable'); }
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new PublishedApiError(payload?.error?.message || 'Published content is unavailable. Please retry.', response.status, payload?.error?.code);

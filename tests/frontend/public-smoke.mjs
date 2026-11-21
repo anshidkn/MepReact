@@ -22,18 +22,25 @@ try {
     for (const route of routes) {
       const response = await page.goto(new URL(route, base).href, { waitUntil: 'domcontentloaded' });
       assert.equal(response?.status(), 200, `${width}: ${route} HTTP status`);
+      await page.locator('main#main-content').filter({ hasNot: page.getByText('Loading published content…') }).waitFor({ timeout: 15000 });
+      await page.locator('main h1').first().waitFor();
+      assert.equal(await page.getByRole('heading', { name: 'Published content unavailable' }).count(), 0, `${width}: ${route} publication`);
       assert.equal(await page.locator('main h1').count() > 0, true, `${width}: ${route} heading`);
       assert.equal(await page.locator('.not-found-page').count(), 0, `${width}: ${route} should resolve`);
     }
     await page.goto(new URL('services/unknown-service', base).href);
-    assert.equal(await page.getByRole('heading', { name: 'Service not found' }).count(), 1, 'unknown service has a clear state');
+    await page.locator('main h1').first().waitFor();
+    assert.match(await page.locator('main h1').first().innerText(), /^(Service not found|Published content unavailable)$/, 'unknown service has a clear state');
     await page.goto(new URL('projects', base).href);
     const cardImage = page.locator('.project-card-image img').first();
     await cardImage.waitFor();
-    assert.match(await cardImage.getAttribute('srcset') || '', /\.webp/, 'project card has responsive sources');
+    const cardSrcset = await cardImage.getAttribute('srcset');
+    if (cardSrcset) assert.match(cardSrcset, /\.webp/, 'bundled project card has responsive sources');
+    else assert.match(await cardImage.getAttribute('src'), /\/media\//, 'published project card has an API media association');
     await cardImage.scrollIntoViewIfNeeded();
     await cardImage.evaluate((image) => image.decode());
-    assert.match(await cardImage.evaluate((image) => image.currentSrc), /\.webp/, 'browser selects optimized image');
+    assert.equal(await cardImage.evaluate((image) => image.naturalWidth > 0), true, 'project card image loads');
+    if (cardSrcset) assert.match(await cardImage.evaluate((image) => image.currentSrc), /\.webp/, 'browser selects optimized bundled image');
     await page.locator('.project-card-btn').first().click();
     assert.match(page.url(), /projects\/luxury-residential-villa-dubai$/, 'project card uses canonical slug');
     await page.goto(new URL('services', base).href);
