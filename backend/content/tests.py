@@ -50,6 +50,7 @@ class SeedDefaultsTests(TestCase):
         hero = PageSection.objects.get(page__key="home", key="hero")
         self.assertEqual(hero.content_json["heading"]["segments"][0]["text"], "Transforming Spaces with Reliable,")
         self.assertTrue(hero.content_json["heading"]["segments"][0]["breakAfter"])
+        self.assertEqual(hero.content_json["action"], {"label": "Explore Our Services", "target": None})
         self.assertEqual(len(hero.record_refs["slideIds"]), 3)
         partner_refs = PageSection.objects.get(page__key="home", key="partners").record_refs["partnerDisplayIds"]
         self.assertEqual(partner_refs[:3], partner_refs[3:])
@@ -271,6 +272,24 @@ class EditorialFlowTests(TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
         self.assertEqual(ContentRelease.objects.get(pk=second.json()["data"]["releaseId"]).revision_map["services:mechanical"], old_service_revision)
+
+    def test_overview_counts_published_items_without_collection_snapshots(self):
+        before = self.client.get("/api/v1/admin/overview")
+        self.assertEqual(before.status_code, 200)
+        self.assertEqual(before.json()["data"]["content"]["services"], {"draft": 6, "published": 0})
+        self.assertEqual(before.json()["data"]["content"]["projects"], {"draft": 6, "published": 0})
+
+        promote_baseline(self.publisher)
+        overview = self.client.get("/api/v1/admin/overview")
+        self.assertEqual(overview.status_code, 200)
+        counts = overview.json()["data"]["content"]
+        self.assertEqual(counts["services"], {"draft": 6, "published": 6})
+        self.assertEqual(counts["projects"], {"draft": 6, "published": 6})
+        self.assertEqual(counts["services"]["published"], self.client.get("/api/v1/public/services").json()["meta"]["total"])
+        self.assertEqual(counts["projects"]["published"], self.client.get("/api/v1/public/projects").json()["meta"]["total"])
+        published_hero = self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]
+        self.assertEqual(published_hero["key"], "hero")
+        self.assertEqual(published_hero["content"]["action"], {"label": "Explore Our Services", "target": None})
 
     def test_editor_cannot_publish(self):
         editor = User.objects.create_user("editor_test", password="StrongPass-12345")

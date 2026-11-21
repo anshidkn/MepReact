@@ -39,8 +39,8 @@ def overview(request):
     data = {}
     if require_action(request, "content.edit") is None:
         data["content"] = {
-            "services": {"draft": Service.objects.filter(archived=False).count(), "published": PublishedContent.objects.filter(content_type="service").count()},
-            "projects": {"draft": Project.objects.filter(archived=False).count(), "published": PublishedContent.objects.filter(content_type="project").count()},
+            "services": {"draft": Service.objects.filter(archived=False).count(), "published": PublishedContent.objects.filter(content_type="services").exclude(content_key="all").count()},
+            "projects": {"draft": Project.objects.filter(archived=False).count(), "published": PublishedContent.objects.filter(content_type="projects").exclude(content_key="all").count()},
             "pendingMedia": MediaAsset.objects.filter(state="pending").count(),
         }
     if require_action(request, "submissions.review") is None:
