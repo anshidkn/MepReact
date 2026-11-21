@@ -111,7 +111,7 @@ def published(request, content_key, collection=False):
     else:
         response = HttpResponse(body, content_type="application/json")
     response["ETag"] = etag
-    response["Cache-Control"] = "public,max-age=60"
+    response["Cache-Control"] = "no-store"
     return response
 
 
