@@ -10,6 +10,9 @@ const base = process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:5173/MepReact/';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   const page = await browser.newPage();
+  const harness = new URL('__published_api_harness__', base).href;
+  // Keep the Vite origin for module imports without mounting the CMS app's own fetches.
+  await page.route(harness, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }));
   let primaryReads = 0;
   let failAbout = true;
   const reads = [];
@@ -25,7 +28,7 @@ try {
     const data = endpoint === 'site' ? { brand: {} } : /^(hero-slides|partners|industries|testimonials|services|projects)$/.test(endpoint) ? [] : endpoint.startsWith('pages/') ? { key: endpoint.split('/')[1], sections: [] } : { slug: endpoint.split('/')[1], sections: [] };
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data, meta: { apiVersion: '1.0.0', releaseId } }) });
   });
-  await page.goto(base);
+  await page.goto(harness);
   await page.evaluate(() => {
     const originalFetch = window.fetch;
     window.publishedFetchOptions = [];
