@@ -18,6 +18,7 @@ from content.models import ContentRevision, HeroSlide, Industry, Page, PageSecti
 from content.schema import REGISTRY, validate_section
 from content.snapshots import page_data, section_data
 from media_library.models import MediaAsset
+from media_library.storage import MediaDeliveryError, delivery_url
 from services.models import Service
 from projects.models import Project
 
@@ -60,8 +61,13 @@ def validate_references(content, refs):
     def inspect(value):
         if isinstance(value, dict):
             if {"id", "url", "alt", "width", "height", "focalPoint"}.issubset(value):
-                if not MediaAsset.objects.filter(pk=value["id"], state="ready").exists():
+                media = MediaAsset.objects.filter(pk=value["id"], state="ready").first()
+                if media is None:
                     raise ValidationError({"media": ["Referenced media is not ready."]})
+                try:
+                    delivery_url(media)
+                except MediaDeliveryError as exc:
+                    raise ValidationError({"media": [str(exc)]}) from exc
             for item in value.values():
                 inspect(item)
         elif isinstance(value, list):
@@ -183,6 +189,10 @@ def section_detail(request, key, section_key):
                     media = None
                 if media is None:
                     return failure("validation_error", 400, "Check the highlighted fields.", {"media": [f"Unknown ready media for {slot}."]})
+                try:
+                    delivery_url(media)
+                except MediaDeliveryError as exc:
+                    return failure("validation_error", 400, "Check the highlighted fields.", {"media": [str(exc)]})
                 new_slots[slot] = media
             current_slots = new_slots
         try:

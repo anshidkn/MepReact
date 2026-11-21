@@ -16,6 +16,8 @@ from content.models import ActiveRelease, ContentRelease, ContentRevision, Page,
 from content.schema import REGISTRY
 from content.snapshots import aggregate_data, draft_state
 from media_library.models import MediaAsset
+from media_library.storage import MediaDeliveryError, bundled_source, cloudinary_url
+from pathlib import Path
 from projects.models import Project
 from services.models import Service
 
@@ -72,8 +74,22 @@ def validate_map(revision_map):
                 media = MediaAsset.objects.filter(pk=value["id"], state="ready").first()
                 if media is None:
                     raise ValidationError({"media": "Published media is not ready."})
-                if settings.ENVIRONMENT not in ("local", "test") and media.provider == "bundled":
-                    raise ValidationError({"media": "Bundled originals require a reviewed durable public delivery URL before production publication."})
+                try:
+                    if media.provider == "cloudinary":
+                        cloudinary_url(media)
+                    elif media.provider == "bundled":
+                        if settings.ENVIRONMENT not in ("local", "test"):
+                            raise MediaDeliveryError("Bundled originals need durable URLs.")
+                        bundled_source(media)
+                    elif media.provider == "local":
+                        root = Path(settings.PUBLIC_MEDIA_ROOT).resolve()
+                        target = (root / media.provider_key).resolve()
+                        if settings.ENVIRONMENT not in ("local", "test") or target.parent != root or not target.is_file():
+                            raise MediaDeliveryError("Local image is unavailable.")
+                    elif media.provider != "external_url" or not media.external_url.startswith("https://"):
+                        raise MediaDeliveryError("Public delivery URL is incomplete.")
+                except MediaDeliveryError as exc:
+                    raise ValidationError({"media": str(exc)}) from exc
             for child in value.values():
                 check_media(child)
         elif isinstance(value, list):

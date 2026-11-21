@@ -130,7 +130,7 @@ class Command(BaseCommand):
                 "kind": "public_logo" if "logo" in path.lower() else "public_image",
                 "source_path": path, "sha256": asset["sha256"], "provider": "bundled",
                 "provider_key": path, "original_filename": Path(path).name,
-                "mime": "image/svg+xml" if path.lower().endswith(".svg") else "image/png" if path.lower().endswith(".png") else "image/jpeg" if path.lower().endswith((".jpg", ".jpeg")) else "application/octet-stream",
+                "mime": catalog[path]["mime"],
                 "bytes": asset["bytes"], "width": catalog[path]["width"], "height": catalog[path]["height"],
                 "alt": alt_by_path.get(path, ""), "state": "ready",
             })

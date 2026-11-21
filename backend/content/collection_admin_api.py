@@ -235,8 +235,8 @@ def publish_collection(request, kind):
             if stale:
                 return stale
             release = publish(kind + ":all", request.user)
-    except ValidationError as exc:
-        return validation_response(exc)
+    except (ValidationError, ValueError) as exc:
+        return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))
     return success({"revisionId": release.revision_map[kind + ":all"], "releaseId": str(release.id), "publishedAt": release.created_at.isoformat()})
 
 

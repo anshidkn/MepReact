@@ -109,6 +109,10 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 7 * 1024 * 1024
 
 PUBLIC_MEDIA_DRIVER = os.getenv("PUBLIC_MEDIA_DRIVER", "local")
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
+BUNDLED_ASSET_ROOT = Path(os.getenv("BUNDLED_ASSET_ROOT", str(BASE_DIR.parent / "src" / "assets")))
 PRIVATE_MEDIA_DRIVER = os.getenv("PRIVATE_MEDIA_DRIVER", "local")
 CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lower() == "true"
 CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
@@ -121,5 +125,7 @@ PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "dev-me
 if ENVIRONMENT in ("staging", "production"):
     if PUBLIC_MEDIA_DRIVER != "cloudinary" or PRIVATE_MEDIA_DRIVER != "r2":
         raise ImproperlyConfigured("Durable public and private storage drivers are required")
+    if not all((CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)):
+        raise ImproperlyConfigured("Cloudinary server credentials are required for public media")
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend" if ENVIRONMENT == "local" else "django.core.mail.backends.locmem.EmailBackend"

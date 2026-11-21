@@ -8,7 +8,7 @@ from content.management.commands.seed_defaults import verified_fixture
 
 
 class Command(BaseCommand):
-    help = "Regenerate checked baseline asset dimensions from the frozen source files."
+    help = "Regenerate checked baseline asset dimensions and MIME from the frozen source files."
 
     def add_arguments(self, parser):
         parser.add_argument("--fixture", required=True)

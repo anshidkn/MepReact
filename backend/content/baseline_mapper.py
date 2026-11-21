@@ -9,6 +9,7 @@ import uuid
 
 from content.models import HeroSlide, Industry, Partner, Testimonial
 from media_library.models import MediaAsset
+from media_library.storage import MediaDeliveryError, cloudinary_url
 from projects.models import Project
 from services.models import Service
 
@@ -49,8 +50,13 @@ def payload_for(media):
         url = f"/media/bundled/{media.id}"
     elif media.provider == "local":
         url = f"/media/{media.id}"
+    elif media.provider == "cloudinary":
+        try:
+            url = cloudinary_url(media)
+        except MediaDeliveryError as exc:
+            raise ValueError("Cloudinary media delivery is incomplete") from exc
     else:
-        url = media.external_url or media.provider_key
+        raise ValueError("Unknown public media provider")
     return {"id": str(media.id), "url": url, "alt": media.alt,
             "width": media.width, "height": media.height,
             "focalPoint": {"x": media.focal_x, "y": media.focal_y} if media.focal_x is not None and media.focal_y is not None else None}

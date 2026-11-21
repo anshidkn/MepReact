@@ -158,8 +158,8 @@ def detail(request):
             obj.updated_by = request.user
             apply(obj, payload)
             AuditEvent.objects.create(actor=request.user, action="site_edit", target_type="site", target_key="site")
-    except ValidationError as exc:
-        return validation_response(exc)
+    except (ValidationError, ValueError) as exc:
+        return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))
     return draft_response(site_data(obj), obj)
 
 
@@ -184,8 +184,8 @@ def publish_site(request):
             if stale:
                 return stale
             release = publish("site:site", request.user)
-    except ValidationError as exc:
-        return validation_response(exc)
+    except (ValidationError, ValueError) as exc:
+        return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))
     return success({"revisionId": release.revision_map["site:site"], "releaseId": str(release.id), "publishedAt": release.created_at.isoformat()})
 
 

@@ -26,10 +26,12 @@ def generate_catalog(repo_root, assets):
             first = raw[:1024].decode("utf-8")
             width = int(re.search(r'\bwidth="(\d+)"', first).group(1))
             height = int(re.search(r'\bheight="(\d+)"', first).group(1))
+            mime = "image/svg+xml"
         else:
             with Image.open(io.BytesIO(raw)) as image:
                 width, height = image.size
-        rows.append({"path": asset["path"], "sha256": asset["sha256"], "width": width, "height": height})
+                mime = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}[image.format]
+        rows.append({"path": asset["path"], "sha256": asset["sha256"], "width": width, "height": height, "mime": mime})
     return {"schemaVersion": "baseline-v1", "assets": rows}
 
 
@@ -41,4 +43,6 @@ def load_catalog(assets):
         raise ValueError("Asset dimension catalog does not match the frozen manifest")
     if any(not isinstance(row["width"], int) or not isinstance(row["height"], int) or row["width"] <= 0 or row["height"] <= 0 for row in catalog["assets"]):
         raise ValueError("Asset dimension catalog has invalid dimensions")
+    if any(row.get("mime") not in ("image/png", "image/jpeg", "image/webp", "image/svg+xml") for row in catalog["assets"]):
+        raise ValueError("Asset MIME catalog is invalid")
     return {row["path"]: row for row in catalog["assets"]}

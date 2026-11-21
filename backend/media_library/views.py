@@ -1,24 +1,19 @@
-import hashlib
-import io
 import uuid
 from pathlib import Path
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponseRedirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
-from PIL import Image, UnidentifiedImageError
 
 from accounts.models import AuditEvent
 from accounts.views import parse_json, require_action
 from config.http import failure, success
 from media_library.models import MediaAsset
-
-
-MAX_IMAGE_BYTES = 10 * 1024 * 1024
-FORMATS = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
+from media_library.storage import (CloudinaryAdapter, MediaDeliveryError, MAX_IMAGE_BYTES,
+                                   baseline_mimes, bundled_source, cloudinary_url, inspect_image)
 
 
 def local_media_allowed():
@@ -30,9 +25,18 @@ def media_data(request, media):
     if media.provider == "local" and local_media_allowed():
         url = request.build_absolute_uri(f"/media/{media.id}")
     elif media.provider == "bundled" and settings.ENVIRONMENT in ("local", "test"):
-        url = request.build_absolute_uri(f"/media/bundled/{media.id}")
+        try:
+            bundled_source(media)
+            url = request.build_absolute_uri(f"/media/bundled/{media.id}")
+        except MediaDeliveryError:
+            pass
     elif media.provider == "external_url":
         url = media.external_url
+    elif media.provider == "cloudinary":
+        try:
+            url = cloudinary_url(media)
+        except MediaDeliveryError:
+            pass
     return {
         "id": str(media.id), "kind": media.kind, "url": url, "alt": media.alt,
         "width": media.width, "height": media.height,
@@ -57,7 +61,7 @@ def media_collection(request):
             return failure("validation_error", 400, "Check the highlighted fields.", {"limit": ["Invalid pagination."]})
         rows = MediaAsset.objects.order_by("-uploaded_at", "id")
         return success([media_data(request, item) for item in rows[offset:offset + limit]], total=rows.count(), limit=limit, offset=offset)
-    if not local_media_allowed():
+    if settings.PUBLIC_MEDIA_DRIVER not in ("local", "cloudinary") or (settings.PUBLIC_MEDIA_DRIVER == "local" and not local_media_allowed()):
         return failure("temporarily_unavailable", 503, "Public image upload is unavailable.")
     uploaded = request.FILES.get("file")
     if uploaded is None:
@@ -68,38 +72,48 @@ def media_collection(request):
     if len(raw) > MAX_IMAGE_BYTES:
         return failure("payload_too_large", 413, "Image exceeds the 10 MiB limit.")
     try:
-        with Image.open(io.BytesIO(raw)) as image:
-            image.verify()
-        with Image.open(io.BytesIO(raw)) as image:
-            fmt, width, height = image.format, image.width, image.height
-            if fmt not in FORMATS or width > 8000 or height > 8000 or width * height > 50_000_000:
-                return failure("unsupported_media_type", 415, "Image format or dimensions are unsupported.")
-            image.load()
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        return failure("unsupported_media_type", 415, "Image data is invalid.")
-    mime, suffix = FORMATS[fmt]
-    if uploaded.content_type != mime:
-        return failure("unsupported_media_type", 415, "Image MIME type does not match its bytes.")
+        inspected = inspect_image(raw, uploaded.content_type)
+    except MediaDeliveryError:
+        return failure("unsupported_media_type", 415, "Image data or MIME type is invalid.")
     alt = request.POST.get("alt", "")
     if len(alt) > 500:
         return failure("validation_error", 400, "Check the highlighted fields.", {"alt": ["Use at most 500 characters."]})
-    object_key = uuid.uuid4().hex + suffix
-    root = Path(settings.PUBLIC_MEDIA_ROOT).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    target = root / object_key
+    object_key = uuid.uuid4().hex + inspected.suffix
+    target = None
+    provider = settings.PUBLIC_MEDIA_DRIVER
+    if provider == "cloudinary":
+        try:
+            result = CloudinaryAdapter().upload(raw, uploaded.name, "mep/editorial/" + object_key.removesuffix(inspected.suffix), inspected)
+        except MediaDeliveryError:
+            return failure("temporarily_unavailable", 503, "Public image delivery is unavailable.")
+        object_key = result["public_id"]
+        delivery_url = result["secure_url"]
+    else:
+        root = Path(settings.PUBLIC_MEDIA_ROOT).resolve()
+        target = root / object_key
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as output:
+                output.write(raw)
+        except OSError:
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return failure("temporarily_unavailable", 503, "Public image delivery is unavailable.")
+        delivery_url = ""
     try:
-        with target.open("xb") as output:
-            output.write(raw)
         with transaction.atomic():
             media = MediaAsset.objects.create(
-                kind="public_image", provider="local", provider_key=object_key,
-                original_filename=Path(uploaded.name).name[:255], mime=mime, bytes=len(raw),
-                sha256=hashlib.sha256(raw).hexdigest(), width=width, height=height,
+                kind="public_image", provider=provider, provider_key=object_key, external_url=delivery_url,
+                original_filename=Path(uploaded.name).name[:255], mime=inspected.mime, bytes=inspected.size,
+                sha256=inspected.sha256, width=inspected.width, height=inspected.height,
                 alt=alt, uploaded_by=request.user, state="ready",
             )
             AuditEvent.objects.create(actor=request.user, action="media_upload", target_type="media", target_key=str(media.id))
     except Exception:
-        target.unlink(missing_ok=True)
+        if target is not None:
+            target.unlink(missing_ok=True)
         raise
     return success(media_data(request, media), status=201)
 
@@ -171,16 +185,21 @@ def public_media(request, media_id):
 
 @require_GET
 def bundled_media(request, media_id):
-    if settings.ENVIRONMENT not in ("local", "test"):
+    media = MediaAsset.objects.filter(pk=media_id, state="ready", source_path__startswith="src/assets/").first()
+    if media is None:
         return failure("not_found", 404, "Media not found.")
-    media = MediaAsset.objects.filter(pk=media_id, provider="bundled", state="ready").first()
-    if media is None or not media.source_path or not media.source_path.startswith("src/assets/"):
+    if media.provider == "cloudinary":
+        try:
+            return HttpResponseRedirect(cloudinary_url(media))
+        except MediaDeliveryError:
+            return failure("temporarily_unavailable", 503, "Media delivery is incomplete.")
+    if media.provider != "bundled" or settings.ENVIRONMENT not in ("local", "test"):
         return failure("not_found", 404, "Media not found.")
-    root = (settings.BASE_DIR.parent / "src" / "assets").resolve()
-    target = (settings.BASE_DIR.parent / media.source_path).resolve()
-    if root not in target.parents or not target.is_file():
-        return failure("not_found", 404, "Media not found.")
-    response = FileResponse(target.open("rb"), content_type=media.mime)
+    try:
+        target = bundled_source(media)
+    except MediaDeliveryError:
+        return failure("temporarily_unavailable", 503, "Bundled original is unavailable.")
+    response = FileResponse(target.open("rb"), content_type=baseline_mimes().get(media.source_path, media.mime))
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "public,max-age=60"
     return response

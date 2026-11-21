@@ -14,6 +14,7 @@ from content.lifecycle import publish
 from content.models import ContentRevision, PublishedContent, SeedLedger
 from content.snapshots import detail_preview, service_data
 from media_library.models import MediaAsset
+from media_library.storage import MediaDeliveryError, delivery_url
 from services.models import Service, ServiceOffering
 
 
@@ -31,9 +32,13 @@ def admin_data(item):
 def checked_media(value):
     key = value.get("id") if isinstance(value, dict) else value
     try:
-        return MediaAsset.objects.get(pk=uuid.UUID(str(key)), state="ready")
+        media = MediaAsset.objects.get(pk=uuid.UUID(str(key)), state="ready")
+        delivery_url(media)
+        return media
     except (ValueError, TypeError, MediaAsset.DoesNotExist):
         raise ValidationError({"media": ["Choose a ready public image."]})
+    except MediaDeliveryError as exc:
+        raise ValidationError({"media": [str(exc)]}) from exc
 
 
 def validate_payload(payload, creating=False):
