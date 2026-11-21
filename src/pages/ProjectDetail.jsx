@@ -31,8 +31,10 @@ import ProjectDetailScope from "../components/sections/projectssections/Projects
 import ProjectDetailHighlights from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights";
 import ProjectDetailGallery from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery";
 import ProjectsCtaSection from '../components/ProjectsctaSection';
+import { mediaUrl, ordered, useCms } from '../features/publicCms/CmsRoute';
 
 const ProjectDetails = () => {
+  const cms = useCms();
   const { projectId } = useParams();
 
   // Project Data - In production, fetch from API based on projectId
@@ -489,7 +491,7 @@ const ProjectDetails = () => {
     }
   };
 
-  const project = projectsData[projectId];
+  const project = cms ? { ...cms.data, mainImage: mediaUrl(cms.data.mainImage), mainImageAlt: cms.data.mainImage.alt, scopeOfWork: ordered(cms.data.scopeOfWork).map((group) => ({ ...group, items: ordered(group.items).map((item) => item.text) })), highlights: ordered(cms.data.highlights).map((item) => item.text), gallery: ordered(cms.data.gallery).map((item) => item.media) } : projectsData[projectId];
 
   if (!project) {
     return (
@@ -515,6 +517,7 @@ const ProjectDetails = () => {
         description={project.description}
         detailedDescription={project.detailedDescription}
         mainImage={project.mainImage}
+        mainImageAlt={project.mainImageAlt}
         location={project.location}
         client={project.client}
         duration={project.duration}
@@ -531,6 +534,7 @@ const ProjectDetails = () => {
       <ProjectDetailHighlights 
         highlights={project.highlights}
         mainImage={project.mainImage}
+        mainImageAlt={project.mainImageAlt}
       />
 
       {/* Gallery Section */}

@@ -1,6 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsDetailSections.css';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CheckIcon = () => (
   <svg 
@@ -21,7 +22,9 @@ const CheckIcon = () => (
   </svg>
 );
 
-const ProjectDetailHighlights = ({ highlights = [], mainImage }) => {
+const ProjectDetailHighlights = ({ highlights = [], mainImage, mainImageAlt }) => {
+  const section = useCmsSection('highlights');
+  if (section && !section.enabled) return null;
   return (
     <section className="project-detail-highlights">
       <div className="project-detail-highlights-container">
@@ -29,7 +32,7 @@ const ProjectDetailHighlights = ({ highlights = [], mainImage }) => {
           {/* Left Column - Title and List */}
           <div className="highlights-list-col">
             <h2 className="highlights-title">
-              Key <span className="highlights-title-red">Highlights</span>
+              {section ? <CmsHeading heading={section.content.heading} emphasisClass="highlights-title-red" /> : <>Key <span className="highlights-title-red">Highlights</span></>}
             </h2>
 
             <ul className="highlights-list">
@@ -45,7 +48,7 @@ const ProjectDetailHighlights = ({ highlights = [], mainImage }) => {
           {/* Right Column - Image */}
           <div className="highlights-image-col">
             <div className="highlights-image-wrapper">
-              <ResponsiveImage src={mainImage} alt="Project Highlight" />
+              <ResponsiveImage src={mainImage} alt={mainImageAlt ?? 'Project Highlight'} />
             </div>
           </div>
         </div>

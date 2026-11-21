@@ -2,39 +2,45 @@ import { optimizedImageUrl } from '../../../../shared/media/variants';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import './HeroSection.css';
+import { CmsHeading, mediaUrl, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const HeroSection = ({ sliderImages }) => {
+  const cms = useCms();
+  const section = useCmsSection('hero');
+  const images = cms ? referenced(cms.collections['hero-slides'], section.recordRefs.slideIds).map((slide) => mediaUrl(slide.image)) : sliderImages;
   const [currentSlide, setCurrentSlide] = useState(0);
 
   // Auto-slide every 5 seconds
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || sliderImages.length < 2) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || images.length < 2) return undefined;
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % sliderImages.length);
+      setCurrentSlide((prev) => (prev + 1) % images.length);
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [sliderImages.length]);
+  }, [images.length]);
 
   // Go to next slide
   const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % sliderImages.length);
-  }, [sliderImages.length]);
+    setCurrentSlide((prev) => (prev + 1) % images.length);
+  }, [images.length]);
 
   // Go to previous slide
   const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + sliderImages.length) % sliderImages.length);
-  }, [sliderImages.length]);
+    setCurrentSlide((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
 
   // Go to specific slide
   const goToSlide = (index) => {
     setCurrentSlide(index);
   };
 
+  if (section && !section.enabled) return null;
+
   return (
     <section className="relative h-screen flex items-center justify-center text-white text-center overflow-hidden">
       {/* Background Images with Transition */}
-      {sliderImages.map((image, index) => (
+      {images.map((image, index) => (
         <div
           key={index}
           className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ease-in-out ${
@@ -97,27 +103,27 @@ const HeroSection = ({ sliderImages }) => {
       {/* Content */}
       <div className="relative z-10 px-4 max-w-4xl">
         <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-6 leading-tight text-white">
-          Transforming Spaces with Reliable,<br />High-Performance MEP Engineering
+          {section ? <CmsHeading heading={section.content.heading} /> : <>Transforming Spaces with Reliable,<br />High-Performance MEP Engineering</>}
         </h1>
         <p className="text-base md:text-lg lg:text-xl mb-8 text-white/90 max-w-3xl mx-auto">
-          Al Masaya Electro Mechanical Company powers the UAE's construction sector with precision-engineered Mechanical, Electrical, Plumbing, Fire Fighting & Low-Current solutions that deliver efficiency, safety, and long-term value.
+          {section?.content.body ?? "Al Masaya Electro Mechanical Company powers the UAE's construction sector with precision-engineered Mechanical, Electrical, Plumbing, Fire Fighting & Low-Current solutions that deliver efficiency, safety, and long-term value."}
         </p>
 
         {/* CTA Button */}
-        <Link to="/services"
+        {section?.content.action.target === null ? <span className="text-white font-semibold rounded-[50px]" style={{ padding: '16px 20px', background: 'linear-gradient(135deg, #B20E29 0%, #7E1222 100%)' }}>{section.content.action.label}</span> : <Link to={section?.content.action.target || '/services'}
           className="text-white font-semibold rounded-[50px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:opacity-90 active:translate-y-0"
           style={{
             padding: '16px 20px',
             background: 'linear-gradient(135deg, #B20E29 0%, #7E1222 100%)',
           }}
         >
-          Explore Our Services
-        </Link>
+          {section?.content.action.label ?? 'Explore Our Services'}
+        </Link>}
       </div>
 
       {/* Navigation Dots */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-2 z-10">
-        {sliderImages.map((_, index) => (
+        {images.map((_, index) => (
           <button
             key={index}
             onClick={() => goToSlide(index)}

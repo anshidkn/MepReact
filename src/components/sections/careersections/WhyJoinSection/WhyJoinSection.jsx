@@ -2,6 +2,7 @@ import { optimizedImageUrl } from '../../../../shared/media/variants';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './WhyJoinSection.css';
+import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CheckIcon = () => (
   <svg 
@@ -36,21 +37,23 @@ const WhyJoinSection = ({
   image,
   backgroundImage
 }) => {
+  const section = useCmsSection('why_join');
+  if (section && !section.enabled) return null;
+  const items = section ? ordered(section.content.items).map((item) => item.text) : benefits;
   return (
     <section 
       className="why-join-section"
-      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
+      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
     >
       <div className="why-join-container">
         <div className="why-join-content">
           <h2 className="why-join-title">
-            {title}<br />
-            <span className="text-red">{titleHighlight}</span>
+            {section ? <CmsHeading heading={{ segments: section.content.heading.segments.map((segment, index) => ({ ...segment, breakAfter: index === 0 })) }} /> : <>{title}<br /><span className="text-red">{titleHighlight}</span></>}
           </h2>
-          <p className="why-join-description">{description}</p>
+          <p className="why-join-description">{section?.content.body ?? description}</p>
           
           <ul className="why-join-benefits">
-            {benefits.map((benefit, index) => (
+            {items.map((benefit, index) => (
               <li key={index} className="why-join-benefit-item">
                 <CheckIcon />
                 <span>{benefit}</span>
@@ -60,7 +63,7 @@ const WhyJoinSection = ({
         </div>
 
         <div className="why-join-image">
-          <ResponsiveImage src={image} alt="Join our team" />
+          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Join our team'} />
         </div>
       </div>
     </section>

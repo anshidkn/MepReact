@@ -1,0 +1,160 @@
+/* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { loadPublishedRoute, PublishedApiError } from '../../shared/api/published';
+
+// A production build cannot turn this on through a deployment environment variable.
+export const publicCmsEnabled = import.meta.env.DEV && import.meta.env.VITE_PUBLIC_CMS_RENDERING === 'true';
+
+const CmsContext = createContext(null);
+
+export function useCms() {
+  return useContext(CmsContext);
+}
+
+export function useCmsSection(key) {
+  const cms = useCms();
+  return cms?.sections?.find((section) => section.key === key) || null;
+}
+
+export function CmsHeading({ heading, emphasisClass = 'text-red', segmentClasses = {} }) {
+  return heading?.segments?.map((segment, index) => (
+    <React.Fragment key={index}>
+      {index > 0 && !heading.segments[index - 1].breakAfter && /[\p{L}\p{N}]$/u.test(heading.segments[index - 1].text) && /^[\p{L}\p{N}]/u.test(segment.text) ? ' ' : null}
+      {Object.hasOwn(segmentClasses, index) ? (segmentClasses[index] === null ? segment.text : <span className={segmentClasses[index]}>{segment.text}</span>) : segment.emphasis ? <span className={emphasisClass}>{segment.text}</span> : segment.text}
+      {segment.breakAfter && <br />}
+    </React.Fragment>
+  ));
+}
+
+export const mediaUrl = (media) => media?.url || null;
+export const ordered = (items = []) => [...items].sort((a, b) => a.order - b.order);
+export const referenced = (items = [], ids = []) => ids.map((id) => items.find((item) => item.id === id)).filter(Boolean);
+export const fieldCopy = (copy, name, property, fallback) => copy?.fields?.[name]?.[property] ?? fallback;
+export function FieldHelp({ copy, name }) {
+  return copy?.fields?.[name]?.helpText ? <small>{copy.fields[name].helpText}</small> : null;
+}
+
+const sectionKeys = {
+  home: ['hero', 'partners', 'trusted_mep', 'why_choose_us', 'core_services', 'industries', 'project_excellence', 'testimonials', 'cta'],
+  about: ['hero', 'intro', 'trusted_partner', 'mep_solutions', 'mission_vision_values', 'numbers_trust', 'safety_quality', 'cta'],
+  services: ['hero', 'intro', 'grid', 'cta'],
+  projects: ['hero', 'intro', 'experience', 'featured', 'numbers_trust', 'cta'],
+  careers: ['hero', 'intro', 'why_join', 'submit_resume'],
+  contact: ['hero', 'intro', 'here_to_help', 'send_message'],
+  service: ['hero', 'detail', 'cta'],
+  project: ['hero', 'content', 'scope', 'highlights', 'gallery', 'cta'],
+};
+
+const contentFields = {
+  home: { hero: 'heading body action', trusted_mep: 'heading body', why_choose_us: 'heading items', core_services: 'heading body cards action', industries: 'heading body', project_excellence: 'heading body cards', testimonials: 'heading', cta: 'heading body action' },
+  about: { hero: 'heading', intro: 'eyebrow heading body', trusted_partner: 'eyebrow heading paragraphs', mep_solutions: 'eyebrow heading cards', mission_vision_values: 'mission vision valuesHeading values', numbers_trust: 'heading stats', safety_quality: 'heading body', cta: 'heading body action' },
+  services: { hero: 'heading showTabs', intro: 'eyebrow heading body', cta: 'heading body action' },
+  projects: { hero: 'heading', intro: 'eyebrow heading body', experience: 'heading body', featured: 'heading', numbers_trust: 'heading stats', cta: 'heading body action' },
+  careers: { hero: 'heading', intro: 'eyebrow heading body', why_join: 'heading body items', submit_resume: 'heading formCopy' },
+  contact: { hero: 'heading', intro: 'eyebrow heading body', here_to_help: 'heading body contact map', send_message: 'heading body formCopy' },
+  service: { hero: 'heading showTabs', detail: 'breadcrumbLabel offersLabel offersHeading', cta: 'heading body action' },
+  project: { hero: 'heading', content: 'breadcrumbLabel fixedHeading', scope: 'heading', highlights: 'heading', gallery: 'heading', cta: 'heading body action' },
+};
+
+const mediaFields = {
+  home: { trusted_mep: 'primary decorative', why_choose_us: 'primary secondary', industries: 'background', cta: 'background illustration' },
+  about: { hero: 'background', intro: 'primary', trusted_partner: 'primary background', mep_solutions: 'background', mission_vision_values: 'mission vision background', numbers_trust: 'background', safety_quality: 'primary', cta: 'background illustration' },
+  services: { hero: 'background decoration', cta: 'background illustration' },
+  projects: { hero: 'background', intro: 'primary', experience: 'primary background', numbers_trust: 'background', cta: 'background illustration' },
+  careers: { hero: 'background', why_join: 'primary background', submit_resume: 'primary background' },
+  contact: { hero: 'background', here_to_help: 'background', send_message: 'primary' },
+  service: { hero: 'background decoration', detail: 'background', cta: 'background illustration' },
+  project: { hero: 'background', scope: 'background', gallery: 'background', cta: 'background illustration' },
+};
+
+const fields = (shape, names = '') => names.split(' ').filter(Boolean).every((name) => Object.hasOwn(shape || {}, name) && shape[name] !== null);
+const mediaReady = (media) => Boolean(media && typeof media.url === 'string' && media.url);
+
+export function validatePublishedRoute(route) {
+  const sections = route.data?.sections;
+  const template = route.type === 'page' ? route.data.key : route.type;
+  const expected = sectionKeys[template];
+  const site = route.site;
+  const sectionsComplete = expected && Array.isArray(sections) && expected.every((key) => {
+    const section = sections.find((item) => item.key === key);
+    return section && section.content && section.media && section.recordRefs
+      && typeof section.enabled === 'boolean'
+      && fields(section.content, contentFields[template][key])
+      && (mediaFields[template][key] || '').split(' ').filter(Boolean).every((slot) => mediaReady(section.media[slot]));
+  });
+  const siteComplete = mediaReady(site?.brand?.logoLight) && mediaReady(site?.brand?.logoDark)
+    && fields(site?.brand, 'displayName') && Array.isArray(site?.navigation)
+    && Array.isArray(site?.social) && fields(site?.contact, 'address phone email website')
+    && Array.isArray(site?.footer?.quickLinks) && Array.isArray(site?.footer?.serviceLinks)
+    && Array.isArray(site?.footer?.displayNameLines)
+    && fields(site?.footer, 'description quickLinksHeading serviceLinksHeading companyHeading socialHeading copyrightTemplate');
+  if (!sectionsComplete || !siteComplete) {
+    throw new PublishedApiError('The published release is incomplete.', 503, 'invalid_publication');
+  }
+  for (const key of ['send_message', 'submit_resume']) {
+    const section = sections.find((item) => item.key === key);
+    const copy = section?.content.formCopy;
+    const names = key === 'send_message' ? 'firstName lastName email phone company message' : 'firstName lastName email phone expertise experience resume message';
+    const completeFields = names.split(' ').every((name) => copy?.fields?.[name] && ['label', 'placeholder', 'helpText'].every((property) => Object.hasOwn(copy.fields[name], property)));
+    if (section && (!completeFields || !copy.submitButtonLabel || (key === 'submit_resume' && (!copy.browseButtonLabel || !copy.selectedFileLabel)))) {
+      throw new PublishedApiError('The published form copy is incomplete.', 503, 'invalid_publication');
+    }
+  }
+  const refs = (key, field, collection, property = 'id') => {
+    const ids = sections.find((section) => section.key === key).recordRefs[field];
+    if (!Array.isArray(ids) || ids.some((id) => !route.collections[collection]?.some((item) => item[property] === id))) {
+      throw new PublishedApiError('The published release has missing content associations.', 503, 'invalid_publication');
+    }
+  };
+  if (route.data.key === 'home') {
+    refs('hero', 'slideIds', 'hero-slides');
+    refs('partners', 'partnerDisplayIds', 'partners');
+    refs('industries', 'industryIds', 'industries');
+    refs('testimonials', 'testimonialIds', 'testimonials');
+  }
+  if (route.data.key === 'services') refs('grid', 'serviceSlugs', 'services', 'slug');
+  if (route.data.key === 'projects') refs('featured', 'projectSlugs', 'projects', 'slug');
+  if (route.type === 'service') {
+    refs('hero', 'serviceSlugs', 'services', 'slug');
+    if (sections.find((section) => section.key === 'detail').recordRefs.serviceSlug !== route.data.slug) throw new PublishedApiError('Service publication does not match this route.', 503, 'invalid_publication');
+  }
+  if (route.type === 'project') {
+    if (['content', 'scope', 'highlights', 'gallery'].some((key) => sections.find((section) => section.key === key).recordRefs.projectSlug !== route.data.slug)) throw new PublishedApiError('Project publication does not match this route.', 503, 'invalid_publication');
+  }
+  return route;
+}
+
+export function CmsRoute({ children }) {
+  const { pathname } = useLocation();
+  const [retry, setRetry] = useState(0);
+  const [state, setState] = useState({ path: null, data: null, error: null });
+
+  useEffect(() => {
+    let current = true;
+    loadPublishedRoute(pathname).then(validatePublishedRoute).then(
+      (data) => { if (current) setState({ path: pathname, data, error: null }); },
+      (error) => { if (current) setState({ path: pathname, data: null, error }); },
+    );
+    return () => { current = false; };
+  }, [pathname, retry]);
+
+  if (state.path !== pathname || (!state.data && !state.error)) {
+    return <main id="main-content" className="main-content" role="status">Loading published content…</main>;
+  }
+  if (state.error) {
+    const message = state.error.status === 404 ? 'This page has no published content.'
+      : state.error.status === 410 ? 'The published content release expired.'
+        : state.error.message || 'Published content is unavailable.';
+    return <main id="main-content" className="main-content" role="alert" style={{ minHeight: '60vh', padding: '10rem 1.5rem 3rem', textAlign: 'center' }}>
+      <h1>Published content unavailable</h1>
+      <p>{message}</p>
+      <button type="button" onClick={() => { setState({ path: null, data: null, error: null }); setRetry((value) => value + 1); }}>Retry</button>
+    </main>;
+  }
+
+  const data = state.data;
+  return <CmsContext.Provider value={{ ...data, sections: ordered(data.data.sections || []), route: pathname }}>
+    {children}
+  </CmsContext.Provider>;
+}

@@ -47,6 +47,7 @@ export async function loadPublishedRoute(route) {
       const required = ['site'];
       if (target.key === 'home') required.push('hero-slides', 'partners', 'industries', 'testimonials');
       if (target.key === 'services') required.push('services?limit=50&offset=0');
+      if (target.type === 'service') required.push('services?limit=50&offset=0');
       if (target.key === 'projects') required.push('projects?limit=50&offset=0');
       const responses = await Promise.all(required.map((path) => publishedGet(path, releaseId)));
       return {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import favicon from '../../assets/variants/amemcogray-156.webp';
+import { mediaUrl, useCms } from '../../features/publicCms/CmsRoute';
 
 const titles = {
   '/': 'Home', '/about': 'About Us', '/services': 'Services',
@@ -9,8 +10,9 @@ const titles = {
 
 export default function RouteMetadata() {
   const location = useLocation();
+  const cms = useCms();
   useEffect(() => {
-    const routeTitle = titles[location.pathname] ||
+    const routeTitle = cms?.data.title || titles[location.pathname] ||
       (location.pathname.startsWith('/services/') ? 'Service Details' :
         location.pathname.startsWith('/projects/') ? 'Project Details' : 'Page Not Found');
     document.title = `${routeTitle} | AMEMCO`;
@@ -20,7 +22,7 @@ export default function RouteMetadata() {
       description.name = 'description';
       document.head.appendChild(description);
     }
-    description.content = 'Al Masaya Electro Mechanical Company delivers MEP engineering services in the UAE.';
+    description.content = cms?.data.metaDescription || cms?.data.description || 'Al Masaya Electro Mechanical Company delivers MEP engineering services in the UAE.';
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
@@ -30,9 +32,10 @@ export default function RouteMetadata() {
     canonical.href = new URL(window.location.pathname, window.location.origin).href;
     const icon = document.querySelector('link[rel="icon"]');
     if (icon) {
-      icon.href = favicon;
-      icon.type = 'image/webp';
+      icon.href = cms ? mediaUrl(cms.site.brand.logoDark) : favicon;
+      if (cms) icon.removeAttribute('type');
+      else icon.type = 'image/webp';
     }
-  }, [location.pathname]);
+  }, [location.pathname, cms]);
   return null;
 }

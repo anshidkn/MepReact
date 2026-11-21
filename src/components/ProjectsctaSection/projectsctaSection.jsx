@@ -5,37 +5,40 @@ import { Link } from 'react-router-dom';
 import ctaBg from '../../assets/cta_bg.png';
 import engineerImg from '../../assets/engineer.png';
 import './ProjectsctaSection.css';
+import { CmsHeading, mediaUrl, useCmsSection } from '../../features/publicCms/CmsRoute';
 
 const CtaSection = () => {
+  const section = useCmsSection('cta');
+  if (section && !section.enabled) return null;
   return (
     <section 
       className="cta-section"
-      style={{ backgroundImage: `url(${optimizedImageUrl(ctaBg)})` }}
+      style={{ backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : ctaBg)})` }}
     >
       <div className="cta-container">
         <div className="cta-card">
           <div className="cta-image-wrapper">
             <ResponsiveImage
-              src={engineerImg}
-              alt="MEP Engineer"
+              src={section ? mediaUrl(section.media.illustration) : engineerImg}
+              alt={section?.media.illustration.alt ?? 'MEP Engineer'}
               className="cta-image"
             />
           </div>
 
           <div className="cta-text">
             <h2 className="cta-title">
-              Planning a Similar Project?
+              {section ? <CmsHeading heading={section.content.heading} /> : 'Planning a Similar Project?'}
             </h2>
             <p className="cta-description">
-              Let Al Masaya Electro Mechanical Company handle your MEP requirements with precision and reliability.
+              {section?.content.body ?? 'Let Al Masaya Electro Mechanical Company handle your MEP requirements with precision and reliability.'}
             </p>
 
             <div className="cta-buttons">
               {/* <Link to="/quote" className="cta-btn cta-btn-primary">
                 Request a Quote
               </Link> */}
-              <Link to="/contact" className="cta-btn cta-btn-secondary">
-                Contact Our Team
+              <Link to={section?.content.action.target || '/contact'} className="cta-btn cta-btn-secondary">
+                {section?.content.action.label ?? 'Contact Our Team'}
               </Link>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useState } from 'react';
 import './TestimonialsSection.css';
+import { CmsHeading, mediaUrl, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 // Quote Icon Component
 const QuoteIcon = () => (
@@ -23,6 +24,8 @@ const ArrowRight = () => (
 );
 
 const TestimonialsSection = () => {
+  const cms = useCms();
+  const section = useCmsSection('testimonials');
   const [activeSlide, setActiveSlide] = useState(0);
 
   const testimonials = [
@@ -56,8 +59,8 @@ const TestimonialsSection = () => {
     }
   ];
 
-  // Calculate how many slides (pairs) we have
-  const totalSlides = Math.ceil(testimonials.length / 2);
+  const cards = cms ? referenced(cms.collections.testimonials, section.recordRefs.testimonialIds).map((item) => ({ id: item.id, name: item.displayName, role: item.attribution, image: mediaUrl(item.portrait), text: item.quote })) : testimonials;
+  const totalSlides = Math.ceil(cards.length / 2);
 
   const handlePrev = () => {
     setActiveSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
@@ -70,14 +73,16 @@ const TestimonialsSection = () => {
   // Get current pair of testimonials to display
   const getCurrentTestimonials = () => {
     const startIndex = activeSlide * 2;
-    return testimonials.slice(startIndex, startIndex + 2);
+    return cards.slice(startIndex, startIndex + 2);
   };
+
+  if (section && !section.enabled) return null;
 
   return (
     <section className="testimonials-section">
       <div className="container">
         <h2 className="testimonials-title">
-          What Our <span>Clients Say</span>
+          {section ? <CmsHeading heading={section.content.heading} emphasisClass="text-[#B20E29]" /> : <>What Our <span>Clients Say</span></>}
         </h2>
 
         <div className="testimonials-slider">

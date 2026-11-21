@@ -4,8 +4,11 @@ import amemcoWhiteLogo from "../../assets/variants/amemcowhite-156.webp";
 import amemcoGrayLogo from "../../assets/variants/amemcogray-156.webp";
 import CaretDown from "../../assets/CaretDown.png";
 import './Navbar.css';
+import { mediaUrl, ordered, useCms } from '../../features/publicCms/CmsRoute';
 
 const Navbar = () => {
+  const cms = useCms();
+  const navigation = cms ? ordered(cms.site.navigation).filter((item) => item.enabled) : null;
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
   const [mobileMenu, setMobileMenu] = useState({ path: '', open: false });
@@ -27,7 +30,7 @@ const Navbar = () => {
     if (path === '/') {
       return location.pathname === '/';
     }
-    return location.pathname.startsWith(path);
+    return Boolean(path) && location.pathname.startsWith(path);
   };
 
   const toggleMobileServices = () => setMobileServices({ path: location.pathname, open: !isMobileServicesOpen });
@@ -44,14 +47,23 @@ const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="navbar-logo">
             <img
-              src={isScrolled ? amemcoWhiteLogo : amemcoGrayLogo}
-              alt="AMEMCO"
+              src={cms ? mediaUrl(isScrolled ? cms.site.brand.logoLight : cms.site.brand.logoDark) : isScrolled ? amemcoWhiteLogo : amemcoGrayLogo}
+              alt={cms?.site.brand.displayName ?? 'AMEMCO'}
               className="navbar-logo-img"
             />
           </Link>
 
           {/* Desktop Navigation */}
           <ul className="navbar-nav">
+            {navigation ? navigation.map((item) => item.children?.some((child) => child.enabled) ? (
+              <li key={item.id} className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
+                <button type="button" className={`dropdown-trigger ${isActive(item.path) ? 'active' : ''}`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}>{item.label}<img src={CaretDown} alt="" className="dropdown-caret" /></button>
+                <div className="dropdown-menu-wrapper" id="desktop-services-menu"><ul className="dropdown-menu">
+                  <li><Link to={item.path || '/services'} onClick={() => setDesktopServicesOpen(false)}>All {item.label}</Link></li>
+                  {ordered(item.children).filter((child) => child.enabled).map((child) => <li key={child.id}>{child.path ? <Link to={child.path} onClick={() => setDesktopServicesOpen(false)}>{child.label}</Link> : <span>{child.label}</span>}</li>)}
+                </ul></div>
+              </li>
+            ) : <li key={item.id}>{item.path ? <Link to={item.path} className={isActive(item.path) ? 'active' : ''}>{item.label}</Link> : <span>{item.label}</span>}</li>) : <>
             <li>
               <Link to="/" className={isActive('/') ? 'active' : ''}>Home</Link>
             </li>
@@ -91,6 +103,7 @@ const Navbar = () => {
             <li>
               <Link to="/contact" className={isActive('/contact') ? 'active' : ''}>Contact Us</Link>
             </li>
+            </>}
           </ul>
 
           {/* Mobile Menu Toggle */}
@@ -111,6 +124,13 @@ const Navbar = () => {
 
       {/* Mobile Menu */}
       <div id="mobile-navigation" className={`navbar-mobile-menu ${isMobileMenuOpen ? 'active' : ''}`}>
+        {navigation ? navigation.map((item) => item.children?.some((child) => child.enabled) ? <div key={item.id} className="mobile-services-group">
+          <button className={`mobile-services-title ${isActive(item.path) ? 'active' : ''}`} onClick={toggleMobileServices} type="button" aria-expanded={isMobileServicesOpen} aria-controls="mobile-services-links">{item.label}<img src={CaretDown} alt="" className={`mobile-caret ${isMobileServicesOpen ? 'open' : ''}`} /></button>
+          <div id="mobile-services-links" className={`mobile-services-links ${isMobileServicesOpen ? 'open' : ''}`}>
+            <Link to={item.path || '/services'}>All {item.label}</Link>
+            {ordered(item.children).filter((child) => child.enabled).map((child) => child.path ? <Link key={child.id} to={child.path}>{child.label}</Link> : <span key={child.id}>{child.label}</span>)}
+          </div>
+        </div> : item.path ? <Link key={item.id} to={item.path} className={isActive(item.path) ? 'active' : ''}>{item.label}</Link> : <span key={item.id}>{item.label}</span>) : <>
         <Link to="/" className={isActive('/') ? 'active' : ''}>
           Home
         </Link>
@@ -157,6 +177,7 @@ const Navbar = () => {
         <Link to="/contact" className={isActive('/contact') ? 'active' : ''}>
           Contact Us
         </Link>
+        </>}
       </div>
     </nav>
   );

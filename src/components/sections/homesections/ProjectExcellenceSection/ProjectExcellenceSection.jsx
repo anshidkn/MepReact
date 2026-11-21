@@ -1,6 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectExcellenceSection.css';
+import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 // Arrow Icon Component
 const ArrowIcon = () => (
@@ -21,6 +22,7 @@ const ProjectExcellenceSection = ({
   projectExcellenceImage2,
   projectExcellenceImage3
 }) => {
+  const section = useCmsSection('project_excellence');
   const projects = [
     {
       image: projectExcellenceImage1,
@@ -42,16 +44,17 @@ const ProjectExcellenceSection = ({
     }
   ];
 
+  if (section && !section.enabled) return null;
+  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, imageAlt: card.image.alt, image: mediaUrl(card.image), link: card.target })) : projects;
   return (
     <section className="project-excellence-section">
       {/* Section Header */}
       <div className="project-excellence-header">
         <h2>
-          Our Project <span>Excellence</span>
+          {section ? <CmsHeading heading={section.content.heading} emphasisClass="text-[#B20E29]" /> : <>Our Project <span>Excellence</span></>}
         </h2>
         <p>
-          Our track record speaks for itself. Every project is delivered with 
-          precision, safety, and complete authority compliance.
+          {section?.content.body ?? 'Our track record speaks for itself. Every project is delivered with precision, safety, and complete authority compliance.'}
         </p>
       </div>
 
@@ -62,12 +65,12 @@ const ProjectExcellenceSection = ({
 
       {/* Projects Container */}
       <div className="projects-container">
-        {projects.map((project, index) => (
+        {cards.map((project, index) => (
           <div className="project-slide" key={index}>
             {/* Background Image */}
             <ResponsiveImage
               src={project.image} 
-              alt={project.title}
+              alt={project.imageAlt || project.title}
               className="project-slide-image"
             />
             

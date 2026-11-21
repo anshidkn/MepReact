@@ -15,6 +15,7 @@ import serviceImg6 from "../assets/service_detail6.png";
 import ServicesHeroSection from "../components/sections/servicessections/ServicesHeroSection";
 import ServiceDetailSection from "../components/sections/servicessections/ServiceDetailSection";
 import CtaSection from '../components/CtaSection';
+import { mediaUrl, ordered, useCms } from '../features/publicCms/CmsRoute';
 
 // Service Data
 const servicesData = {
@@ -124,9 +125,10 @@ const servicesData = {
 
 const ServiceDetail = () => {
   const { serviceId } = useParams();
+  const cms = useCms();
   
   // Check if service exists
-  const service = servicesData[serviceId];
+  const service = cms ? { ...cms.data, services: ordered(cms.data.offerings).map((item) => item.text), image: mediaUrl(cms.data.detailImage), imageAlt: cms.data.detailImage.alt } : servicesData[serviceId];
   
   if (!service) {
     return <section className="not-found-page"><h1>Service not found</h1><p>We couldn’t find the service you requested.</p><Link to="/services">Browse services</Link></section>;

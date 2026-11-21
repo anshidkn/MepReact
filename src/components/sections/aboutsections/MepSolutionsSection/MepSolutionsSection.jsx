@@ -1,23 +1,28 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import "./MepSolutionsSection.css";
+import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const MepSolutionsSection = ({ services }) => {
+  const section = useCmsSection('mep_solutions');
+  if (section && !section.enabled) return null;
+  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, icon: mediaUrl(card.icon) })) : services;
   return (
     <section className="mep-solutions-section">
       <div className="mep-solutions-container">
         <div className="mep-solutions-header">
-          <span className="mep-solutions-label">What We Do</span>
+          <span className="mep-solutions-label">{section?.content.eyebrow ?? 'What We Do'}</span>
           <h2 className="mep-solutions-title">
-            <span className="text-red">Complete MEP Solutions</span><br />Under One Roof
+            {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 0: 'text-red', 1: null }} /> : <><span className="text-red">Complete MEP Solutions</span><br />Under One Roof</>}
           </h2>
         </div>
 
         <div className="mep-solutions-grid">
-          {services.map((service, index) => (
+          {cards.map((service, index) => (
             <div
               key={index}
               className="mep-solution-pill"
+              style={section ? { backgroundImage: `url(${mediaUrl(section.media.background)})` } : undefined}
             >
               <div className="mep-solution-avatar">
                 <ResponsiveImage src={service.icon} alt={service.title} />

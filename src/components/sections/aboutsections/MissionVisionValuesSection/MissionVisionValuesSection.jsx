@@ -2,8 +2,10 @@ import { optimizedImageUrl } from '../../../../shared/media/variants';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './MissionVisionValuesSection.css';
+import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage }) => {
+  const section = useCmsSection('mission_vision_values');
   const coreValues = [
     {
       title: 'Quality Excellence',
@@ -27,21 +29,23 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
     },
   ];
 
+  if (section && !section.enabled) return null;
+  const values = section ? ordered(section.content.values) : coreValues;
   return (
     <section 
       className="mvv-section"
-      style={backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(backgroundImage)})` } : {}}
+      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
     >
       {/* Mission */}
       <div className="mvv-block mvv-mission">
         <div className="mvv-container mvv-container-mission">
           <div className="mvv-image-wrapper mvv-image-wrapper-mission">
-            <ResponsiveImage src={missionImage} alt="Our Mission" className="mvv-image mvv-image-mission" />
+            <ResponsiveImage src={section ? mediaUrl(section.media.mission) : missionImage} alt={section?.media.mission.alt ?? 'Our Mission'} className="mvv-image mvv-image-mission" />
           </div>
           <div className="mvv-content mvv-content-mission">
-            <h3 className="mvv-title">Our <span className="text-red">Mission</span></h3>
+            <h3 className="mvv-title">{section ? <CmsHeading heading={section.content.mission.heading} /> : <>Our <span className="text-red">Mission</span></>}</h3>
             <p className="mvv-description">
-              To deliver engineered MEP solutions that positively impact the safety, comfort, and efficiency of the spaces we build. We are committed to providing timely, cost-effective, and high-quality services while continuously adopting modern technologies and best engineering practices.
+              {section?.content.mission.body ?? 'To deliver engineered MEP solutions that positively impact the safety, comfort, and efficiency of the spaces we build. We are committed to providing timely, cost-effective, and high-quality services while continuously adopting modern technologies and best engineering practices.'}
             </p>
           </div>
         </div>
@@ -51,13 +55,13 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
       <div className="mvv-block mvv-vision">
         <div className="mvv-container mvv-container-vision">
           <div className="mvv-content mvv-content-vision">
-            <h3 className="mvv-title">Our <span className="text-red">Vision</span></h3>
+            <h3 className="mvv-title">{section ? <CmsHeading heading={section.content.vision.heading} /> : <>Our <span className="text-red">Vision</span></>}</h3>
             <p className="mvv-description">
-              To become a leading and trusted MEP contracting company in the UAE, recognized for engineering excellence, innovation, and long-term client partnerships. We aim to grow sustainably by delivering future-ready solutions that exceed expectations.
+              {section?.content.vision.body ?? 'To become a leading and trusted MEP contracting company in the UAE, recognized for engineering excellence, innovation, and long-term client partnerships. We aim to grow sustainably by delivering future-ready solutions that exceed expectations.'}
             </p>
           </div>
           <div className="mvv-image-wrapper mvv-image-wrapper-vision">
-            <ResponsiveImage src={visionImage} alt="Our Vision" className="mvv-image mvv-image-vision" />
+            <ResponsiveImage src={section ? mediaUrl(section.media.vision) : visionImage} alt={section?.media.vision.alt ?? 'Our Vision'} className="mvv-image mvv-image-vision" />
           </div>
         </div>
       </div>
@@ -65,9 +69,9 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
       {/* Core Values */}
       <div className="mvv-block mvv-values">
         <div className="mvv-values-container">
-          <h3 className="mvv-title mvv-values-title">Our <span className="text-red">Core Values</span></h3>
+          <h3 className="mvv-title mvv-values-title">{section ? <CmsHeading heading={section.content.valuesHeading} /> : <>Our <span className="text-red">Core Values</span></>}</h3>
           <div className="mvv-values-list">
-            {coreValues.map((value, index) => (
+            {values.map((value, index) => (
               <div key={index} className="mvv-value-item">
                 <h4 className="mvv-value-title">{value.title}</h4>
                 <p className="mvv-value-description">{value.description}</p>
