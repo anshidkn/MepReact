@@ -19,7 +19,7 @@ This is the cross-agent acceptance checklist for [API v1.0.1](api-contract.md), 
 | `PATCH /api/v1/admin/{collection}/order` and `POST .../publish` | Collection aggregate ETag | Full ordered ID list is atomic; publish snapshots the entire collection. |
 | Service/Project PATCH, gallery/scope/offerings edit, publish | Service/Project aggregate ETag | Ordered owned children change the aggregate ETag. |
 
-All draft writes use `If-Match`; stale token returns 409 `conflict` without a partial write. Public release-qualified ETags are for cache validation only and cannot authorize draft mutation. Preview is no-store and must show the draft with referenced records pinned consistently; it does not switch the active release.
+All draft writes use `If-Match`; stale token returns 409 `conflict` without a partial write. Public release-qualified ETags are for cache validation only and cannot authorize draft mutation. Preview is no-store and must show the draft with referenced records pinned consistently; it does not switch the active release. The [compatible public cache clarification](api-contract.md#transport-error-and-caching-rules) requires `Cache-Control: no-store` on all public JSON and `cache: 'no-store'` on public fetches. A real browser with its normal cache enabled must see a newly published release on its next navigation or reload; an old explicit release pin must still return the old snapshot. Do not make this test pass by disabling the browser cache in the test harness.
 
 ## Form copy and security boundary
 
