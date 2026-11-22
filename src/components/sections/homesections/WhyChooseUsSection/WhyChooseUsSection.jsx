@@ -20,10 +20,10 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
   return (
     <section className="why-choose-section py-16 md:py-24">
       <div className="max-w-7xl mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-10 lg:gap-16">
+        <div className="flex flex-col xl:flex-row gap-10 xl:gap-16">
           {/* Left - Content */}
           <div className="flex-1">
-            <h2 className="text-3xl md:text-4xl lg:text-[42px] font-bold mb-10 leading-tight text-left">
+            <h2 className="text-3xl md:text-4xl xl:text-[clamp(30px,2.7vw,36px)] font-bold mb-10 leading-tight text-left">
               {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 0: 'text-[#B20E29] italic', 1: 'text-gray-900', 2: 'text-gray-900', 3: 'text-[#B20E29]' }} /> : <><span className="text-[#B20E29] italic">Why</span>{' '}<span className="text-gray-900">Builders, Consultants &</span><br /><span className="text-gray-900">Developers</span>{' '}<span className="text-[#B20E29]">Choose Us:</span></>}
             </h2>
 
@@ -35,7 +35,7 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
           </div>
 
           {/* Right - Image Grid (Figma Style - Overlapping) */}
-          <div className="flex-1 flex justify-center lg:justify-end">
+          <div className="flex-1 flex justify-center xl:justify-end">
             <div className="why-figma-grid">
               {/* Large top image with rounded TOP-RIGHT corner */}
               <div className="figma-img-large">

@@ -101,8 +101,8 @@ const HeroSection = ({ sliderImages }) => {
       </button>
 
       {/* Content */}
-      <div className="relative z-10 px-4 max-w-4xl">
-        <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-6 leading-tight text-white">
+      <div className="relative z-10 px-4 w-full max-w-[1120px]">
+        <h1 className="home-hero-heading font-bold mb-6 text-white">
           {section ? <CmsHeading heading={section.content.heading} /> : <>Transforming Spaces with Reliable,<br />High-Performance MEP Engineering</>}
         </h1>
         <p className="text-base md:text-lg lg:text-xl mb-8 text-white/90 max-w-3xl mx-auto">
