@@ -1,8 +1,8 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsExperienceSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ProjectsExperienceSection = ({ 
   titleRed = "Proven Experience",
@@ -16,7 +16,7 @@ const ProjectsExperienceSection = ({
   return (
     <section 
       className="projects-experience-section"
-      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="projects-experience-container">
         <div className="projects-experience-content">
@@ -28,7 +28,7 @@ const ProjectsExperienceSection = ({
           </p>
         </div>
         <div className="projects-experience-image">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Experienced professional at work'} />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'Experienced professional at work'} />
         </div>
       </div>
     </section>

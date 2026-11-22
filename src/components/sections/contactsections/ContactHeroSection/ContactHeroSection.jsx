@@ -1,7 +1,7 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './ContactHeroSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ContactHeroSection = ({ backgroundImage, title }) => {
   const section = useCmsSection('hero');
@@ -9,7 +9,7 @@ const ContactHeroSection = ({ backgroundImage, title }) => {
   return (
     <section 
       className="contact-hero-section"
-      style={{ backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` }}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="contact-hero-overlay"></div>
       <div className="contact-hero-content">

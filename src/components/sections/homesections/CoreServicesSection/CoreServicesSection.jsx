@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import ServiceCard from '../../../ServiceCard';
 import './CoreServicesSection.css';
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CoreServicesSection = ({
   serviceImage1,
@@ -53,7 +53,7 @@ const CoreServicesSection = ({
   ];
 
   if (section && !section.enabled) return null;
-  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, imageAlt: card.image.alt, image: mediaUrl(card.image) })) : services;
+  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, imageAlt: card.image.alt, image: card.image })) : services;
   return (
     <section className="bg-white py-16 md:py-8 text-white">
       <div className="max-w-7xl mx-auto px-4">
@@ -82,7 +82,7 @@ const CoreServicesSection = ({
         <div className="text-center">
           <Link
             to={section?.content.action.target || '/services'}
-            className="inline-block text-[#000000] font-semibold text-lg border-b-2 border-[#000000] pb-1 hover:text-[#B20E29] transition-colors duration-300"
+            className="core-services-link inline-flex text-[#000000] font-semibold text-lg border-b-2 border-[#000000] pb-1 hover:text-[#B20E29] transition-colors duration-300"
           >
             {section?.content.action.label ?? 'View All Services'}
           </Link>

@@ -1,7 +1,7 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './WeHereToHelpSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const LocationIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -57,7 +57,7 @@ const WeHereToHelpSection = ({
   return (
     <section 
       className="we-here-section"
-      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="we-here-container">
         {/* Left - Contact Info */}

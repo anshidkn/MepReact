@@ -1,4 +1,5 @@
 import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import redDiamond from "../../../../assets/red_diamond.png";
@@ -43,7 +44,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   return (
     <section
       className="services-hero"
-      style={{ backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` }}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="services-hero-overlay" />
 

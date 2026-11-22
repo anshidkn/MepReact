@@ -2,7 +2,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useRef, useState } from 'react';
 import { submitContact } from '../../../../shared/api/submissions';
 import './SendUsMessageSection.css';
-import { CmsHeading, FieldHelp, fieldCopy, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, FieldHelp, fieldCopy, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const SendUsMessageSection = ({ 
   image,
@@ -50,7 +50,7 @@ const SendUsMessageSection = ({
       <div className="send-us-container">
         {/* Left Image */}
         <div className="send-us-image">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Contact us'} />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'Contact us'} />
         </div>
 
         {/* Right Form */}

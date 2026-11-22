@@ -31,7 +31,7 @@ import ProjectDetailScope from "../components/sections/projectssections/Projects
 import ProjectDetailHighlights from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights";
 import ProjectDetailGallery from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery";
 import ProjectsCtaSection from '../components/ProjectsctaSection';
-import { mediaUrl, ordered, useCms } from '../features/publicCms/CmsRoute';
+import { ordered, useCms } from '../features/publicCms/CmsRoute';
 
 const ProjectDetails = () => {
   const cms = useCms();
@@ -491,7 +491,7 @@ const ProjectDetails = () => {
     }
   };
 
-  const project = cms ? { ...cms.data, mainImage: mediaUrl(cms.data.mainImage), mainImageAlt: cms.data.mainImage.alt, scopeOfWork: ordered(cms.data.scopeOfWork).map((group) => ({ ...group, items: ordered(group.items).map((item) => item.text) })), highlights: ordered(cms.data.highlights).map((item) => item.text), gallery: ordered(cms.data.gallery).map((item) => item.media) } : projectsData[projectId];
+  const project = cms ? { ...cms.data, mainImage: cms.data.mainImage, mainImageAlt: cms.data.mainImage.alt, scopeOfWork: ordered(cms.data.scopeOfWork).map((group) => ({ ...group, items: ordered(group.items).map((item) => item.text) })), highlights: ordered(cms.data.highlights).map((item) => item.text), gallery: ordered(cms.data.gallery).map((item) => item.media) } : projectsData[projectId];
 
   if (!project) {
     return (

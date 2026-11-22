@@ -1,4 +1,4 @@
-import { optimizedImageUrl } from '../../shared/media/variants';
+import { backgroundMediaStyle } from '../../shared/media/backgroundMediaStyle';
 import ResponsiveImage from '../../shared/media/ResponsiveImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -13,7 +13,7 @@ const CtaSection = () => {
   return (
     <section 
       className="cta-section"
-      style={{ backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : ctaBg)})` }}
+      style={backgroundMediaStyle(section ? section.media.background : ctaBg)}
     >
       <div className="cta-container">
         <div className="cta-card">

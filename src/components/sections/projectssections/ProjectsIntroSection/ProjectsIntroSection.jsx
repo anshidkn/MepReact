@@ -1,7 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectsIntroSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ProjectsIntroSection = ({ 
   label = "Projects",
@@ -24,7 +24,7 @@ const ProjectsIntroSection = ({
         </p>
         <div className="projects-intro-images">
           <div className="projects-intro-image projects-intro-image">
-            <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image1} alt={section?.media.primary.alt ?? 'Project showcase 1'} />
+            <ResponsiveImage src={section ? section.media.primary : image1} alt={section?.media.primary.alt ?? 'Project showcase 1'} />
           </div>
         </div>
       </div>

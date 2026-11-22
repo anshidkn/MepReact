@@ -1,9 +1,10 @@
 import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useRef, useState } from 'react';
 import { submitCareer } from '../../../../shared/api/submissions';
 import './SubmitResumeSection.css';
-import { CmsHeading, FieldHelp, fieldCopy, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, FieldHelp, fieldCopy, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const SubmitResumeSection = ({ 
   image,
@@ -78,11 +79,11 @@ const SubmitResumeSection = ({
       <div className="submit-resume-container">
         {/* Left Image */}
         <div className="submit-resume-image">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Join our team'} />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'Join our team'} />
         </div>
 
         {/* Right Form */}
-        <div className="submit-resume-form-wrapper" style={section ? { backgroundImage: `url(${mediaUrl(section.media.background)})` } : undefined}>
+        <div className="submit-resume-form-wrapper" style={section ? backgroundMediaStyle(section.media.background) : undefined}>
           <h2 className="submit-resume-title">{section ? <CmsHeading heading={section.content.heading} /> : title}</h2>
           
           <form className="submit-resume-form" onSubmit={handleSubmit}>

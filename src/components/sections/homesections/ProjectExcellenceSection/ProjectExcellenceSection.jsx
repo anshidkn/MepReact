@@ -1,7 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './ProjectExcellenceSection.css';
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 // Arrow Icon Component
 const ArrowIcon = () => (
@@ -45,7 +45,7 @@ const ProjectExcellenceSection = ({
   ];
 
   if (section && !section.enabled) return null;
-  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, imageAlt: card.image.alt, image: mediaUrl(card.image), link: card.target })) : projects;
+  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, imageAlt: card.image.alt, image: card.image, link: card.target })) : projects;
   return (
     <section className="project-excellence-section">
       {/* Section Header */}

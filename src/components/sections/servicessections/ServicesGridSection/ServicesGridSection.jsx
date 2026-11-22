@@ -2,12 +2,12 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import { Link } from "react-router-dom";
 import "./ServicesGridSection.css";
-import { mediaUrl, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ServicesGridSection = ({ services }) => {
   const cms = useCms();
   const section = useCmsSection('grid');
-  const serviceList = cms ? section.recordRefs.serviceSlugs.map((slug) => cms.collections.services.find((item) => item.slug === slug)).filter(Boolean).map((item) => ({ id: item.slug, title: item.cardTitle, description: item.cardDescription, image: mediaUrl(item.cardImage), imageAlt: item.cardImage.alt })) : services || [];
+  const serviceList = cms ? section.recordRefs.serviceSlugs.map((slug) => cms.collections.services.find((item) => item.slug === slug)).filter(Boolean).map((item) => ({ id: item.slug, title: item.cardTitle, description: item.cardDescription, image: item.cardImage, imageAlt: item.cardImage.alt })) : services || [];
   if (section && !section.enabled) return null;
 
   return (

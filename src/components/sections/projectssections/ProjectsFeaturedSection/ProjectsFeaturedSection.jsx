@@ -2,7 +2,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './ProjectsFeaturedSection.css';
-import { CmsHeading, mediaUrl, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ProjectsFeaturedSection = ({ 
   title = "Featured",
@@ -12,7 +12,7 @@ const ProjectsFeaturedSection = ({
   const cms = useCms();
   const section = useCmsSection('featured');
   if (section && !section.enabled) return null;
-  const cards = cms ? section.recordRefs.projectSlugs.map((slug) => cms.collections.projects.find((item) => item.slug === slug)).filter(Boolean).map((item) => ({ ...item, image: mediaUrl(item.cardImage), imageAlt: item.cardImage.alt, description: item.cardDescription })) : projects;
+  const cards = cms ? section.recordRefs.projectSlugs.map((slug) => cms.collections.projects.find((item) => item.slug === slug)).filter(Boolean).map((item) => ({ ...item, image: item.cardImage, imageAlt: item.cardImage.alt, description: item.cardDescription })) : projects;
   return (
     <section className="projects-featured-section">
       <div className="projects-featured-container">

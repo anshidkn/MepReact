@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import amemcoWhiteLogo from "../../assets/variants/amemcowhite-156.webp";
 import amemcoGrayLogo from "../../assets/variants/amemcogray-156.webp";
@@ -14,6 +14,11 @@ const Navbar = () => {
   const [mobileMenu, setMobileMenu] = useState({ path: '', open: false });
   const [mobileServices, setMobileServices] = useState({ path: '', open: false });
   const [desktopServicesOpen, setDesktopServicesOpen] = useState(false);
+  const [fitCompact, setFitCompact] = useState(false);
+  const contentRef = useRef(null);
+  const logoRef = useRef(null);
+  const desktopRef = useRef(null);
+  const navigationLabels = navigation?.map((item) => item.label).join('|');
   const isMobileMenuOpen = mobileMenu.path === location.pathname && mobileMenu.open;
   const isMobileServicesOpen = mobileServices.path === location.pathname && mobileServices.open;
 
@@ -26,6 +31,24 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    const logo = logoRef.current;
+    const desktop = desktopRef.current;
+    if (!content || !logo || !desktop) return undefined;
+    const measure = () => {
+      const needed = logo.getBoundingClientRect().width + desktop.scrollWidth + 32;
+      setFitCompact(needed > content.clientWidth);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    observer.observe(logo);
+    observer.observe(desktop);
+    document.fonts.ready.then(measure);
+    measure();
+    return () => observer.disconnect();
+  }, [navigationLabels]);
+
   const isActive = (path) => {
     if (path === '/') {
       return location.pathname === '/';
@@ -36,16 +59,16 @@ const Navbar = () => {
   const toggleMobileServices = () => setMobileServices({ path: location.pathname, open: !isMobileServicesOpen });
 
   return (
-    <nav aria-label="Main navigation" className={`navbar fixed top-0 left-0 w-full z-50 ${isScrolled ? 'scrolled' : ''}`} onKeyDown={(event) => {
+    <nav aria-label="Main navigation" className={`navbar fixed top-0 left-0 w-full z-50 ${isScrolled ? 'scrolled' : ''} ${fitCompact ? 'fit-compact' : ''}`} onKeyDown={(event) => {
       if (event.key === 'Escape') {
         setDesktopServicesOpen(false);
         setMobileMenu({ path: location.pathname, open: false });
       }
     }}>
       <div className="container">
-        <div className="navbar-content">
+        <div className="navbar-content" ref={contentRef}>
           {/* Logo */}
-          <Link to="/" className="navbar-logo">
+          <Link to="/" className="navbar-logo" ref={logoRef}>
             <img
               src={cms ? mediaUrl(isScrolled ? cms.site.brand.logoLight : cms.site.brand.logoDark) : isScrolled ? amemcoWhiteLogo : amemcoGrayLogo}
               alt={cms?.site.brand.displayName ?? 'AMEMCO'}
@@ -54,7 +77,7 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <ul className="navbar-nav">
+          <ul className="navbar-nav" ref={desktopRef} aria-hidden={fitCompact} inert={fitCompact}>
             {navigation ? navigation.map((item) => item.children?.some((child) => child.enabled) ? (
               <li key={item.id} className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
                 <button type="button" className={`dropdown-trigger ${isActive(item.path) ? 'active' : ''}`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}>{item.label}<img src={CaretDown} alt="" className="dropdown-caret" /></button>

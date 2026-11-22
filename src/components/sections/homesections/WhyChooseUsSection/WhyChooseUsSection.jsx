@@ -2,7 +2,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import CheckItem from '../../../CheckItem';
 import './WhyChooseUsSection.css';
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
   const section = useCmsSection('why_choose_us');
@@ -40,7 +40,7 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
               {/* Large top image with rounded TOP-RIGHT corner */}
               <div className="figma-img-large">
                 <ResponsiveImage
-                  src={section ? mediaUrl(section.media.primary) : homeImage1}
+                  src={section ? section.media.primary : homeImage1}
                   alt={section?.media.primary.alt ?? 'Engineers working'}
                 />
               </div>
@@ -50,7 +50,7 @@ const WhyChooseUsSection = ({ homeImage1, homeImage2 }) => {
                 {/* Small overlapping image */}
                 <div className="figma-img-small">
                   <ResponsiveImage
-                    src={section ? mediaUrl(section.media.secondary) : homeImage2}
+                    src={section ? section.media.secondary : homeImage2}
                     alt={section?.media.secondary.alt ?? 'Construction crane'}
                   />
                 </div>

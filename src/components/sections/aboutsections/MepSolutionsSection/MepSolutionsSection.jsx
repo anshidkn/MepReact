@@ -1,12 +1,13 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from "react";
 import "./MepSolutionsSection.css";
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const MepSolutionsSection = ({ services }) => {
   const section = useCmsSection('mep_solutions');
   if (section && !section.enabled) return null;
-  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, icon: mediaUrl(card.icon) })) : services;
+  const cards = section ? ordered(section.content.cards).map((card) => ({ ...card, icon: card.icon })) : services;
   return (
     <section className="mep-solutions-section">
       <div className="mep-solutions-container">
@@ -22,7 +23,7 @@ const MepSolutionsSection = ({ services }) => {
             <div
               key={index}
               className="mep-solution-pill"
-              style={section ? { backgroundImage: `url(${mediaUrl(section.media.background)})` } : undefined}
+              style={section ? backgroundMediaStyle(section.media.background) : undefined}
             >
               <div className="mep-solution-avatar">
                 <ResponsiveImage src={service.icon} alt={service.title} />

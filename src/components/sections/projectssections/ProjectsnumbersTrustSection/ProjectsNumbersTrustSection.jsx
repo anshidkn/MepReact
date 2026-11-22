@@ -1,7 +1,7 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './ProjectsnumbersTrustSection.css';
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const NumbersTrustSection = ({ backgroundImage }) => {
   const section = useCmsSection('numbers_trust');
@@ -24,7 +24,7 @@ const NumbersTrustSection = ({ backgroundImage }) => {
         </div>
 
         <div className="numbers-trust-stats"
-        style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
+        style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
         >
           {items.map((stat, index) => (
             <div key={index} className="numbers-trust-stat">

@@ -14,7 +14,7 @@ const TrustedMepSection = ({ trustedMepImage, silverImage }) => {
           {/* Left - Image */}
           <div className="flex-1 w-full max-w-md lg:max-w-none">
             <ResponsiveImage
-              src={section ? mediaUrl(section.media.primary) : trustedMepImage}
+              src={section ? section.media.primary : trustedMepImage}
               alt={section?.media.primary.alt ?? 'MEP Engineer'}
               className="arc-image w-full h-auto shadow-xl object-cover"
             />

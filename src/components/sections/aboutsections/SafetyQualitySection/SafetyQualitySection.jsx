@@ -1,7 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './SafetyQualitySection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const SafetyQualitySection = ({ image }) => {
   const section = useCmsSection('safety_quality');
@@ -10,7 +10,7 @@ const SafetyQualitySection = ({ image }) => {
     <section className="safety-quality-section">
       <div className="safety-quality-container">
         <div className="safety-quality-image-wrapper">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Safety and Quality'} className="safety-quality-image" />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'Safety and Quality'} className="safety-quality-image" />
         </div>
         <div className="safety-quality-content">
           <h2 className="safety-quality-title">

@@ -1,8 +1,8 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './WhyJoinSection.css';
-import { CmsHeading, mediaUrl, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CheckIcon = () => (
   <svg 
@@ -43,7 +43,7 @@ const WhyJoinSection = ({
   return (
     <section 
       className="why-join-section"
-      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="why-join-container">
         <div className="why-join-content">
@@ -63,7 +63,7 @@ const WhyJoinSection = ({
         </div>
 
         <div className="why-join-image">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'Join our team'} />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'Join our team'} />
         </div>
       </div>
     </section>

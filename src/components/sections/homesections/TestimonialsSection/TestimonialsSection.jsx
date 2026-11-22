@@ -1,7 +1,7 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useState } from 'react';
 import './TestimonialsSection.css';
-import { CmsHeading, mediaUrl, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 // Quote Icon Component
 const QuoteIcon = () => (
@@ -59,7 +59,7 @@ const TestimonialsSection = () => {
     }
   ];
 
-  const cards = cms ? referenced(cms.collections.testimonials, section.recordRefs.testimonialIds).map((item) => ({ id: item.id, name: item.displayName, role: item.attribution, image: mediaUrl(item.portrait), text: item.quote })) : testimonials;
+  const cards = cms ? referenced(cms.collections.testimonials, section.recordRefs.testimonialIds).map((item) => ({ id: item.id, name: item.displayName, role: item.attribution, image: item.portrait, text: item.quote })) : testimonials;
   const totalSlides = Math.ceil(cards.length / 2);
 
   const handlePrev = () => {

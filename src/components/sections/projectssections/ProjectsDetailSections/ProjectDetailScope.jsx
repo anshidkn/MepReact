@@ -1,7 +1,7 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './ProjectsDetailSections.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ProjectDetailScope = ({ scopeItems = [], backgroundImage }) => {
   const section = useCmsSection('scope');
@@ -9,7 +9,7 @@ const ProjectDetailScope = ({ scopeItems = [], backgroundImage }) => {
   return (
     <section
       className="project-detail-scope"
-      style={section || backgroundImage ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : backgroundImage)})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="project-detail-scope-container">
         <h2 className="scope-title">

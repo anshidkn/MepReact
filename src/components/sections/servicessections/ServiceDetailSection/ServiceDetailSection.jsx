@@ -1,9 +1,9 @@
-import { optimizedImageUrl } from '../../../../shared/media/variants';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
 import { Link } from "react-router-dom";
 import "./ServiceDetailSection.css";
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CheckIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -45,7 +45,7 @@ const ServiceDetailSection = ({ service, silverShade }) => {
       {/* Content Section - Full Width Background */}
       <div 
         className="service-detail-content-wrapper"
-        style={section || silverShade ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.background) : silverShade)})` } : {}}
+        style={backgroundMediaStyle(section ? section.media.background : silverShade)}
       >
         <div className="service-detail-content">
           <div className="service-detail-list">

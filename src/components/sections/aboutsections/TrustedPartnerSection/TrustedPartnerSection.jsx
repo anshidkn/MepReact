@@ -1,13 +1,14 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './TrustedPartnerSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const TrustedPartnerSection = ({ image }) => {
   const section = useCmsSection('trusted_partner');
   if (section && !section.enabled) return null;
   return (
-    <section className="trusted-partner-section" style={section ? { backgroundImage: `url(${mediaUrl(section.media.background)})` } : undefined}>
+    <section className="trusted-partner-section" style={section ? backgroundMediaStyle(section.media.background) : undefined}>
       <div className="trusted-partner-container">
         <div className="trusted-partner-content">
           <span className="trusted-partner-label">{section?.content.eyebrow ?? 'Who We Are'}</span>
@@ -22,7 +23,7 @@ const TrustedPartnerSection = ({ image }) => {
           </p>
         </div>
         <div className="trusted-partner-image-wrapper">
-          <ResponsiveImage src={section ? mediaUrl(section.media.primary) : image} alt={section?.media.primary.alt ?? 'MEP Engineer'} className="trusted-partner-image" />
+          <ResponsiveImage src={section ? section.media.primary : image} alt={section?.media.primary.alt ?? 'MEP Engineer'} className="trusted-partner-image" />
         </div>
       </div>
     </section>
