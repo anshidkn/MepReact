@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { adminRequest, uploadMedia } from '../api/client';
+import { adminMediaUrl } from '../mediaUrl';
 
 const human = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 const publicMedia = (asset) => ({ id: asset.id, url: asset.url, alt: asset.alt, width: asset.width, height: asset.height, focalPoint: asset.focalPoint });
@@ -38,7 +39,7 @@ function MediaField({ label, value, path, onChange, error }) {
   };
   return <div className="admin-field admin-image-field">
     <p className="admin-field-title">{human(label)}</p>
-    {value?.url ? <img className="admin-media-preview" src={value.url} alt={value.alt || ''} /> : <p>No image selected.</p>}
+    {value?.url ? <img className="admin-media-preview" src={adminMediaUrl(value.url)} alt={value.alt || ''} /> : <p>No image selected.</p>}
     {value?.id && <p className="admin-image-caption">{value.alt || 'No alternative text'} · {value.width ?? '?'} × {value.height ?? '?'}</p>}
     <button type="button" onClick={show}>{value?.id ? 'Replace image' : 'Select image'}</button>
     {error && <p className="admin-field-error" role="alert">{error}</p>}
@@ -47,7 +48,7 @@ function MediaField({ label, value, path, onChange, error }) {
       {busy && <p role="status">Loading or uploading… {progress ? `${progress}%` : ''}</p>}
       {message && <p role="alert">{message}</p>}
       <div className="admin-picker-grid">{assets.map((asset) => <button type="button" key={asset.id} className="admin-picker-item" onClick={() => { onChange(path, publicMedia(asset)); setOpen(false); }}>
-        {asset.url ? <img src={asset.url} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span>
+        {asset.url ? <img src={adminMediaUrl(asset.url)} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span>
       </button>)}</div>
       {assets.length < total && <button type="button" disabled={busy} onClick={() => load(assets.length)}>Load more images</button>}
       <form className="admin-upload" onSubmit={upload}><h3>Upload a replacement</h3>

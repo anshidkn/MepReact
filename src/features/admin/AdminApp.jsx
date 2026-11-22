@@ -4,6 +4,7 @@ import logo from '../../assets/variants/amemcogray-156.webp';
 import { adminRequest, bootstrapSession, login, logout, setSessionExpiredHandler, uploadMedia } from './api/client';
 import TypedFields from './editor/TypedFields';
 import DraftPreview from './editor/DraftPreview';
+import { adminMediaUrl } from './mediaUrl';
 import { editorSchema, newResource } from './editor/schemas';
 import { withFormCopy } from './editor/formCopyDefaults';
 import './admin.css';
@@ -304,7 +305,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
       {canDelete && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={remove}>{editableFields ? 'Delete media' : 'Archive record'}</button>}
     </div><Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); setFieldErrors({}); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice>
     <div className="admin-panel admin-editor">{editableFields ? <>
-      {current.url && <img className="admin-media-preview" src={current.url} alt={current.alt || 'Selected media preview'} />}
+      {current.url && <img className="admin-media-preview" src={adminMediaUrl(current.url)} alt={current.alt || 'Selected media preview'} />}
       <p>{current.originalFilename} · {current.width} × {current.height}</p>
       <div className="admin-fields"><label htmlFor="media-detail-alt">Alternative text</label><input id="media-detail-alt" maxLength={500} value={current.alt || ''} onChange={(event) => change(['alt'], event.target.value)} />
         <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
@@ -365,7 +366,7 @@ function MediaLibrary() {
       <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><p role="status">{message}</p></form>
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading media…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && (rows(remote.data).length ? <div className="admin-media-grid">{rows(remote.data).map((item) => <Link key={item.id} to={`/media/${item.id}`} className="admin-media-card"><img src={item.url} alt={item.alt || ''} loading="lazy" /><strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}</span></Link>)}</div> : <div className="admin-panel">No media assets are available.</div>)}
+    {remote.state === 'ready' && (rows(remote.data).length ? <div className="admin-media-grid">{rows(remote.data).map((item) => <Link key={item.id} to={`/media/${item.id}`} className="admin-media-card"><img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /><strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}</span></Link>)}</div> : <div className="admin-panel">No media assets are available.</div>)}
   </>;
 }
 

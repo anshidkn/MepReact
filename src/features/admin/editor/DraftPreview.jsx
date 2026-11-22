@@ -1,4 +1,5 @@
 import React from 'react';
+import { adminMediaUrl } from '../mediaUrl';
 
 const title = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 
@@ -9,7 +10,7 @@ function Heading({ value }) {
 
 function Image({ value, label }) {
   if (!value?.url) return <p>{title(label)}: no image available for preview.</p>;
-  return <figure className="admin-preview-image"><img src={value.url} alt={value.alt || ''} /><figcaption>{title(label)} · {value.alt || 'Decorative image'} · {value.width ?? '?'} × {value.height ?? '?'}</figcaption></figure>;
+  return <figure className="admin-preview-image"><img src={adminMediaUrl(value.url)} alt={value.alt || ''} /><figcaption>{title(label)} · {value.alt || 'Decorative image'} · {value.width ?? '?'} × {value.height ?? '?'}</figcaption></figure>;
 }
 
 function PreviewValue({ name, value }) {

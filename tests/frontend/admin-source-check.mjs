@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 
 const result = await build({
-  entryPoints: ['src/adminMain.jsx'], bundle: true, write: false, outdir: 'admin-check',
+  entryPoints: ['src/adminMain.jsx'], bundle: true, format: 'esm', write: false, outdir: 'admin-check',
   loader: { '.jsx': 'jsx', '.webp': 'file', '.css': 'css' },
   define: { __APP_ROUTE_BASE__: JSON.stringify('/manage') },
 });

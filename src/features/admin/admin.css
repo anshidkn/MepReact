@@ -118,8 +118,17 @@ a { color: #a01729; }
 @media (max-width: 480px) {
   .admin-topbar { gap: 6px; }
   .admin-user { display: none; }
-  .admin-content { padding: 17px; }
-  .admin-panel, .admin-stat, .admin-list-card { padding: 17px; }
+  .admin-content { padding: 12px; }
+  .admin-panel, .admin-stat, .admin-list-card { padding: 14px; }
+  .admin-editor .admin-typed-group,
+  .admin-editor .admin-array-item {
+    padding: 10px 0 10px 10px;
+    border-width: 0 0 0 2px;
+    border-radius: 0;
+  }
+  .admin-editor .admin-array-item > legend,
+  .admin-editor .admin-typed-group > legend { padding: 0 4px; }
+  .admin-editor .admin-image-picker { padding: 10px; }
   .admin-details { grid-template-columns: 1fr; }
   .admin-details dt { margin-top: 10px; }
 }
