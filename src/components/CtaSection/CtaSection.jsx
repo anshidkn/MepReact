@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import ctaBg from '../../assets/cta_bg.png';
 import engineerImg from '../../assets/engineer.png';
 import './CtaSection.css';
-import { CmsHeading, mediaUrl, useCmsSection } from '../../features/publicCms/CmsRoute';
+import { CmsHeading, useCmsSection } from '../../features/publicCms/CmsRoute';
 
 const CtaSection = () => {
   const section = useCmsSection('cta');
@@ -19,7 +19,7 @@ const CtaSection = () => {
         <div className="cta-card">
           <div className="cta-image-wrapper">
             <ResponsiveImage
-              src={section ? mediaUrl(section.media.illustration) : engineerImg}
+              src={section ? section.media.illustration : engineerImg}
               alt={section?.media.illustration.alt ?? 'MEP Engineer'}
               className="cta-image"
             />
@@ -34,10 +34,7 @@ const CtaSection = () => {
             </p>
 
             <div className="cta-buttons">
-              {/* <Link to="/quote" className="cta-btn cta-btn-primary">
-                Request a Quote
-              </Link> */}
-              <Link to={section?.content.action.target || '/contact'} className="cta-btn cta-btn-secondary">
+              <Link to={section?.content.action.target || '/contact'} className="cta-btn cta-btn-primary">
                 {section?.content.action.label ?? 'Contact Our Team'}
               </Link>
             </div>

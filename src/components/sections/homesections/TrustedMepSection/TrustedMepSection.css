@@ -54,6 +54,18 @@
   margin-bottom: 30px;
 }
 
+@media (max-width: 375px) {
+  .trusted-mep-stat-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .trusted-mep-stat-row .stat-box {
+    min-width: 0;
+    justify-content: center;
+  }
+}
+
 .stat-item {
   text-align: center;
   padding: 20px;

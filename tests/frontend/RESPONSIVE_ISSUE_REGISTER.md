@@ -1,4 +1,4 @@
-# Public responsive issue register — 22 November 2026
+# Public responsive issue register — 23 November 2026
 
 ## Method and evidence
 
@@ -10,7 +10,7 @@ Evidence root: `C:\Users\hp\Desktop\MEP\content-fit-evidence`. Baseline full pag
 
 ## Verification result
 
-- **648/648 full-page Chrome scenarios** across bundled baseline, real Django baseline, and controlled extended/compact CMS responses. Each set has 18 routes × 9 widths and no recorded clipped text/controls, outside text, failed or distorted main image, script error, or failed selected target. Home at 320 intermittently reports a 1px document-width difference. A follow-up Chrome isolation traced it to the trusted-MEP section; the individual child measurement and a verified fix remain open. No visible content or control is cut off in the captures. The strict threshold is 1px.
+- **648/648 prior full-page Chrome scenarios** across bundled baseline, real Django baseline, and controlled extended/compact CMS responses. Each set has 18 routes × 9 widths and no recorded clipped text/controls, outside text, failed or distorted main image, script error, or failed selected target. The inherited 1px Home width at 320 was isolated and corrected in CF-10 below.
 - **144/144 post-correction mobile/tablet Chrome scenarios** (72 bundled + 72 CMS) passed the expanded check of every visible link and button. **18/18** compact CMS scenarios at 320px also passed with short link labels.
 - **162/162** bundled-versus-real-Django parity cases passed at nine widths, checking public text, headings, image associations/layout, backgrounds and release pins. **162/162** current bundled interior banners and **162/162** CMS banners passed measured height/heading comparisons.
 - Focused pagination, service-tab, editorial-copy and footer target tests passed in both modes at 320, 375, 430 and 768px. Ten ordered gallery images and lightbox behavior passed at 320/768/1280 using a synthetic tenth item in a real Django reply. Public 503/incomplete/410 states passed with controlled fault injection. Bundled and CMS smoke each passed 36 route loads plus navigation, gallery and form-state interactions; contact/careers receipt responses in smoke are mocked.
@@ -29,7 +29,8 @@ Evidence root: `C:\Users\hp\Desktop\MEP\content-fit-evidence`. Baseline full pag
 | CF-07 | Longer CMS navigation, CTA and form labels could crowd fixed controls; project overlays could hide long titles | Initial extended content sweep | Navigation switches to its existing compact menu when measured labels do not fit; controls wrap, retain touch height, and overlays scroll. `verified-extended-final` full pages and metrics |
 | CF-08 | CMS media focal point was discarded before `<img>`/background rendering | `content-fit-media.mjs` before implementation | Propagate media objects to existing components and use their focal point for `object-position`/`background-position`; original URLs and item order remain. `content-fit-media.mjs` |
 | CF-09 | Footer “Home” link measured 39–42px wide at 320–768 (44px tall) | `verified-cms-final/results.json`, `controls` on `home` | 44px minimum link width. `content-fit-qa.mjs` checks every footer link at 320–768 |
-| CF-10 (open) | Home trusted-MEP stats section at 320 intermittently increases document width from 320px to 321px; inherited before this change | Prior independent F6 320 result and current `verified-bundled-final/320/home.jpg`; local Chrome isolation in `trace-one-pixel.mjs` | Child-level measurement and a browser-verified CSS correction are pending. Do not infer a visual clipping defect from this 1px metric alone. |
+| CF-10 | Home trusted-MEP stats section at 320 increased document width from 320px to 321px; the right flex child was 321px wide and its two minimum-width cards could not fit | Prior independent F6 320 result, `figma-cta-after-bundled/320/home.jpg`, local Chrome `debug-home-320.mjs` | Bound the text column to the available width, reduce narrow-screen side margins, and stack the two stats at 375px and below. Bundled and real Django `figma-cta-home-overflow-final-{bundled,cms}/{320,375}/home.jpg` have zero overflow and legible stats. |
+| CF-11 | Shared red engineer CTA on Home, About, Services, six service details, Projects and six project details: person scale/overlap, card spacing and outlined button differed from the owner's high-resolution Figma reference | Owner CTA reference (23 November); `verified-bundled-final/1280/home.jpg` and the prior CTA rows in the section atlases | Shared responsive card rules align the engineer bottom with the card, expose the helmet above it, place copy beside the person at desktop widths, and use the Figma white pill CTA. `figma-cta-sections-{bundled,cms}-final/<width>-{home,project}.png` and `figma-cta-browser.mjs` check nine widths in both modes. |
 
 ## Route and section review
 
@@ -37,7 +38,7 @@ Every row was checked at **all nine widths** in bundled baseline, real Django pu
 
 | Route | Sections visually inspected from hero to footer | Result / open item |
 | --- | --- | --- |
-| `/` | Home hero and pagination; partner strip; trusted MEP; Why Choose; core services; industries; project excellence; testimonials/pagination; CTA; footer | CF-01, 04, 07, 08 corrected; CF-10 open at 320px |
+| `/` | Home hero and pagination; partner strip; trusted MEP; Why Choose; core services; industries; project excellence; testimonials/pagination; CTA; footer | CF-01, 04, 07, 08, 10, 11 corrected |
 | `/about` | Hero; intro; trusted partner; MEP solutions; mission/vision/values; numbers; safety/quality; CTA; footer | Fit verified; CF-02, 03, 06, 07 corrected |
 | `/services` | Hero; intro; six service cards; CTA; footer | Fit verified; CF-02, 03, 07 corrected |
 | `/services/mechanical` | Hero/tabs; mechanical detail/offer cards/image; CTA; footer | Fit verified; CF-05, 07, 08 corrected |
@@ -61,3 +62,13 @@ Every row was checked at **all nine widths** in bundled baseline, real Django pu
 - The four nonresidential project pages inherit the frozen “High-End Residential Development” heading (prior F6-PUB-04). It is editorial content, not a fitting defect. The owner/Lead must approve replacement copy; no CMS or bundled text was changed.
 - External map iframe sometimes appears white in full-page Chrome captures even when a normal scrolled viewport renders its pin (prior independent QA captured the latter). Production map availability was not tested.
 - These captures use local Chrome and a disposable Django SQLite publication. Controlled variations are mocked response bodies based on **real** public API replies; the unchanged baseline is real Django. No production CMS cutover, live intake, merge, push or deploy is part of this review.
+
+## Figma CTA and image-placement follow-up — 23 November
+
+The owner supplied a detailed 960×416 CTA reference. Its card spans approximately 771×225px. The visible engineer is approximately 183px wide (24% of the card), his helmet rises approximately 62px above the card, and his lower body ends at its bottom edge. The heading starts approximately 33% across the card. These proportions guided the shared CSS; they were not treated as hardcoded screen coordinates. The original transparent engineer asset, red background, text, and `/contact` destination remain. Both CTA components now use one stylesheet. The CMS component receives the complete media object, retaining its focal metadata.
+
+New after captures: `figma-cta-final-bundled` and `figma-cta-final-cms` each contain 18 routes × nine viewport widths, from navigation to footer. The disposable Django database was copied before the CMS run; the published content is real, while `figma-cta-after-extended-cms` and `figma-cta-after-compact-cms` intercept responses only for controlled copy variations. The focused CTA section captures and measured card, engineer, heading and button geometry are in `figma-cta-sections-{bundled,cms}-final`. The before CTA is visible near the bottom of `verified-bundled-final/<width>/home.jpg` and in the prior `atlases/*-desktop.jpg` CTA rows. At 1280px after correction, the card is 1100px wide, the visible engineer is about 265px wide, the title starts 33% across, and the helmet rises about 70px above the card.
+
+The 23 November follow-up passed 324/324 final bundled and real-Django baseline full-page cases, 162/162 long-copy CMS cases, 18/18 short-copy shared-CTA cases, 36/36 focused CTA geometry cases across bundled and CMS, and 162/162 bundled-versus-real-Django parity cases at the nine widths. All final baseline and long-copy records have zero strict overflow, clipped/outside text, page-error, or distorted-image findings. Bundled and CMS smoke tests each passed 36 route loads and the tested interactions. Lint, render/Pages/admin builds, artifact isolation, and the real-Django media-association/focal-point check passed. The final baseline screenshot sweeps are recorded in the two `figma-cta-final-*` directories.
+
+The previously inspected mobile and desktop section atlases cover hero backgrounds, people, service cards, project thumbnails, six detail galleries, forms and footer for all 18 routes. The new full-page captures recheck those associations after the shared CTA change. The overview Figma images supplied for other pages do not have enough resolution for precise image-focal measurements; no unapproved crop or asset replacement was inferred from them. Four nonresidential project editorial headlines and external map availability retain the limits described above.
