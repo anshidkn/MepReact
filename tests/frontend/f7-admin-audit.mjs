@@ -49,6 +49,63 @@ try {
         await page.locator('.admin-media-card img').evaluateAll((images) => images.forEach((img) => { img.loading = 'eager'; }));
         await page.waitForFunction(() => [...document.querySelectorAll('.admin-media-card img')].every((img) => img.complete), null, { timeout: 30000 });
       }
+      let auditMetrics = null;
+      if (name === 'audit') {
+        const apiResponse = await page.request.get(`${origin}/api/v1/admin/audit-events?limit=10&offset=0`);
+        assert.equal(apiResponse.status(), 200, `${width}px audit API`);
+        const api = await apiResponse.json();
+        const expected = api.data;
+        assert.ok(expected.length > 0, 'Disposable Django audit fixture must have records');
+        const isMobile = width <= 700;
+        const selector = isMobile ? '.admin-audit-card' : '.admin-row-select';
+        await page.locator(selector).first().waitFor();
+        auditMetrics = await page.evaluate(() => {
+          const table = document.querySelector('.admin-audit-table');
+          const moduleColumn = table.querySelector('th:nth-child(4)');
+          return {
+            cards: document.querySelectorAll('.admin-audit-card').length,
+            tableRows: table.querySelectorAll('tbody tr').length,
+            cardVisible: getComputedStyle(document.querySelector('.admin-audit-cards')).display !== 'none',
+            tableVisible: getComputedStyle(document.querySelector('.admin-audit-table-wrap')).display !== 'none',
+            moduleWidth: moduleColumn.getBoundingClientRect().width,
+            wordBreak: getComputedStyle(moduleColumn).wordBreak,
+            tableWidth: table.getBoundingClientRect().width,
+          };
+        });
+        assert.equal(auditMetrics.cards, expected.length, `${width}px audit card count`);
+        assert.equal(auditMetrics.tableRows, expected.length, `${width}px audit table count`);
+        assert.equal(auditMetrics.cardVisible, isMobile, `${width}px audit card layout`);
+        assert.equal(auditMetrics.tableVisible, !isMobile, `${width}px audit table layout`);
+        if (!isMobile) {
+          assert.ok(auditMetrics.moduleWidth >= 90, `${width}px module column readable`);
+          assert.equal(auditMetrics.wordBreak, 'normal', `${width}px no character-level wrapping`);
+          assert.ok(auditMetrics.tableWidth >= 700, `${width}px table width`);
+        }
+        const first = page.locator(selector).first();
+        if (isMobile) {
+          const text = await first.innerText();
+          assert.ok(text.includes(expected[0].targetKey), `${width}px card target`);
+          assert.ok(text.includes(expected[0].actorId), `${width}px card actor`);
+        }
+        if (width === 320) await page.screenshot({ path: path.join(directory, 'audit-unselected.jpg'), type: 'jpeg', quality: 80, fullPage: true, animations: 'disabled' });
+        await first.click();
+        await page.waitForFunction((target) => document.querySelectorAll('.admin-audit-detail .admin-details dd')[4]?.textContent === target, String(expected[0].targetKey || '—'));
+        if (isMobile) assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('admin-audit-detail')), true, `${width}px detail focus`);
+        auditMetrics.focus = await page.evaluate(() => ({ active: document.activeElement?.className, scrollY, skipTop: document.querySelector('.admin-skip').getBoundingClientRect().top, skipFocused: document.activeElement?.classList.contains('admin-skip') }));
+        if (width === 320) {
+          const nextPage = await (await page.request.get(`${origin}/api/v1/admin/audit-events?limit=10&offset=10`)).json();
+          await page.getByRole('button', { name: 'Next' }).click();
+          await page.getByText(/11–20 of/).waitFor();
+          assert.ok((await page.locator('.admin-audit-card').first().innerText()).toLowerCase().includes(nextPage.data[0].action.toLowerCase()), 'Next page shows the actual following record');
+          await page.getByRole('button', { name: 'Previous' }).click();
+          await page.getByText(/1–10 of/).waitFor();
+          await page.getByLabel('Search this page').fill('unlikely-audit-search-value');
+          await page.getByText('No logs on this page match the filters.').waitFor();
+          await page.getByLabel('Search this page').fill('');
+          await page.locator('.admin-audit-card').first().waitFor();
+        }
+        await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+      }
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 2500))]));
       const metrics = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -59,7 +116,7 @@ try {
       }));
       const screenshot = path.join(directory, `${name}.jpg`);
       await page.screenshot({ path: screenshot, type: 'jpeg', quality: 75, fullPage: true, animations: 'disabled' });
-      results.push({ name, route, width, height, status: response?.status(), screenshot, errors, ...metrics });
+      results.push({ name, route, width, height, status: response?.status(), screenshot, errors, ...metrics, ...(auditMetrics ? { auditMetrics } : {}) });
       page.off('pageerror', onError);
       console.log(`${width}px ${name}: ${metrics.scrollWidth}px scroll width, ${metrics.alerts.length} alerts, ${errors.length} errors`);
     }

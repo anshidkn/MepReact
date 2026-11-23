@@ -24,8 +24,12 @@ const navItems = [
   ['/submissions/careers', 'Careers', 'submissions.review', '♧'], ['/submissions/contact', 'Contact', 'submissions.review', '✉'],
   ['/footer', 'Footer', 'content.edit', '▥'], ['/media', 'Media library', 'content.edit', '▧'],
   ['/site', 'Settings', 'content.edit', '⚙'], ['/staff', 'Users & roles', 'staff.manage', '♙'],
-  ['/audit-events', 'Activity logs', 'content.publish', '◷'],
+  ['/audit-events', 'Activity logs', ['audit.read', 'audit.content.read'], '◷'],
+  ['/partners', 'Partners', 'content.edit', '◇', 'collection'],
+  ['/industries', 'Industries', 'content.edit', '◇', 'collection'],
+  ['/testimonials', 'Testimonials', 'content.edit', '◇', 'collection'],
 ];
+const hasPermission = (permissions, requirement) => !requirement || (Array.isArray(requirement) ? requirement.some((item) => permissions.includes(item)) : permissions.includes(requirement));
 const label = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 const PermissionContext = createContext([]);
 const pathPart = (value) => encodeURIComponent(value);
@@ -81,8 +85,15 @@ function AdminShell({ user, permissions, onLogout, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef(null);
   const sidebar = useRef(null);
-  const visible = navItems.filter(([, , permission]) => !permission || permissions.includes(permission));
+  const visible = navItems.filter(([, , permission]) => hasPermission(permissions, permission));
+  const mainLinks = visible.filter(([, , , , group]) => group !== 'collection');
+  const collectionLinks = visible.filter(([, , , , group]) => group === 'collection');
   const menuIsOpen = menuOpen;
+  const closeNavigation = () => {
+    if (!menuOpen) return;
+    setMenuOpen(false);
+    requestAnimationFrame(() => document.getElementById('admin-main')?.focus());
+  };
   useEffect(() => { if (menuIsOpen) sidebar.current?.querySelector('a')?.focus(); }, [menuIsOpen]);
   return <div className="admin-shell" onKeyDown={(event) => {
     if (event.key === 'Escape' && menuIsOpen) { setMenuOpen(false); menuButton.current?.focus(); }
@@ -94,9 +105,9 @@ function AdminShell({ user, permissions, onLogout, children }) {
   }}>
     <a className="admin-skip" href="#admin-main">Skip to content</a>
     <aside ref={sidebar} className={`admin-sidebar ${menuIsOpen ? 'is-open' : ''}`} id="admin-navigation" aria-label="Admin navigation">
-      <Link to="/" className="admin-brand" onClick={() => setMenuOpen(false)}><img src={sidebarLogo} alt="AMEMCO — MEP Contracting & Engineering" /></Link>
-      <nav aria-label="Admin sections"><span className="admin-nav-label">Workspace</span>{visible.map(([href, title, , icon]) => <NavLink key={href} end={href === '/'} to={href} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>
-      <div className="admin-sidebar-extra"><span className="admin-nav-label">Content collections</span><Link to="/partners">Partners</Link><Link to="/industries">Industries</Link><Link to="/testimonials">Testimonials</Link></div>
+      <Link to="/" className="admin-brand" onClick={closeNavigation}><img src={sidebarLogo} alt="AMEMCO — MEP Contracting & Engineering" /></Link>
+      <nav aria-label="Admin sections"><span className="admin-nav-label">Workspace</span>{mainLinks.map(([href, title, , icon]) => <NavLink key={href} end={href === '/'} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>
+      {collectionLinks.length > 0 && <nav className="admin-sidebar-extra" aria-label="Content collections"><span className="admin-nav-label">Content collections</span>{collectionLinks.map(([href, title, , icon]) => <NavLink key={href} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>}
     </aside>
     {menuIsOpen && <button type="button" className="admin-scrim" aria-label="Close navigation" onClick={() => { setMenuOpen(false); menuButton.current?.focus(); }} />}
     <div className="admin-main-column"><header className="admin-topbar">
@@ -108,9 +119,9 @@ function AdminShell({ user, permissions, onLogout, children }) {
 }
 
 function Overview() {
-  const [remote, reload] = useRemote('/overview');
-  const [media] = useRemote('/media?limit=1&offset=0');
   const permissions = useContext(PermissionContext);
+  const [remote, reload] = useRemote('/overview');
+  const [media] = useRemote('/media?limit=1&offset=0', permissions.includes('content.edit'));
   if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading overview…</div>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   const content = remote.data?.content || {};
@@ -121,11 +132,11 @@ function Overview() {
     ['Project drafts', content.projects?.draft, '/projects'],
     ['Media files', media.meta?.total, '/media'],
     ['Pending media', content.pendingMedia, '/media'],
-  ].filter(([, value]) => typeof value === 'number');
+  ].filter(([, value]) => typeof value === 'number' && permissions.includes('content.edit'));
   const events = rows(remote.data?.recentAuditEvents || remote.data?.recentEvents);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Workspace</p><h1>Dashboard Overview</h1><p>Manage MEP website content, review activity, and take quick actions.</p></div>
     {numbers.length ? <div className="admin-stats">{numbers.map(([key, value, href]) => <Link className="admin-stat" to={href} key={key}><span>{key}</span><strong>{value}</strong><small>View records →</small></Link>)}</div> : <div className="admin-panel">No overview counts are available for this account.</div>}
-    <div className="admin-workspace admin-dashboard-panels"><section className="admin-panel"><div className="admin-panel-heading"><h2>Recent activity</h2>{permissions.includes('content.publish') && <Link to="/audit-events">View all</Link>}</div>{events.length ? <ul className="admin-activity">{events.map((event, index) => <li key={event.id || index}><strong>{label(event.action || 'Activity')}</strong><span>{event.createdAt ? new Date(event.createdAt).toLocaleString() : ''}</span></li>)}</ul> : <p>No recent activity is available for this account.</p>}</section>
+    <div className="admin-workspace admin-dashboard-panels"><section className="admin-panel"><div className="admin-panel-heading"><h2>Recent activity</h2>{hasPermission(permissions, ['audit.read', 'audit.content.read']) && <Link to="/audit-events">View all</Link>}</div>{events.length ? <ul className="admin-activity">{events.map((event, index) => <li key={event.id || index}><strong>{label(event.action || 'Activity')}</strong><span>{event.createdAt ? new Date(event.createdAt).toLocaleString() : ''}</span></li>)}</ul> : <p>No recent activity is available for this account.</p>}</section>
       <section className="admin-panel"><h2>Quick actions</h2><div className="admin-quick-actions">{permissions.includes('content.edit') && <><Link to="/pages">▣ Manage pages</Link><Link to="/sections">▤ Edit sections</Link><Link to="/media">▧ Upload media</Link></>}{permissions.includes('submissions.review') && <Link to="/submissions/contact">✉ Review messages</Link>}<a href={publicWebsiteUrl} target="_blank" rel="noreferrer">↗ View website</a></div></section></div>
   </>;
 }
@@ -551,21 +562,29 @@ function SubmissionDetail() {
 }
 
 function AuditHistory() {
+  const pageSize = 10;
   const [offset, setOffset] = useState(0);
   const [query, setQuery] = useState('');
   const [module, setModule] = useState('all');
   const [selected, setSelected] = useState(null);
-  const [remote, reload] = useRemote(`/audit-events?limit=50&offset=${offset}`);
+  const detailRef = useRef(null);
+  const [remote, reload] = useRemote(`/audit-events?limit=${pageSize}&offset=${offset}`);
   const events = rows(remote.data);
   const modules = [...new Set(events.map((event) => event.targetType).filter(Boolean))];
   const filtered = events.filter((event) => (module === 'all' || event.targetType === module) && `${event.action} ${event.targetType} ${event.targetKey} ${event.actorId}`.toLowerCase().includes(query.toLowerCase()));
+  const selectEvent = (event) => {
+    setSelected(event);
+    if (window.innerWidth <= 700) requestAnimationFrame(() => detailRef.current?.focus());
+  };
+  const dateText = (value) => value ? new Date(value).toLocaleString() : '—';
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Accountability</p><h1>Activity Logs</h1><p>Real administrative activity returned for your role.</p></div>
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading audit events…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && <><div className="admin-filterbar admin-panel"><label>Search loaded logs<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Action, target, or actor ID" /></label><label>Module<select value={module} onChange={(event) => setModule(event.target.value)}><option value="all">All modules</option>{modules.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></label></div>
-      <div className="admin-workspace admin-audit-workspace"><section className="admin-panel"><h2>Activity logs</h2>{filtered.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Actor ID</th><th>Action</th><th>Module</th><th>Target</th></tr></thead><tbody>{filtered.map((event, index) => <tr key={event.id || index} className={selected?.id === event.id ? 'is-selected' : ''} onClick={() => setSelected(event)}><td><button type="button" className="admin-row-select" onClick={() => setSelected(event)}>{event.createdAt ? new Date(event.createdAt).toLocaleString() : '—'}</button></td><td>{event.actorId || '—'}</td><td>{label(event.action || 'Activity')}</td><td>{label(event.targetType || '—')}</td><td>{event.targetKey || '—'}</td></tr>)}</tbody></table></div> : <p>{events.length ? 'No loaded logs match the filters.' : 'No audit events are available.'}</p>}
-      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - 50); setSelected(null); }}>Previous</button><span>{events.length ? offset + 1 : 0}–{offset + events.length} of {remote.meta?.total ?? events.length}</span><button type="button" disabled={offset + events.length >= (remote.meta?.total ?? events.length)} onClick={() => { setOffset((value) => value + 50); setSelected(null); }}>Next</button></div></section>
-      <aside className="admin-panel admin-detail-panel"><h2>Log details</h2>{selected ? <dl className="admin-details"><dt>Time</dt><dd>{selected.createdAt ? new Date(selected.createdAt).toLocaleString() : '—'}</dd><dt>Actor ID</dt><dd>{selected.actorId || '—'}</dd><dt>Action</dt><dd>{selected.action}</dd><dt>Module</dt><dd>{selected.targetType}</dd><dt>Target</dt><dd>{selected.targetKey}</dd><dt>Details</dt><dd><pre>{JSON.stringify(selected.metadata || {}, null, 2)}</pre></dd></dl> : <p>Select a log row to inspect its details.</p>}</aside></div></>}
+    {remote.state === 'ready' && <><div className="admin-filterbar admin-panel"><label>Search this page<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(null); }} placeholder="Action, target, or actor ID" /></label><label>Module on this page<select value={module} onChange={(event) => { setModule(event.target.value); setSelected(null); }}><option value="all">All modules</option>{modules.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></label></div>
+      <div className="admin-workspace admin-audit-workspace"><section className="admin-panel admin-audit-list"><h2>Activity logs</h2>{filtered.length ? <><div className="admin-table-wrap admin-audit-table-wrap"><table className="admin-table admin-audit-table"><thead><tr><th scope="col">Time</th><th scope="col">Actor ID</th><th scope="col">Action</th><th scope="col">Module</th><th scope="col">Target</th></tr></thead><tbody>{filtered.map((event, index) => <tr key={event.id || index} className={selected?.id === event.id ? 'is-selected' : ''}><td><button type="button" className="admin-row-select" onClick={() => selectEvent(event)} aria-label={`View details for ${label(event.action || 'activity')} at ${dateText(event.createdAt)}`}><time dateTime={event.createdAt || undefined}>{dateText(event.createdAt)}</time></button></td><td>{event.actorId || '—'}</td><td>{label(event.action || 'Activity')}</td><td>{label(event.targetType || '—')}</td><td className="admin-audit-target">{event.targetKey || '—'}</td></tr>)}</tbody></table></div>
+        <ul className="admin-audit-cards">{filtered.map((event, index) => <li key={event.id || index}><button type="button" className="admin-audit-card" aria-pressed={selected?.id === event.id} onClick={() => selectEvent(event)}><span className="admin-audit-card-top"><strong>{label(event.action || 'Activity')}</strong><time dateTime={event.createdAt || undefined}>{dateText(event.createdAt)}</time></span><span><b>Module</b> {label(event.targetType || '—')}</span><span><b>Actor ID</b> {event.actorId || '—'}</span><span className="admin-audit-target"><b>Target</b> {event.targetKey || '—'}</span></button></li>)}</ul></> : <p>{events.length ? 'No logs on this page match the filters.' : 'No audit events are available.'}</p>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{events.length ? offset + 1 : 0}–{offset + events.length} of {remote.meta?.total ?? events.length}</span><button type="button" disabled={offset + events.length >= (remote.meta?.total ?? events.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
+      <aside ref={detailRef} tabIndex="-1" className="admin-panel admin-detail-panel admin-audit-detail"><h2>Log details</h2>{selected ? <dl className="admin-details"><dt>Time</dt><dd>{dateText(selected.createdAt)}</dd><dt>Actor ID</dt><dd>{selected.actorId || '—'}</dd><dt>Action</dt><dd>{selected.action}</dd><dt>Module</dt><dd>{selected.targetType}</dd><dt>Target</dt><dd>{selected.targetKey}</dd><dt>Details</dt><dd><pre>{JSON.stringify(selected.metadata || {}, null, 2)}</pre></dd></dl> : <p>Select a log row to inspect its details.</p>}</aside></div></>}
   </>;
 }
 
@@ -661,7 +680,7 @@ function AdminRoutes({ permissions }) {
     <Route path="/footer" element={<Permission allowed={canEdit}><SiteWorkspace mode="footer" /></Permission>} />
     <Route path="/submissions/:kind" element={<Permission allowed={canReview}><SubmissionRoute /></Permission>} />
     <Route path="/submissions/:kind/:id" element={<Permission allowed={canReview}><SubmissionDetail /></Permission>} />
-    <Route path="/audit-events" element={<Permission allowed={permissions.includes('content.publish') || canManage}><AuditHistory /></Permission>} />
+    <Route path="/audit-events" element={<Permission allowed={hasPermission(permissions, ['audit.read', 'audit.content.read'])}><AuditHistory /></Permission>} />
     <Route path="/staff" element={<Permission allowed={canManage}><StaffDirectory /></Permission>} />
     <Route path="/staff/:id" element={<Permission allowed={canManage}><StaffDetail /></Permission>} />
     <Route path="*" element={<div className="admin-panel"><h1>Page not found</h1><Link to="/">Return to overview</Link></div>} />
