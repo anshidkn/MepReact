@@ -85,9 +85,10 @@ function TypedField({ descriptor, value, path, onChange, errors }) {
     </div>{error && <p className="admin-field-error" role="alert">{error}</p>}</fieldset>;
   }
   if (descriptor.kind === 'boolean') return <div className="admin-field"><label className="admin-check" htmlFor={id}><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(path, event.target.checked)} />{human(label)}</label>{error && <p className="admin-field-error" role="alert">{error}</p>}</div>;
+  const multiline = descriptor.kind === 'long' || path.includes('segments') || path.some((part) => typeof part === 'string' && /(Ids|Slugs)$/.test(part)) || ['displayName', 'copyrightTemplate'].includes(path.at(-1));
   return <div className="admin-field"><label htmlFor={id}>{human(label)}</label>
-    {descriptor.kind === 'long' ? <textarea id={id} rows={4} value={value ?? ''} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, event.target.value || (value === null ? null : ''))} /> :
-      <input id={id} type={descriptor.kind === 'number' ? 'number' : 'text'} value={value ?? ''} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, descriptor.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value || (value === null ? null : ''))} />}
+    {multiline ? <textarea id={id} rows={descriptor.kind === 'long' ? 4 : 2} value={value ?? ''} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, event.target.value || (value === null ? null : ''))} /> :
+      <input id={id} type={descriptor.kind === 'number' ? 'number' : 'text'} value={value ?? ''} title={typeof value === 'string' ? value : undefined} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, descriptor.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value || (value === null ? null : ''))} />}
     {error && <p className="admin-field-error" role="alert">{error}</p>}</div>;
 }
 

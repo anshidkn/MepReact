@@ -67,16 +67,16 @@ try {
     await page.getByLabel('Username or email').fill('test-editor');
     await page.getByLabel('Password').fill('synthetic-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByRole('heading', { name: 'Overview' }).waitFor();
+    await page.getByRole('heading', { name: 'Dashboard Overview' }).waitFor();
     assert.equal(await page.getByText('6', { exact: true }).count(), 4);
-    assert.equal(await page.getByRole('link', { name: 'Contact messages' }).count(), 0, 'permission-aware navigation');
+    assert.equal(await page.locator('nav').getByRole('link', { name: 'Contact', exact: true }).count(), 0, 'permission-aware navigation');
     await page.screenshot({ path: path.join(output, `overview-${width}.jpg`), type: 'jpeg', quality: 80 });
     if (width < 900) {
       await page.getByRole('button', { name: 'Open navigation' }).click();
       assert.equal(await page.locator('.admin-menu-toggle').getAttribute('aria-expanded'), 'true');
     }
-    await page.getByRole('link', { name: 'Pages' }).click();
-    await page.getByRole('link', { name: /Home.*Page metadata/ }).click();
+    await page.locator('nav').getByRole('link', { name: 'Pages', exact: true }).click();
+    await page.getByRole('link', { name: 'Open Home page editor' }).click();
     await page.getByRole('heading', { name: 'Home page' }).waitFor();
     if (width === 320) {
       await page.getByLabel('Title').fill('Home Updated');
@@ -86,8 +86,8 @@ try {
       await page.getByRole('status').filter({ hasText: 'release-test' }).waitFor();
       await page.getByRole('button', { name: 'Open navigation' }).click();
       await page.getByRole('link', { name: 'Media library' }).click();
-      await page.getByRole('link', { name: /test.png/ }).click();
-      await page.getByLabel('Alternative text').last().fill('Updated image');
+      await page.getByRole('button', { name: /test.png/ }).click();
+      await page.locator('#media-detail-alt').fill('Updated image');
       await page.getByLabel('Horizontal, 0 to 1').fill('0.25');
       assert.equal(await page.getByRole('button', { name: 'Save draft' }).isDisabled(), true);
       await page.getByLabel('Vertical, 0 to 1').fill('0.75');

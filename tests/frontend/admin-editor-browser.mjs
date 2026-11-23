@@ -157,7 +157,7 @@ try {
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.getByRole('button', { name: 'Publish' }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release' }).waitFor();
-  await page.getByRole('link', { name: 'Homepage hero' }).click();
+  await page.getByRole('link', { name: 'Home hero' }).click();
   await page.getByRole('button', { name: 'Move down' }).first().click();
   await page.getByRole('button', { name: 'Save order' }).click();
   await page.getByRole('status').filter({ hasText: 'Order saved.' }).waitFor();

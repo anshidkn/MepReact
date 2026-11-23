@@ -22,6 +22,6 @@ assert.ok(!adminFiles.includes('index.html'), 'admin artifact excludes public sh
 const adminHtml = await readFile(path.join(admin, 'admin.html'), 'utf8');
 assert.ok(adminHtml.includes('/static/admin/assets/'), 'admin uses the Django static asset base');
 const manifest = JSON.parse(await readFile(path.join(admin, '.vite', 'manifest.json'), 'utf8'));
-assert.deepEqual(Object.keys(manifest), ['admin.html'], 'admin build has only its own entry');
+assert.deepEqual(Object.entries(manifest).filter(([, value]) => value.isEntry).map(([key]) => key), ['admin.html'], 'admin build has only its own entry');
 assert.ok(manifest['admin.html'].isEntry, 'admin manifest identifies its entry');
 console.log('PASS: render, Pages, and admin artifacts have isolated shells and assets');

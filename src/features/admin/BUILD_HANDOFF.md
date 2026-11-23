@@ -6,4 +6,21 @@ The approved Lead commit `879a5abd70826d413385edf7bed39712399f8fbf` is cherry-pi
 
 The typed editor covers the 44 fixed section keys, site/page metadata, services/projects, and the four ordered collections. Page order and publish use the page aggregate ETag, section PATCH uses its child ETag, collection item PATCH uses its item ETag, and collection order/publish use the collection ETag. Form-copy fallback matches the approved v1.0.1 examples. Public published-content adapters cover all 18 routes and remain inactive while the static public UI and original assets retain authority.
 
-The Backend worktree now contains source for site, page/section, collection, service, and project draft endpoints, but these have not been run together with this frontend branch. Its first complete release still requires an explicitly reviewed promotion and QA parity of copy and media associations on all 18 routes. Staff invitation, private resume delivery, production media adapters, and production form intake remain unavailable. Do not enable public CMS rendering until the release and parity gate passes. In a disposable integrated environment, verify real login/logout/CSRF, section/page/collection conflicts, upload/preview/publish/restore, `/manage/` direct refresh, Django static collection, Docker artifact isolation, and full public parity.
+The Backend worktree supplies site, page/section, collection, service, and project draft endpoints. Earlier handoff testing used mocked admin responses; the later F7 section below records disposable real Django checks. Production staff invitation, private resume delivery, media adapters, and form intake remain separate gates. Do not enable public CMS rendering until the reviewed release and full public parity gate passes.
+
+## F7 admin UI integration status (2026-11-23)
+
+The eight approved design areas are implemented in the existing admin shell: dashboard, page tree, typed section tree, media grid/detail, footer tree, staff/roles, audit table/detail, and tabbed site settings. The original typed editors and draft APIs remain in use. `tests/frontend/f7-admin-audit.mjs` captures all eight screens at nine widths against disposable Django data; `tests/frontend/f7-admin-functional.mjs` exercises real site/page save, preview, publish, history, restore, footer link controls, CSRF, If-Match and role denial. Both require local synthetic credentials supplied through environment variables. The earlier mocked editor suites remain separate.
+Section and collection editors label their parent page or collection publication explicitly; they do not imply a standalone section or item release.
+
+Backend dependencies for the Project Lead and Backend Agent:
+
+- Media usage references are absent from `GET /api/v1/admin/media` and item detail. The UI states this; it cannot show a usage list until the API returns references.
+- `POST /api/v1/admin/staff/{id}/invite` currently returns 503. The F7 UI does not present an actionable invitation control; created staff accounts remain inactive.
+- Global SEO/meta settings are not part of the site contract. The SEO tab links to supported per-page metadata editing.
+- Page draft responses do not include a published/draft comparison status. The page tree shows real section counts and the editor shows the editable draft; a publication status badge needs an explicit API field.
+- The baseline page/section registry is fixed. The UI offers ordering and enabled state, without an unsupported Add Section or Add Page operation.
+- Media bytes are immutable. A replacement is a new upload and a changed draft media reference, followed by the parent publication.
+
+The F7 work changes admin-owned UI only. It does not enable production CMS rendering or alter public React pages.
+The admin "View website" link uses the existing GitHub Pages homepage for builds and the local `/MepReact/` route in development; `VITE_PUBLIC_SITE_URL` can override that destination when the deployment owner provides an approved URL.
