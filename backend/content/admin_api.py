@@ -3,7 +3,6 @@
 from django.core.exceptions import ValidationError
 import hashlib
 import json
-import uuid
 from django.db import transaction
 from django.db.models import F
 from django.http import HttpResponse
@@ -17,8 +16,7 @@ from content.lifecycle import publish, restore_page
 from content.models import ContentRevision, HeroSlide, Industry, Page, PageSection, Partner, SectionMedia, Testimonial
 from content.schema import REGISTRY, validate_section
 from content.snapshots import page_data, section_data
-from media_library.models import MediaAsset
-from media_library.storage import MediaDeliveryError, delivery_url
+from media_library.integrity import canonicalize_media, resolve_media
 from services.models import Service
 from projects.models import Project
 
@@ -57,23 +55,7 @@ def validation_response(exc):
     return failure("validation_error", 400, "Check the highlighted fields.", fields)
 
 
-def validate_references(content, refs):
-    def inspect(value):
-        if isinstance(value, dict):
-            if {"id", "url", "alt", "width", "height", "focalPoint"}.issubset(value):
-                media = MediaAsset.objects.filter(pk=value["id"], state="ready").first()
-                if media is None:
-                    raise ValidationError({"media": ["Referenced media is not ready."]})
-                try:
-                    delivery_url(media)
-                except MediaDeliveryError as exc:
-                    raise ValidationError({"media": [str(exc)]}) from exc
-            for item in value.values():
-                inspect(item)
-        elif isinstance(value, list):
-            for item in value:
-                inspect(item)
-    inspect(content)
+def validate_references(refs):
     models = {"slideIds": HeroSlide, "partnerDisplayIds": Partner, "industryIds": Industry, "testimonialIds": Testimonial}
     for name, model in models.items():
         if name in refs and any(not model.objects.filter(pk=item, archived=False).exists() for item in refs[name]):
@@ -182,23 +164,17 @@ def section_detail(request, key, section_key):
                 return failure("validation_error", 400, "Check the highlighted fields.", {"media": ["Expected media slots."]})
             new_slots = {}
             for slot, value in payload["media"].items():
-                media_id = value.get("id") if isinstance(value, dict) else value
                 try:
-                    media = MediaAsset.objects.filter(pk=uuid.UUID(media_id), state="ready").first() if isinstance(media_id, str) else None
-                except ValueError:
-                    media = None
-                if media is None:
-                    return failure("validation_error", 400, "Check the highlighted fields.", {"media": [f"Unknown ready media for {slot}."]})
-                try:
-                    delivery_url(media)
-                except MediaDeliveryError as exc:
-                    return failure("validation_error", 400, "Check the highlighted fields.", {"media": [str(exc)]})
+                    media, _ = resolve_media(value)
+                except ValidationError as exc:
+                    return validation_response(exc)
                 new_slots[slot] = media
             current_slots = new_slots
         try:
+            content = canonicalize_media(content)
             validate_section(key, section_key, section.type, content,
                              {slot: str(media.id) for slot, media in current_slots.items()}, refs)
-            validate_references(content, refs)
+            validate_references(refs)
             validate_destinations(section.content_json, content)
         except ValidationError as exc:
             return validation_response(exc)
