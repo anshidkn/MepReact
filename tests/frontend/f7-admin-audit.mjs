@@ -125,7 +125,10 @@ try {
         if (width === 320) await page.screenshot({ path: path.join(directory, 'audit-unselected.jpg'), type: 'jpeg', quality: 80, fullPage: true, animations: 'disabled' });
         await first.click();
         await page.waitForFunction((target) => document.querySelectorAll('.admin-audit-detail .admin-details dd')[4]?.textContent === target, String(expected[0].targetKey || '—'));
-        if (isMobile) assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('admin-audit-detail')), true, `${width}px detail focus`);
+        if (isMobile) {
+          await page.waitForFunction(() => document.activeElement?.classList.contains('admin-audit-detail'), null, { timeout: 5000 });
+          assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('admin-audit-detail')), true, `${width}px detail focus`);
+        }
         auditMetrics.focus = await page.evaluate(() => ({ active: document.activeElement?.className, scrollY, skipTop: document.querySelector('.admin-skip').getBoundingClientRect().top, skipFocused: document.activeElement?.classList.contains('admin-skip') }));
         if (width === 320) {
           const nextPage = await (await page.request.get(`${origin}/api/v1/admin/audit-events?limit=10&offset=10`)).json();
