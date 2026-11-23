@@ -200,6 +200,14 @@ a { color: #a01729; }
 .admin-staff-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .admin-staff-stats .admin-stat { padding: 12px; }
 .admin-staff-stats .admin-stat strong { font-size: 23px; }
+.admin-staff-table-wrap .admin-table { min-width: 660px; table-layout: fixed; }
+.admin-staff-table-wrap th, .admin-staff-table-wrap td { overflow-wrap: normal; word-break: normal; }
+.admin-staff-table-wrap th:nth-child(1) { width: 260px; }
+.admin-staff-table-wrap th:nth-child(2) { width: 150px; }
+.admin-staff-table-wrap th:nth-child(3) { width: 95px; }
+.admin-staff-table-wrap th:nth-child(4) { width: 155px; }
+.admin-staff-table-wrap td:first-child strong, .admin-staff-table-wrap td:first-child small { display: block; }
+.admin-staff-cards { display: none; }
 .admin-search-label { margin-bottom: 12px; }
 .admin-staff-detail { display: grid; gap: 12px; }
 .admin-staff-detail fieldset { min-width: 0; }
@@ -215,6 +223,20 @@ a { color: #a01729; }
 }
 
 @media (max-width: 700px) {
+  .admin-staff-table-wrap { display: none; }
+  .admin-staff-cards { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+  .admin-staff-card { min-width: 0; padding: 14px; border: 1px solid #dce3ed; border-radius: 7px; background: #fff; color: #1b2b46; }
+  .admin-staff-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #e4e9f1; }
+  .admin-staff-card-heading strong { flex: 1 1 150px; min-width: 0; font-size: 14px; overflow-wrap: break-word; word-break: normal; }
+  .admin-staff-card dl { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px 10px; margin: 12px 0; font-size: 12px; }
+  .admin-staff-card dt { color: #51617b; font-weight: 600; }
+  .admin-staff-card dd { min-width: 0; margin: 0; }
+  .admin-staff-identifier { max-width: 100%; overflow-x: auto; overflow-wrap: normal; word-break: normal; scrollbar-width: thin; }
+  .admin-staff-identifier:focus-visible { outline: 3px solid #c41e3a; outline-offset: 2px; }
+  .admin-staff-roles { display: flex; flex-wrap: wrap; gap: 5px; }
+  .admin-staff-roles span { white-space: nowrap; padding: 2px 6px; border-radius: 9px; background: #eef1f8; }
+  .admin-staff-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .admin-staff-card-actions button, .admin-staff-card-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid #dce3ed; border-radius: 5px; background: #fff; color: #a01729; text-decoration: none; font-size: 12px; font-weight: 600; }
   .admin-audit-table-wrap { display: none; }
   .admin-audit-cards { display: grid; gap: 9px; padding: 0; margin: 0; list-style: none; }
   .admin-audit-card { width: 100%; display: grid; gap: 6px; padding: 13px; border: 1px solid #dce3ed; border-radius: 7px; background: #fff; color: #1b2b46; font-size: 12px; text-align: left; line-height: 1.5; }

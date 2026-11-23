@@ -49,6 +49,41 @@ try {
         await page.locator('.admin-media-card img').evaluateAll((images) => images.forEach((img) => { img.loading = 'eager'; }));
         await page.waitForFunction(() => [...document.querySelectorAll('.admin-media-card img')].every((img) => img.complete), null, { timeout: 30000 });
       }
+      let staffMetrics = null;
+      if (name === 'staff') {
+        const staffResponse = await page.request.get(`${origin}/api/v1/admin/staff?limit=10&offset=0`);
+        assert.equal(staffResponse.status(), 200, `${width}px staff API`);
+        const staffData = await staffResponse.json();
+        const expected = staffData.data;
+        assert.ok(expected.length > 0, 'Disposable Django staff fixture must have records');
+        staffMetrics = await page.evaluate(() => ({
+          cards: document.querySelectorAll('.admin-staff-card').length,
+          tableRows: document.querySelectorAll('.admin-staff-table-wrap tbody tr').length,
+          cardVisible: getComputedStyle(document.querySelector('.admin-staff-cards')).display !== 'none',
+          tableVisible: getComputedStyle(document.querySelector('.admin-staff-table-wrap')).display !== 'none',
+          tableWidth: document.querySelector('.admin-staff-table-wrap table').getBoundingClientRect().width,
+          roleWordBreak: getComputedStyle(document.querySelector('.admin-staff-table-wrap td:nth-child(2)')).wordBreak,
+          minimumActionHeight: Math.min(...[...document.querySelectorAll('.admin-staff-card-actions :is(button, a)')].map((node) => node.getBoundingClientRect().height)),
+        }));
+        const isMobile = width <= 700;
+        assert.equal(staffMetrics.cards, expected.length, `${width}px staff card count`);
+        assert.equal(staffMetrics.tableRows, expected.length, `${width}px staff row count`);
+        assert.equal(staffMetrics.cardVisible, isMobile, `${width}px staff card layout`);
+        assert.equal(staffMetrics.tableVisible, !isMobile, `${width}px staff table layout`);
+        if (isMobile) {
+          assert.ok(staffMetrics.minimumActionHeight >= 44, `${width}px staff touch actions`);
+          for (const [index, person] of expected.entries()) {
+            const card = page.locator('.admin-staff-card').nth(index);
+            assert.equal(await card.locator('.admin-staff-identifier').first().textContent(), person.login, `${width}px complete login`);
+            assert.equal(await card.locator('.admin-staff-identifier').nth(1).textContent(), person.email || '—', `${width}px complete email`);
+            assert.equal(await card.locator('.admin-staff-roles span').count(), person.roles.length, `${width}px complete roles`);
+            assert.ok((await card.innerText()).includes(person.isActive ? 'Active' : 'Inactive'), `${width}px staff status`);
+          }
+        } else {
+          assert.ok(staffMetrics.tableWidth >= 660, `${width}px readable staff table`);
+          assert.equal(staffMetrics.roleWordBreak, 'normal', `${width}px intact role names`);
+        }
+      }
       let auditMetrics = null;
       if (name === 'audit') {
         const apiResponse = await page.request.get(`${origin}/api/v1/admin/audit-events?limit=10&offset=0`);
@@ -94,11 +129,13 @@ try {
         auditMetrics.focus = await page.evaluate(() => ({ active: document.activeElement?.className, scrollY, skipTop: document.querySelector('.admin-skip').getBoundingClientRect().top, skipFocused: document.activeElement?.classList.contains('admin-skip') }));
         if (width === 320) {
           const nextPage = await (await page.request.get(`${origin}/api/v1/admin/audit-events?limit=10&offset=10`)).json();
+          assert.notEqual(nextPage.data[0].id, expected[0].id, 'Fixture has distinct first and second audit pages');
           await page.getByRole('button', { name: 'Next' }).click();
           await page.getByText(/11–20 of/).waitFor();
-          assert.ok((await page.locator('.admin-audit-card').first().innerText()).toLowerCase().includes(nextPage.data[0].action.toLowerCase()), 'Next page shows the actual following record');
+          await page.waitForFunction((id) => document.querySelector('.admin-audit-card')?.dataset.auditId === id, nextPage.data[0].id);
           await page.getByRole('button', { name: 'Previous' }).click();
           await page.getByText(/1–10 of/).waitFor();
+          await page.waitForFunction((id) => document.querySelector('.admin-audit-card')?.dataset.auditId === id, expected[0].id);
           await page.getByLabel('Search this page').fill('unlikely-audit-search-value');
           await page.getByText('No logs on this page match the filters.').waitFor();
           await page.getByLabel('Search this page').fill('');
@@ -116,7 +153,7 @@ try {
       }));
       const screenshot = path.join(directory, `${name}.jpg`);
       await page.screenshot({ path: screenshot, type: 'jpeg', quality: 75, fullPage: true, animations: 'disabled' });
-      results.push({ name, route, width, height, status: response?.status(), screenshot, errors, ...metrics, ...(auditMetrics ? { auditMetrics } : {}) });
+      results.push({ name, route, width, height, status: response?.status(), screenshot, errors, ...metrics, ...(staffMetrics ? { staffMetrics } : {}), ...(auditMetrics ? { auditMetrics } : {}) });
       page.off('pageerror', onError);
       console.log(`${width}px ${name}: ${metrics.scrollWidth}px scroll width, ${metrics.alerts.length} alerts, ${errors.length} errors`);
     }
