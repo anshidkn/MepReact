@@ -6,18 +6,15 @@ from copy import deepcopy
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
-from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
 from accounts.models import AuditEvent
 from content.models import ActiveRelease, ContentRelease, ContentRevision, Page, PublishedContent, SectionMedia
-from content.schema import REGISTRY
+from content.schema import REGISTRY, validate_section
 from content.snapshots import aggregate_data, draft_state
-from media_library.models import MediaAsset
-from media_library.storage import MediaDeliveryError, bundled_source, cloudinary_url
-from pathlib import Path
+from media_library.integrity import canonicalize_media, resolve_media
 from projects.models import Project
 from services.models import Service
 
@@ -68,35 +65,8 @@ def validate_map(revision_map):
             raise ValidationError({"release": f"Invalid revision mapping for {key}"})
         snapshots[key] = revision.snapshot
     snapshots = {key: value.get("_public", value) if isinstance(value, dict) else value for key, value in snapshots.items()}
-    def check_media(value):
-        if isinstance(value, dict):
-            if {"id", "url", "alt", "width", "height", "focalPoint"}.issubset(value):
-                media = MediaAsset.objects.filter(pk=value["id"], state="ready").first()
-                if media is None:
-                    raise ValidationError({"media": "Published media is not ready."})
-                try:
-                    if media.provider == "cloudinary":
-                        cloudinary_url(media)
-                    elif media.provider == "bundled":
-                        if settings.ENVIRONMENT not in ("local", "test"):
-                            raise MediaDeliveryError("Bundled originals need durable URLs.")
-                        bundled_source(media)
-                    elif media.provider == "local":
-                        root = Path(settings.PUBLIC_MEDIA_ROOT).resolve()
-                        target = (root / media.provider_key).resolve()
-                        if settings.ENVIRONMENT not in ("local", "test") or target.parent != root or not target.is_file():
-                            raise MediaDeliveryError("Local image is unavailable.")
-                    elif media.provider != "external_url" or not media.external_url.startswith("https://"):
-                        raise MediaDeliveryError("Public delivery URL is incomplete.")
-                except MediaDeliveryError as exc:
-                    raise ValidationError({"media": str(exc)}) from exc
-            for child in value.values():
-                check_media(child)
-        elif isinstance(value, list):
-            for child in value:
-                check_media(child)
     for snapshot in snapshots.values():
-        check_media(snapshot)
+        canonicalize_media(snapshot, historical=True)
     for key, snapshot in snapshots.items():
         if not key.startswith("pages:"):
             continue
@@ -172,15 +142,19 @@ def restore_page(page_key, revision_id, actor):
     page.sections.update(position=F("position") + 1000)
     for section_snapshot in snapshot["sections"]:
         section = page.sections.select_for_update().get(key=section_snapshot["key"])
+        content = canonicalize_media(section_snapshot["content"], historical=True)
+        media_slots = {slot: resolve_media(presentation, historical=True)[0]
+                       for slot, presentation in section_snapshot["media"].items()}
+        validate_section(page_key, section.key, section.type, content,
+                         {slot: str(media.id) for slot, media in media_slots.items()}, section_snapshot["recordRefs"])
         section.position = section_snapshot["order"]
         section.enabled = section_snapshot["enabled"]
-        section.content_json = deepcopy(section_snapshot["content"])
+        section.content_json = content
         section.record_refs = deepcopy(section_snapshot["recordRefs"])
         section.draft_version += 1
         section.save()
         section.media_slots.all().delete()
-        for slot, presentation in section_snapshot["media"].items():
-            media = MediaAsset.objects.get(pk=presentation["id"], state="ready")
+        for slot, media in media_slots.items():
             SectionMedia.objects.create(section=section, slot=slot, media=media)
     AuditEvent.objects.create(actor=actor, action="restore_draft", target_type="page", target_key=page_key,
                               metadata={"revisionId": str(revision.id)})

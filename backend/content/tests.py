@@ -474,3 +474,152 @@ class CmsSurfaceTests(TestCase):
         self.assertNotEqual(self.client.get("/api/v1/admin/pages/home")["ETag"], page_before["ETag"])
         self.assertEqual(self.client.get("/api/v1/public/partners").json()["meta"]["total"], 3)
         self.assertEqual(self.client.get("/api/v1/admin/partners").json()["meta"]["total"], 2)
+
+    def test_nested_media_url_must_match_selected_media(self):
+        url = "/api/v1/admin/pages/home/sections/core_services"
+        draft = self.client.get(url)
+        original = draft.json()["data"]["content"]["cards"][0]["image"]
+        self.assertTrue(original["url"].startswith("/media/bundled/"))
+        valid = deepcopy(draft.json()["data"]["content"])
+        valid["cards"][0]["description"] = "Synthetic edited card copy"
+        saved = self.patch_json(url, {"content": valid}, draft["ETag"])
+        self.assertEqual(saved.status_code, 200, saved.content)
+        self.assertEqual(saved.json()["data"]["content"]["cards"][0]["image"]["url"], original["url"])
+        self.assertEqual(self.client.get("/api/v1/admin/pages/home/preview").json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"], original["url"])
+        content = deepcopy(draft.json()["data"]["content"])
+        content["cards"][0]["image"]["url"] = "https://unrelated.example.invalid/other-image.png"
+        release_id = ActiveRelease.objects.get(pk="active").release_id
+        revision_count = ContentRevision.objects.count()
+        rejected = self.patch_json(url, {"content": content}, saved["ETag"])
+        self.assertEqual(rejected.status_code, 400, rejected.content)
+        self.assertEqual(rejected.json()["error"]["code"], "validation_error")
+        content["cards"][0]["image"]["id"] = str(uuid.uuid4())
+        self.assertEqual(self.patch_json(url, {"content": content}, saved["ETag"]).status_code, 400)
+        self.assertEqual(self.client.get(url)["ETag"], saved["ETag"])
+        self.assertEqual(ActiveRelease.objects.get(pk="active").release_id, release_id)
+        self.assertEqual(ContentRevision.objects.count(), revision_count)
+        self.assertNotIn("unrelated.example.invalid", self.client.get("/api/v1/public/pages/home").content.decode())
+        published = self.post("/api/v1/admin/pages/home/publish", saved.json()["meta"]["parentETag"])
+        self.assertEqual(published.status_code, 200, published.content)
+        public = self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][4]["content"]["cards"][0]
+        self.assertEqual(public["description"], "Synthetic edited card copy")
+        self.assertTrue(public["image"]["url"].endswith(original["url"]))
+        revision = ContentRevision.objects.get(pk=published.json()["data"]["revisionId"])
+        self.assertEqual(revision.snapshot["sections"][4]["content"]["cards"][0]["image"]["url"], original["url"])
+
+    def test_historical_media_url_is_canonicalized_on_read_and_restore(self):
+        revision_id = self.baseline.revision_map["pages:home"]
+        original = ContentRevision.objects.get(pk=revision_id)
+        poisoned = deepcopy(original.snapshot)
+        image = poisoned["sections"][4]["content"]["cards"][0]["image"]
+        canonical = image["url"]
+        image["url"] = "https://unrelated.example.invalid/historical.png"
+        # Simulate a revision created before this guard; revisions remain immutable in application code.
+        ContentRevision.objects.filter(pk=revision_id).update(snapshot=poisoned)
+        public = self.client.get("/api/v1/public/pages/home", {"release": str(self.baseline.id)})
+        self.assertEqual(public.status_code, 200)
+        self.assertTrue(public.json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"].endswith(canonical))
+        page_etag = self.client.get("/api/v1/admin/pages/home")["ETag"]
+        restored = self.post("/api/v1/admin/pages/home/restore/" + revision_id, page_etag)
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertEqual(restored.json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"], canonical)
+        self.assertEqual(PageSection.objects.get(page__key="home", key="core_services").content_json["cards"][0]["image"]["url"], canonical)
+        republished = self.post("/api/v1/admin/pages/home/publish", restored["ETag"])
+        self.assertEqual(republished.status_code, 200, republished.content)
+        self.assertEqual(ContentRevision.objects.get(pk=republished.json()["data"]["revisionId"]).snapshot["sections"][4]["content"]["cards"][0]["image"]["url"], canonical)
+
+    def test_media_library_absolute_preview_url_is_normalized_for_nested_card(self):
+        url = "/api/v1/admin/pages/home/sections/core_services"
+        draft = self.client.get(url)
+        content = deepcopy(draft.json()["data"]["content"])
+        image_id = content["cards"][0]["image"]["id"]
+        library = self.client.get("/api/v1/admin/media/" + image_id).json()["data"]
+        self.assertTrue(library["url"].startswith("http://testserver/media/bundled/"))
+        content["cards"][0]["image"] = {key: library[key] for key in ("id", "url", "alt", "width", "height", "focalPoint")}
+        saved = self.patch_json(url, {"content": content}, draft["ETag"])
+        self.assertEqual(saved.status_code, 200, saved.content)
+        self.assertEqual(saved.json()["data"]["content"]["cards"][0]["image"]["url"], f"/media/bundled/{image_id}")
+
+    def test_preexisting_poisoned_draft_cannot_publish_unrelated_url(self):
+        section = PageSection.objects.get(page__key="home", key="core_services")
+        content = deepcopy(section.content_json)
+        canonical = content["cards"][0]["image"]["url"]
+        content["cards"][0]["image"]["url"] = "https://unrelated.example.invalid/draft.png"
+        PageSection.objects.filter(pk=section.pk).update(content_json=content)
+        preview = self.client.get("/api/v1/admin/pages/home/preview")
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview.json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"], canonical)
+        published = self.post("/api/v1/admin/pages/home/publish", self.client.get("/api/v1/admin/pages/home")["ETag"])
+        self.assertEqual(published.status_code, 200, published.content)
+        revision = ContentRevision.objects.get(pk=published.json()["data"]["revisionId"])
+        self.assertEqual(revision.snapshot["sections"][4]["content"]["cards"][0]["image"]["url"], canonical)
+        self.assertNotIn("unrelated.example.invalid", self.client.get("/api/v1/public/pages/home").content.decode())
+
+    def test_media_objects_in_gallery_hero_slots_site_and_services_are_checked(self):
+        project = Project.objects.order_by("position").first()
+        project_url = "/api/v1/admin/projects/" + project.slug
+        project_draft = self.client.get(project_url)
+        gallery = deepcopy(project_draft.json()["data"]["gallery"])
+        gallery[0]["media"]["url"] = "https://unrelated.example.invalid/gallery.png"
+        self.assertEqual(self.patch_json(project_url, {"gallery": gallery}, project_draft["ETag"]).status_code, 400)
+        self.assertEqual(self.client.get(project_url)["ETag"], project_draft["ETag"])
+        matching_gallery = self.patch_json(project_url, {"gallery": project_draft.json()["data"]["gallery"]}, project_draft["ETag"])
+        self.assertEqual(matching_gallery.status_code, 200, matching_gallery.content)
+        self.assertEqual([row["media"]["id"] for row in matching_gallery.json()["data"]["gallery"]],
+                         [row["media"]["id"] for row in project_draft.json()["data"]["gallery"]])
+
+        slide = HeroSlide.objects.order_by("position").first()
+        slide_url = "/api/v1/admin/hero-slides/" + str(slide.id)
+        slide_draft = self.client.get(slide_url)
+        image = deepcopy(slide_draft.json()["data"]["image"])
+        image["url"] = "https://unrelated.example.invalid/hero.png"
+        self.assertEqual(self.patch_json(slide_url, {"image": image}, slide_draft["ETag"]).status_code, 400)
+        self.assertEqual(self.patch_json(slide_url, {"image": slide_draft.json()["data"]["image"]}, slide_draft["ETag"]).status_code, 200)
+
+        section_url = "/api/v1/admin/pages/home/sections/trusted_mep"
+        section = self.client.get(section_url)
+        slots = deepcopy(section.json()["data"]["media"])
+        slots["primary"]["url"] = "https://unrelated.example.invalid/slot.png"
+        self.assertEqual(self.patch_json(section_url, {"media": slots}, section["ETag"]).status_code, 400)
+
+        site = self.client.get("/api/v1/admin/site")
+        logo = deepcopy(site.json()["data"]["brand"]["logoLight"])
+        logo["url"] = "https://unrelated.example.invalid/logo.png"
+        self.assertEqual(self.patch_json("/api/v1/admin/site", {"brand": {"logoLight": logo}}, site["ETag"]).status_code, 400)
+
+        service_url = "/api/v1/admin/services/mechanical"
+        service = self.client.get(service_url)
+        card = deepcopy(service.json()["data"]["cardImage"])
+        card["url"] = "https://unrelated.example.invalid/service.png"
+        self.assertEqual(self.patch_json(service_url, {"cardImage": card}, service["ETag"]).status_code, 400)
+
+        reviewer = User.objects.create_user("media_reference_reviewer", password="StrongPass-12345")
+        reviewer.groups.add(Group.objects.get(name="submission_reviewer"))
+        self.client.force_login(reviewer)
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        denied = self.client.patch(service_url, json.dumps({"cardImage": service.json()["data"]["cardImage"]}),
+                                   content_type="application/json", HTTP_IF_MATCH=service["ETag"], HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.json()["error"]["code"], "forbidden")
+
+    def test_legacy_bundled_reference_remaps_after_durable_migration(self):
+        from django.test import override_settings
+        url = "/api/v1/admin/pages/home/sections/core_services"
+        first = self.client.get(url)
+        legacy = first.json()["data"]["content"]["cards"][0]["image"]
+        media = MediaAsset.objects.get(pk=legacy["id"])
+        media.provider = "cloudinary"
+        media.provider_key = "mep/editorial/synthetic"
+        media.external_url = "https://res.cloudinary.com/synthetic-cloud/image/upload/v123/mep/editorial/synthetic.png"
+        media.mime = "image/png"
+        media.save(update_fields=["provider", "provider_key", "external_url", "mime"])
+        with override_settings(CLOUDINARY_CLOUD_NAME="synthetic-cloud"):
+            preview = self.client.get("/api/v1/admin/pages/home/preview")
+            self.assertEqual(preview.status_code, 200)
+            self.assertEqual(preview.json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"], media.external_url)
+            saved = self.patch_json(url, {"content": first.json()["data"]["content"]}, first["ETag"])
+            self.assertEqual(saved.status_code, 200, saved.content)
+            self.assertEqual(PageSection.objects.get(page__key="home", key="core_services").content_json["cards"][0]["image"]["url"], media.external_url)
+            published = self.post("/api/v1/admin/pages/home/publish", saved.json()["meta"]["parentETag"])
+            self.assertEqual(published.status_code, 200, published.content)
+            self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][4]["content"]["cards"][0]["image"]["url"], media.external_url)

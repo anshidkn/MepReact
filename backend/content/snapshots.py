@@ -5,6 +5,7 @@ from copy import deepcopy
 from content.baseline_mapper import payload_for
 from content.models import ActiveRelease, HeroSlide, Industry, OrderedSiteLink, Page, Partner, PublishedContent, SiteSettings, Testimonial
 from content.schema import REGISTRY, validate_section
+from media_library.integrity import canonicalize_media
 from projects.models import Project
 from services.models import Service
 
@@ -42,7 +43,7 @@ def section_data(section):
     slots = {item.slot: payload_for(item.media) for item in section.media_slots.select_related("media")}
     validate_section(section.page.key, section.key, section.type, section.content_json, slots, section.record_refs)
     return {"key": section.key, "type": section.type, "order": section.position,
-            "enabled": section.enabled, "content": deepcopy(section.content_json), "media": slots,
+            "enabled": section.enabled, "content": canonicalize_media(section.content_json, historical=True), "media": slots,
             "recordRefs": deepcopy(section.record_refs)}
 
 

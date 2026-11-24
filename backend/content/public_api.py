@@ -5,14 +5,14 @@ import json
 import uuid
 from copy import deepcopy
 
-from django.http import HttpResponse, JsonResponse
+from django.core.exceptions import ValidationError
+from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from config.http import failure
 from content.models import ActiveRelease, ContentRelease, ContentRevision
-from media_library.models import MediaAsset
-from media_library.storage import MediaDeliveryError, cloudinary_url
+from media_library.integrity import canonicalize_media
 
 
 PUBLIC_PAGES = {"home", "about", "services", "projects", "careers", "contact"}
@@ -61,28 +61,12 @@ def published(request, content_key, collection=False):
                 if section["recordRefs"].get(ref_key) == "{slug}":
                     section["recordRefs"][ref_key] = slug
         data["sections"] = sections
-    def media_ids(value):
-        if isinstance(value, dict):
-            found = {value["id"]} if {"id", "url", "alt", "width", "height", "focalPoint"}.issubset(value) else set()
-            for child in value.values():
-                found.update(media_ids(child))
-            return found
-        if isinstance(value, list):
-            found = set()
-            for child in value:
-                found.update(media_ids(child))
-            return found
-        return set()
-    durable = {}
-    for media in MediaAsset.objects.filter(pk__in=media_ids(data), provider="cloudinary"):
-        try:
-            durable[str(media.id)] = cloudinary_url(media)
-        except MediaDeliveryError:
-            return failure("temporarily_unavailable", 503, "Published media delivery is incomplete.")
+    try:
+        data = canonicalize_media(data, historical=True)
+    except ValidationError:
+        return failure("temporarily_unavailable", 503, "Published media delivery is incomplete.")
     def absolute_media(value):
         if isinstance(value, dict):
-            if {"id", "url", "alt", "width", "height", "focalPoint"}.issubset(value) and value["id"] in durable:
-                value["url"] = durable[value["id"]]
             return {key: request.build_absolute_uri(item) if key == "url" and isinstance(item, str) and item.startswith("/media/") else absolute_media(item) for key, item in value.items()}
         if isinstance(value, list):
             return [absolute_media(item) for item in value]
