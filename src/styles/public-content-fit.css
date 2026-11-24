@@ -94,11 +94,6 @@ main p { text-wrap: pretty; }
   text-wrap: balance;
 }
 
-@media (min-width: 601px) {
-  .services-tabs { flex-wrap: wrap; justify-content: center; border-radius: 25px; }
-  .services-tab.active { border-radius: 25px; }
-}
-
 .cta-btn {
   height: auto;
   min-height: 48px;

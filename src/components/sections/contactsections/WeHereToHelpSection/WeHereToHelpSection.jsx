@@ -49,8 +49,15 @@ const WeHereToHelpSection = ({
   const section = useCmsSection('here_to_help');
   const details = section?.content.contact ?? contactInfo;
   const map = section?.content.map ?? mapLocation;
-  // Google Maps embed URL
-  const mapEmbedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.5!2d${map.lng}!3d${map.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjXCsDE2JzQ4LjciTiA1NcKwMjAnMzcuNyJF!5e0!3m2!1sen!2sae!4v1234567890`;
+  const latitude = map?.lat;
+  const longitude = map?.lng;
+  const location = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+    Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
+    ? `${latitude},${longitude}`
+    : `${mapLocation.lat},${mapLocation.lng}`;
+  const mapQuery = encodeURIComponent(location);
+  const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&z=16&output=embed`;
+  const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
 
   if (section && !section.enabled) return null;
 
@@ -115,15 +122,15 @@ const WeHereToHelpSection = ({
         {/* Right - Map */}
         <div className="we-here-map">
           <iframe
-            title="Office Location"
+            title={`Office location: ${details.address}`}
             src={mapEmbedUrl}
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            allowFullScreen=""
+            allowFullScreen
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-          ></iframe>
+          />
+          <a className="we-here-map-link" href={mapOpenUrl} target="_blank" rel="noopener noreferrer">
+            Open map <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </section>

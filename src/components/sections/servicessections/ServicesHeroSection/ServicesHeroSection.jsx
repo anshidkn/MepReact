@@ -56,6 +56,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
             <div className="services-tabs">
               {visibleTabs.map((tab, index) => (
                 <button
+                  type="button"
                   key={tab.id}
                   className={getTabClasses(tab.id, index)}
                   style={activeTab === tab.id ? { backgroundImage: `url(${optimizedImageUrl(section ? mediaUrl(section.media.decoration) : redDiamond)})` } : undefined}

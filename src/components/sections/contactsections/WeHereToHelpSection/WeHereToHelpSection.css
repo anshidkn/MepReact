@@ -102,17 +102,42 @@
 
 /* Right - Map */
 .we-here-map {
-  flex: 0 0 450px;
+  position: relative;
+  flex: 0 1 450px;
+  width: min(100%, 450px);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
-  min-height: 350px;
+  min-height: 420px;
+  background: #e6e9ec;
 }
 
 .we-here-map iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 350px;
+  border: 0;
+}
+
+.we-here-map-link {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.we-here-map-link:focus-visible {
+  outline: 3px solid #b20e29;
+  outline-offset: 2px;
 }
 
 /* ===== RESPONSIVE ===== */
@@ -126,7 +151,7 @@
   }
 
   .we-here-map {
-    flex: 0 0 380px;
+    flex-basis: 380px;
   }
 }
 
@@ -143,7 +168,8 @@
   .we-here-map {
     flex: none;
     width: 100%;
-    min-height: 300px;
+    height: clamp(320px, 48vw, 460px);
+    min-height: 0;
   }
 }
 
@@ -174,7 +200,6 @@
   }
 
   .we-here-map {
-    min-height: 280px;
     border-radius: 12px;
   }
 }
@@ -210,7 +235,7 @@
   }
 
   .we-here-map {
-    min-height: 250px;
+    height: 300px;
     border-radius: 10px;
   }
 }

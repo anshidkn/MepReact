@@ -17,12 +17,15 @@
 .send-us-image {
   flex: 0 0 55%;
   position: relative;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .send-us-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 22% 42%;
   display: block;
 }
 
@@ -64,11 +67,12 @@
 
 .send-us-form .form-group {
   flex: 1;
-  
+  min-width: 0;
 }
 
 .send-us-form .form-group-full {
   width: 100%;
+  box-sizing: border-box;
 }
 
 .send-us-form .form-group input,
@@ -95,13 +99,14 @@
 }
 
 .send-us-form .form-group textarea {
-  resize: none;
+  resize: vertical;
   min-height: 100px;
 }
 
 /* Submit Button */
 .send-us-btn {
   align-self: flex-end;
+  min-height: 48px;
   padding: 12px 40px;
   background: #fff;
   color: #000000;
@@ -138,8 +143,10 @@
 
   .send-us-image {
     flex: none;
-    height: 300px;
+    height: 340px;
   }
+
+  .send-us-image img { object-position: 22% 35%; }
 
   .send-us-form-wrapper {
     padding: 40px 30px;
@@ -148,7 +155,7 @@
 
 @media (max-width: 768px) {
   .send-us-image {
-    height: 250px;
+    height: 320px;
   }
 
   .send-us-form-wrapper {
@@ -172,7 +179,7 @@
   .send-us-form .form-group input,
   .send-us-form .form-group textarea {
     padding: 12px 15px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .send-us-btn {
@@ -183,7 +190,7 @@
 
 @media (max-width: 480px) {
   .send-us-image {
-    height: 200px;
+    height: 340px;
   }
 
   .send-us-form-wrapper {
@@ -206,7 +213,7 @@
   .send-us-form .form-group input,
   .send-us-form .form-group textarea {
     padding: 11px 14px;
-    font-size: 13px;
+    font-size: 16px;
     border-radius: 6px;
   }
 
