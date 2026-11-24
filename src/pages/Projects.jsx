@@ -1,4 +1,5 @@
 import React from 'react';
+import { projectSlugs } from '../features/projects/projectSlugs';
 
 // Assets
 import projectsBg from "../assets/pages_bg.jpg";
@@ -23,10 +24,13 @@ import ProjectsCtaSection from '../components/ProjectsctaSection';
 
 
 const Projects = () => {
+  // Source-only stats remain recorded in the baseline fixture: 10+ years,
+  // 50+ projects, 30+ professionals, 100% compliance. Rendered section owns its copy.
   // Featured Projects Data
   const featuredProjects = [
     {
       id: 1,
+      slug: projectSlugs.luxuryVilla,
       image: ProjectFeatureImage1,
       tag: "Residential",
       title: "Luxury Residential Villa – Dubai",
@@ -34,6 +38,7 @@ const Projects = () => {
     },
     {
       id: 2,
+      slug: projectSlugs.commercialOffice,
       image: ProjectFeatureImage2,
       tag: "Commercial",
       title: "Commercial Office Building – Sharjah",
@@ -41,6 +46,7 @@ const Projects = () => {
     },
     {
       id: 3,
+      slug: projectSlugs.warehouse,
       image: ProjectFeatureImage3,
       tag: "Industrial",
       title: "Warehouse Facility – Jebel Ali",
@@ -48,6 +54,7 @@ const Projects = () => {
     },
     {
       id: 4,
+      slug: projectSlugs.retailShowroom,
       image: ProjectFeatureImage4,
       tag: "Commercial",
       title: "Retail Showroom – Dubai",
@@ -55,6 +62,7 @@ const Projects = () => {
     },
     {
       id: 5,
+      slug: projectSlugs.corporateOffice,
       image: ProjectFeatureImage5,
       tag: "Commercial",
       title: "Corporate Office Fit-Out – Abu Dhabi",
@@ -62,30 +70,11 @@ const Projects = () => {
     },
     {
       id: 6,
+      slug: projectSlugs.residentialApartment,
       image: ProjectFeatureImage6,
       tag: "Residential",
       title: "Residential Apartment",
       description: "Luxury residential apartment complex with complete MEP infrastructure."
-    }
-  ];
-
-  // Stats Data
-  const stats = [
-    {
-      value: "10+",
-      label: "Years of Industry Experience"
-    },
-    {
-      value: "50+",
-      label: "Projects Successfully Delivered"
-    },
-    {
-      value: "30+",
-      label: "Skilled Professionals"
-    },
-    {
-      value: "100%",
-      label: "Compliance with UAE Standards"
     }
   ];
 

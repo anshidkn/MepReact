@@ -1,0 +1,1170 @@
+{
+  "baselineCommit": "f29d12c0993b3e86a699c07580329c7c61d13da6",
+  "sections": [
+    {
+      "key": "home.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/HeroSection/HeroSection.jsx:96",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/HeroSection/HeroSection.jsx:49",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/HeroSection/HeroSection.jsx:49",
+        "heading.segments[1].text": "src/components/sections/homesections/HeroSection/HeroSection.jsx:97",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/HeroSection/HeroSection.jsx:49",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/HeroSection/HeroSection.jsx:49",
+        "body": "src/components/sections/homesections/HeroSection/HeroSection.jsx:99",
+        "action.label": "src/components/sections/homesections/HeroSection/HeroSection.jsx:110",
+        "action.target": "src/components/sections/homesections/HeroSection/HeroSection.jsx:49"
+      },
+      "media": {},
+      "recordRefs": [
+        "slideIds"
+      ]
+    },
+    {
+      "key": "home.partners",
+      "order": 1,
+      "fields": {},
+      "media": {},
+      "recordRefs": [
+        "partnerDisplayIds"
+      ]
+    },
+    {
+      "key": "home.trusted_mep",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:22",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:55",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:55",
+        "heading.segments[1].text": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:23",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:55",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:55",
+        "body": "src/components/sections/homesections/TrustedMepSection/TrustedMepSection.jsx:25"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/trusted_mep.png",
+          "sha256": "c6fc7b3ee3a32644ae1544b8cbf62514e1527f03e9a09903226db43992b23d79"
+        },
+        "decorative": {
+          "path": "src/assets/silver_image.png",
+          "sha256": "ab5978aae5c9e4172c11f8d8f2186716c2a3d15fa0e55b80b94fc12451b31f1e"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "home.why_choose_us",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:22",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[1].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:23",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[2].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:24",
+        "heading.segments[2].emphasis": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[2].breakAfter": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[3].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:25",
+        "heading.segments[3].emphasis": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "heading.segments[3].breakAfter": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[0].id": "generated:stable-id",
+        "items[0].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[0].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:7",
+        "items[1].id": "generated:stable-id",
+        "items[1].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[1].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:8",
+        "items[2].id": "generated:stable-id",
+        "items[2].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[2].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:9",
+        "items[3].id": "generated:stable-id",
+        "items[3].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[3].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:10",
+        "items[4].id": "generated:stable-id",
+        "items[4].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[4].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:11",
+        "items[5].id": "generated:stable-id",
+        "items[5].order": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:61",
+        "items[5].text": "src/components/sections/homesections/WhyChooseUsSection/WhyChooseUsSection.jsx:12"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/home_image_1.png",
+          "sha256": "6e9b9a19f378fccf1e2f49bb4e0849219389b0a19b344b4d3e491ddf522de81a"
+        },
+        "secondary": {
+          "path": "src/assets/home_image_2.png",
+          "sha256": "0f994b3b6699fd94bfa6f83f3b5a9fc4fd82f16d812a13e1675fe53d54d88a86"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "home.core_services",
+      "order": 4,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:56",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "heading.segments[1].text": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:57",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "body": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:59",
+        "cards[0].id": "generated:stable-id",
+        "cards[0].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[0].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:15",
+        "cards[0].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:16",
+        "cards[0].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:17",
+        "cards[0].image": {
+          "path": "src/assets/service_image1.png",
+          "sha256": "2c49867e375ddd2eeece7c2256bd0f7b7229b44da3aaa3557d3bab96cc8086f8"
+        },
+        "cards[1].id": "generated:stable-id",
+        "cards[1].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[1].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:21",
+        "cards[1].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:22",
+        "cards[1].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:23",
+        "cards[1].image": {
+          "path": "src/assets/service_image2.png",
+          "sha256": "7c9a513bb10aeda8e55eb377350665c7bc19fa3b40b187a35be6defa57d53978"
+        },
+        "cards[2].id": "generated:stable-id",
+        "cards[2].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[2].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:27",
+        "cards[2].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:28",
+        "cards[2].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:29",
+        "cards[2].image": {
+          "path": "src/assets/service_image3.png",
+          "sha256": "c8f89543026c4e8be52edbd1692947cff6cd1be453445b06e5218c169b97f80f"
+        },
+        "cards[3].id": "generated:stable-id",
+        "cards[3].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[3].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:33",
+        "cards[3].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:34",
+        "cards[3].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:35",
+        "cards[3].image": {
+          "path": "src/assets/service_image4.png",
+          "sha256": "b11ba6148df23e6416da1a3dbc706664dc1d208e65b008a304e8cee0349a0d1d"
+        },
+        "cards[4].id": "generated:stable-id",
+        "cards[4].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[4].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:39",
+        "cards[4].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:40",
+        "cards[4].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:41",
+        "cards[4].image": {
+          "path": "src/assets/service_image5.png",
+          "sha256": "f1ad4a7034894013fd75f5eea552298441f0540266bcbfc8af5ac8fa3f7d6f4b"
+        },
+        "cards[5].id": "generated:stable-id",
+        "cards[5].order": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:67",
+        "cards[5].title": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:45",
+        "cards[5].subtitle": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:46",
+        "cards[5].description": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:47",
+        "cards[5].image": {
+          "path": "src/assets/service_image6.png",
+          "sha256": "ff8f30f11d1388e8033eeb97497fc783bbfc33c0ac2b5385e313fad95efb0f9a"
+        },
+        "action.label": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:80",
+        "action.target": "src/components/sections/homesections/CoreServicesSection/CoreServicesSection.jsx:78"
+      },
+      "media": {},
+      "recordRefs": []
+    },
+    {
+      "key": "home.industries",
+      "order": 5,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:46",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:77",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:77",
+        "heading.segments[1].text": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:47",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:77",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:77",
+        "body": "src/components/sections/homesections/IndustriesSection/IndustriesSection.jsx:49"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/industries_bg.png",
+          "sha256": "9fceb3a4a95a3d61aa5c4fe3cf861a635366e4bea03b35864e551488425daf65"
+        }
+      },
+      "recordRefs": [
+        "industryIds"
+      ]
+    },
+    {
+      "key": "home.project_excellence",
+      "order": 6,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:48",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "heading.segments[1].text": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:49",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "body": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:51",
+        "cards[0].id": "generated:stable-id",
+        "cards[0].order": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "cards[0].title": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:26",
+        "cards[0].description": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:27",
+        "cards[0].image": {
+          "path": "src/assets/projectexcellence_image1.png",
+          "sha256": "2e777cde0205ddcd4bd3c664aa60117d7d6d238c4effa05f29a1a1caddc44c1c"
+        },
+        "cards[0].target": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:28",
+        "cards[1].id": "generated:stable-id",
+        "cards[1].order": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "cards[1].title": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:32",
+        "cards[1].description": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:33",
+        "cards[1].image": {
+          "path": "src/assets/projectexcellence_image2.png",
+          "sha256": "8ddee45562c16e744b38e95fe4371044529c4ec1d93fca51e97ff888d1e9f5ac"
+        },
+        "cards[1].target": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:34",
+        "cards[2].id": "generated:stable-id",
+        "cards[2].order": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:85",
+        "cards[2].title": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:38",
+        "cards[2].description": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:39",
+        "cards[2].image": {
+          "path": "src/assets/projectexcellence_image3.png",
+          "sha256": "8cf6bd9aaff315eea13161db4bbac91ec4b34382276d2d7dc89a96267ed1a8ae"
+        },
+        "cards[2].target": "src/components/sections/homesections/ProjectExcellenceSection/ProjectExcellenceSection.jsx:40"
+      },
+      "media": {},
+      "recordRefs": []
+    },
+    {
+      "key": "home.testimonials",
+      "order": 7,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:78",
+        "heading.segments[0].emphasis": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:92",
+        "heading.segments[0].breakAfter": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:92",
+        "heading.segments[1].text": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:79",
+        "heading.segments[1].emphasis": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:92",
+        "heading.segments[1].breakAfter": "src/components/sections/homesections/TestimonialsSection/TestimonialsSection.jsx:92"
+      },
+      "media": {},
+      "recordRefs": [
+        "testimonialIds"
+      ]
+    },
+    {
+      "key": "home.cta",
+      "order": 8,
+      "fields": {
+        "heading.segments[0].text": "src/components/CtaSection/CtaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/CtaSection/CtaSection.jsx:95",
+        "heading.segments[0].breakAfter": "src/components/CtaSection/CtaSection.jsx:95",
+        "body": "src/components/CtaSection/CtaSection.jsx:27",
+        "action.label": "src/components/CtaSection/CtaSection.jsx:35",
+        "action.target": "src/components/CtaSection/CtaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/aboutsections/AboutHeroSection/AboutHeroSection.jsx:33",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/AboutHeroSection/AboutHeroSection.jsx:33",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/AboutHeroSection/AboutHeroSection.jsx:33"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.intro",
+      "order": 1,
+      "fields": {
+        "eyebrow": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:9",
+        "heading.segments[0].text": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:10",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "heading.segments[1].text": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:11",
+        "heading.segments[1].emphasis": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "heading.segments[1].breakAfter": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "heading.segments[2].text": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:11",
+        "heading.segments[2].emphasis": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "heading.segments[2].breakAfter": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:39",
+        "body": "src/components/sections/aboutsections/AboutIntroSection/AboutIntroSection.jsx:13"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/about_image1.png",
+          "sha256": "2bef5b6dc3d4409f08fa48b48b5850a5b449ac24480d03fb52cc8f3e2df9af7f"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.trusted_partner",
+      "order": 2,
+      "fields": {
+        "eyebrow": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:9",
+        "heading.segments[0].text": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:11",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:44",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:44",
+        "heading.segments[1].text": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:11",
+        "heading.segments[1].emphasis": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:44",
+        "heading.segments[1].breakAfter": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:44",
+        "paragraphs[0]": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:13",
+        "paragraphs[1]": "src/components/sections/aboutsections/TrustedPartnerSection/TrustedPartnerSection.jsx:16"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/about_image2.png",
+          "sha256": "be3807d42fd114d268b9c57ac5c9297a1fcc1a5339dd32116464ab25dd45f341"
+        },
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.mep_solutions",
+      "order": 3,
+      "fields": {
+        "eyebrow": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:9",
+        "heading.segments[0].text": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:11",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "heading.segments[1].text": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:11",
+        "heading.segments[1].emphasis": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "heading.segments[1].breakAfter": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[0].id": "generated:stable-id",
+        "cards[0].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[0].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[0].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[0].icon": {
+          "path": "src/assets/service_image1.png",
+          "sha256": "2c49867e375ddd2eeece7c2256bd0f7b7229b44da3aaa3557d3bab96cc8086f8"
+        },
+        "cards[0].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19",
+        "cards[1].id": "generated:stable-id",
+        "cards[1].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[1].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[1].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[1].icon": {
+          "path": "src/assets/service_image2.png",
+          "sha256": "7c9a513bb10aeda8e55eb377350665c7bc19fa3b40b187a35be6defa57d53978"
+        },
+        "cards[1].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19",
+        "cards[2].id": "generated:stable-id",
+        "cards[2].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[2].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[2].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[2].icon": {
+          "path": "src/assets/service_image3.png",
+          "sha256": "c8f89543026c4e8be52edbd1692947cff6cd1be453445b06e5218c169b97f80f"
+        },
+        "cards[2].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19",
+        "cards[3].id": "generated:stable-id",
+        "cards[3].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[3].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[3].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[3].icon": {
+          "path": "src/assets/service_image4.png",
+          "sha256": "b11ba6148df23e6416da1a3dbc706664dc1d208e65b008a304e8cee0349a0d1d"
+        },
+        "cards[3].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19",
+        "cards[4].id": "generated:stable-id",
+        "cards[4].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[4].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[4].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[4].icon": {
+          "path": "src/assets/service_image5.png",
+          "sha256": "f1ad4a7034894013fd75f5eea552298441f0540266bcbfc8af5ac8fa3f7d6f4b"
+        },
+        "cards[4].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19",
+        "cards[5].id": "generated:stable-id",
+        "cards[5].order": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[5].title": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[5].subtitle": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:49",
+        "cards[5].icon": {
+          "path": "src/assets/service_image6.png",
+          "sha256": "ff8f30f11d1388e8033eeb97497fc783bbfc33c0ac2b5385e313fad95efb0f9a"
+        },
+        "cards[5].target": "src/components/sections/aboutsections/MepSolutionsSection/MepSolutionsSection.jsx:19"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/silver_diamond.jpg",
+          "sha256": "e7bd51eff6a16863eb9fd6d195a7fdf5f18846d4f349b8ec44724136dd6b311f"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.mission_vision_values",
+      "order": 4,
+      "fields": {
+        "mission.heading.segments[0].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:40",
+        "mission.heading.segments[0].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "mission.heading.segments[0].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "mission.heading.segments[1].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:40",
+        "mission.heading.segments[1].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "mission.heading.segments[1].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "mission.body": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:41",
+        "vision.heading.segments[0].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:40",
+        "vision.heading.segments[0].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "vision.heading.segments[0].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "vision.heading.segments[1].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:52",
+        "vision.heading.segments[1].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "vision.heading.segments[1].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "vision.body": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:53",
+        "valuesHeading.segments[0].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:40",
+        "valuesHeading.segments[0].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "valuesHeading.segments[0].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "valuesHeading.segments[1].text": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:66",
+        "valuesHeading.segments[1].emphasis": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "valuesHeading.segments[1].breakAfter": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[0].id": "generated:stable-id",
+        "values[0].order": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[0].title": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:7",
+        "values[0].description": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:8",
+        "values[1].id": "generated:stable-id",
+        "values[1].order": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[1].title": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:11",
+        "values[1].description": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:12",
+        "values[2].id": "generated:stable-id",
+        "values[2].order": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[2].title": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:15",
+        "values[2].description": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:16",
+        "values[3].id": "generated:stable-id",
+        "values[3].order": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[3].title": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:19",
+        "values[3].description": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:20",
+        "values[4].id": "generated:stable-id",
+        "values[4].order": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:61",
+        "values[4].title": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:23",
+        "values[4].description": "src/components/sections/aboutsections/MissionVisionValuesSection/MissionVisionValuesSection.jsx:24"
+      },
+      "media": {
+        "mission": {
+          "path": "src/assets/about_mission.png",
+          "sha256": "3c63b2fce5e8bd3e08f985e6362bcce6723e6afda50839039e5c978bbb938911"
+        },
+        "vision": {
+          "path": "src/assets/about_vision.png",
+          "sha256": "eeffd006756491b3053e0abb3f4edfe355a87f27db3d242dd886d2821b2d7064"
+        },
+        "background": {
+          "path": "src/assets/mission_vision_bg.png",
+          "sha256": "f82694896cb80c336645bea7d330c831818bd62387f64ef620317fb1105dd15f"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.numbers_trust",
+      "order": 5,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:16",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "heading.segments[1].text": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:17",
+        "heading.segments[1].emphasis": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "heading.segments[1].breakAfter": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "stats[0].id": "generated:stable-id",
+        "stats[0].order": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "stats[0].number": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:6",
+        "stats[0].labelLines[0]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:6",
+        "stats[0].labelLines[1]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:6",
+        "stats[1].id": "generated:stable-id",
+        "stats[1].order": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "stats[1].number": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:7",
+        "stats[1].labelLines[0]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:7",
+        "stats[1].labelLines[1]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:7",
+        "stats[2].id": "generated:stable-id",
+        "stats[2].order": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "stats[2].number": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:8",
+        "stats[2].labelLines[0]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:8",
+        "stats[2].labelLines[1]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:8",
+        "stats[3].id": "generated:stable-id",
+        "stats[3].order": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:68",
+        "stats[3].number": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:9",
+        "stats[3].labelLines[0]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:9",
+        "stats[3].labelLines[1]": "src/components/sections/aboutsections/NumbersTrustSection/NumbersTrustSection.jsx:9"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/blue_shade_bg.jpg",
+          "sha256": "c5b924158c30d5c69e7d84d7d8ae07a3b78d70cff4500d674c671f4613008640"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.safety_quality",
+      "order": 6,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:12",
+        "heading.segments[0].emphasis": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:73",
+        "heading.segments[0].breakAfter": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:73",
+        "heading.segments[1].text": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:13",
+        "heading.segments[1].emphasis": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:73",
+        "heading.segments[1].breakAfter": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:73",
+        "body": "src/components/sections/aboutsections/SafetyQualitySection/SafetyQualitySection.jsx:15"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/about_image3.png",
+          "sha256": "3d209d259ff0d3168325ddc9dc6177dc7a421c3653f8cd22156abc31116dbda9"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "about.cta",
+      "order": 7,
+      "fields": {
+        "heading.segments[0].text": "src/components/CtaSection/CtaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/CtaSection/CtaSection.jsx:78",
+        "heading.segments[0].breakAfter": "src/components/CtaSection/CtaSection.jsx:78",
+        "body": "src/components/CtaSection/CtaSection.jsx:27",
+        "action.label": "src/components/CtaSection/CtaSection.jsx:35",
+        "action.target": "src/components/CtaSection/CtaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "services.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:44",
+        "heading.segments[0].emphasis": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:61",
+        "heading.segments[0].breakAfter": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:61",
+        "showTabs": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:61"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        },
+        "decoration": {
+          "path": "src/assets/red_diamond.png",
+          "sha256": "34518348fa374ea8ced2cfb6797fb36eeacaa2735c060d4de66a1e7607b6487b"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "services.intro",
+      "order": 1,
+      "fields": {
+        "eyebrow": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:8",
+        "heading.segments[0].text": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:9",
+        "heading.segments[0].emphasis": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:67",
+        "heading.segments[0].breakAfter": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:67",
+        "heading.segments[1].text": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:11",
+        "heading.segments[1].emphasis": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:67",
+        "heading.segments[1].breakAfter": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:67",
+        "body": "src/components/sections/servicessections/ServicesIntroSection/ServicesIntroSection.jsx:13"
+      },
+      "media": {},
+      "recordRefs": []
+    },
+    {
+      "key": "services.grid",
+      "order": 2,
+      "fields": {},
+      "media": {},
+      "recordRefs": [
+        "serviceSlugs"
+      ]
+    },
+    {
+      "key": "services.cta",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/CtaSection/CtaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/CtaSection/CtaSection.jsx:73",
+        "heading.segments[0].breakAfter": "src/components/CtaSection/CtaSection.jsx:73",
+        "body": "src/components/CtaSection/CtaSection.jsx:27",
+        "action.label": "src/components/CtaSection/CtaSection.jsx:35",
+        "action.target": "src/components/CtaSection/CtaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "projects.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsHeroSection/ProjectsHeroSection.jsx:13",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsHeroSection/ProjectsHeroSection.jsx:95",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsHeroSection/ProjectsHeroSection.jsx:95"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "projects.intro",
+      "order": 1,
+      "fields": {
+        "eyebrow": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:5",
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[2].text": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:18",
+        "heading.segments[2].emphasis": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "heading.segments[2].breakAfter": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100",
+        "body": "src/components/sections/projectssections/ProjectsIntroSection/ProjectsIntroSection.jsx:100"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/projects_image1.png",
+          "sha256": "adf2ea9ba79d1c0b660661b7ea904a3d7d88e0452b38d07f486ff092a5c9f88e"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "projects.experience",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:5",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:110",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:110",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:6",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:110",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:110",
+        "body": "src/components/sections/projectssections/ProjectsExperienceSection/ProjectsExperienceSection.jsx:110"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/projects_image2.png",
+          "sha256": "468ffc09beef092bd526eb32f52924ea31e1f4864a13a3b4616692e772c2d3d1"
+        },
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "projects.featured",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:17",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:119",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:119",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:18",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:119",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsFeaturedSection/ProjectsFeaturedSection.jsx:119"
+      },
+      "media": {},
+      "recordRefs": [
+        "projectSlugs"
+      ]
+    },
+    {
+      "key": "projects.numbers_trust",
+      "order": 4,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:16",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:17",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "stats[0].id": "generated:stable-id",
+        "stats[0].order": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "stats[0].number": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:6",
+        "stats[0].labelLines[0]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:6",
+        "stats[0].labelLines[1]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:6",
+        "stats[1].id": "generated:stable-id",
+        "stats[1].order": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "stats[1].number": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:7",
+        "stats[1].labelLines[0]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:7",
+        "stats[1].labelLines[1]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:7",
+        "stats[2].id": "generated:stable-id",
+        "stats[2].order": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "stats[2].number": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:8",
+        "stats[2].labelLines[0]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:8",
+        "stats[2].labelLines[1]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:8",
+        "stats[3].id": "generated:stable-id",
+        "stats[3].order": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:126",
+        "stats[3].number": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:9",
+        "stats[3].labelLines[0]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:9",
+        "stats[3].labelLines[1]": "src/components/sections/projectssections/ProjectsnumbersTrustSection/ProjectsNumbersTrustSection.jsx:9"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/blue_shade_bg.jpg",
+          "sha256": "c5b924158c30d5c69e7d84d7d8ae07a3b78d70cff4500d674c671f4613008640"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "projects.cta",
+      "order": 5,
+      "fields": {
+        "heading.segments[0].text": "src/components/ProjectsctaSection/projectsctaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/ProjectsctaSection/projectsctaSection.jsx:131",
+        "heading.segments[0].breakAfter": "src/components/ProjectsctaSection/projectsctaSection.jsx:131",
+        "body": "src/components/ProjectsctaSection/projectsctaSection.jsx:27",
+        "action.label": "src/components/ProjectsctaSection/projectsctaSection.jsx:35",
+        "action.target": "src/components/ProjectsctaSection/projectsctaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "careers.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/careersections/CareerHeroSection/CareerHeroSection.jsx:19",
+        "heading.segments[0].emphasis": "src/components/sections/careersections/CareerHeroSection/CareerHeroSection.jsx:19",
+        "heading.segments[0].breakAfter": "src/components/sections/careersections/CareerHeroSection/CareerHeroSection.jsx:19"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "careers.intro",
+      "order": 1,
+      "fields": {
+        "eyebrow": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:5",
+        "heading.segments[0].text": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:6",
+        "heading.segments[0].emphasis": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "heading.segments[0].breakAfter": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "heading.segments[1].text": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:7",
+        "heading.segments[1].emphasis": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "heading.segments[1].breakAfter": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "heading.segments[2].text": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:8",
+        "heading.segments[2].emphasis": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "heading.segments[2].breakAfter": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:25",
+        "body": "src/components/sections/careersections/CareersIntroSection/CareersIntroSection.jsx:9"
+      },
+      "media": {},
+      "recordRefs": []
+    },
+    {
+      "key": "careers.why_join",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "heading.segments[0].breakAfter": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "heading.segments[1].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:25",
+        "heading.segments[1].emphasis": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "heading.segments[1].breakAfter": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "body": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:26",
+        "items[0].id": "generated:stable-id",
+        "items[0].order": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[0].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[1].id": "generated:stable-id",
+        "items[1].order": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[1].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:29",
+        "items[2].id": "generated:stable-id",
+        "items[2].order": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[2].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:30",
+        "items[3].id": "generated:stable-id",
+        "items[3].order": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[3].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:31",
+        "items[4].id": "generated:stable-id",
+        "items[4].order": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:28",
+        "items[4].text": "src/components/sections/careersections/WhyJoinSection/WhyJoinSection.jsx:32"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/join_team.png",
+          "sha256": "9bf7cb76eebdb339802c7bc007b9a8c0d49848e9e489b34d3f3574f79c975b2e"
+        },
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "careers.submit_resume",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/careersections/SubmitResumeSection/SubmitResumeSection.jsx:7",
+        "heading.segments[0].emphasis": "src/components/sections/careersections/SubmitResumeSection/SubmitResumeSection.jsx:34",
+        "heading.segments[0].breakAfter": "src/components/sections/careersections/SubmitResumeSection/SubmitResumeSection.jsx:34",
+        "formCopy.fields.firstName.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.firstName.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.firstName.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.lastName.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.lastName.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.lastName.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.email.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.email.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.email.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.phone.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.phone.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.phone.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.expertise.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.expertise.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.expertise.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.experience.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.experience.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.experience.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.resume.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.resume.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.resume.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.message.label": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.message.placeholder": "docs/architecture/examples/career-form.section.json",
+        "formCopy.fields.message.helpText": "docs/architecture/examples/career-form.section.json",
+        "formCopy.browseButtonLabel": "docs/architecture/examples/career-form.section.json",
+        "formCopy.selectedFileLabel": "docs/architecture/examples/career-form.section.json",
+        "formCopy.submitButtonLabel": "docs/architecture/examples/career-form.section.json"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/resume_section.png",
+          "sha256": "a1930879e376b8660bb7ee470e352af1876cd6508b80f295391f775806838313"
+        },
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "contact.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/contactsections/ContactHeroSection/ContactHeroSection.jsx:32",
+        "heading.segments[0].emphasis": "src/components/sections/contactsections/ContactHeroSection/ContactHeroSection.jsx:32",
+        "heading.segments[0].breakAfter": "src/components/sections/contactsections/ContactHeroSection/ContactHeroSection.jsx:32"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "contact.intro",
+      "order": 1,
+      "fields": {
+        "eyebrow": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:5",
+        "heading.segments[0].text": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:6",
+        "heading.segments[0].emphasis": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:38",
+        "heading.segments[0].breakAfter": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:38",
+        "heading.segments[1].text": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:7",
+        "heading.segments[1].emphasis": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:38",
+        "heading.segments[1].breakAfter": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:38",
+        "body": "src/components/sections/contactsections/ContactIntroSection/ContactIntroSection.jsx:8"
+      },
+      "media": {},
+      "recordRefs": []
+    },
+    {
+      "key": "contact.here_to_help",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:32",
+        "heading.segments[0].emphasis": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41",
+        "heading.segments[0].breakAfter": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41",
+        "heading.segments[1].text": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:33",
+        "heading.segments[1].emphasis": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41",
+        "heading.segments[1].breakAfter": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41",
+        "body": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:34",
+        "contact.address": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:36",
+        "contact.phone": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:37",
+        "contact.email": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:38",
+        "contact.website": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:39",
+        "map.lat": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41",
+        "map.lng": "src/components/sections/contactsections/WeHereToHelpSection/WeHereToHelpSection.jsx:41"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "contact.send_message",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/contactsections/SendUsMessageSection/SendUsMessageSection.jsx:6",
+        "heading.segments[0].emphasis": "src/components/sections/contactsections/SendUsMessageSection/SendUsMessageSection.jsx:46",
+        "heading.segments[0].breakAfter": "src/components/sections/contactsections/SendUsMessageSection/SendUsMessageSection.jsx:46",
+        "body": "src/components/sections/contactsections/SendUsMessageSection/SendUsMessageSection.jsx:7",
+        "formCopy.fields.firstName.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.firstName.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.firstName.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.lastName.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.lastName.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.lastName.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.email.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.email.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.email.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.phone.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.phone.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.phone.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.company.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.company.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.company.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.message.label": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.message.placeholder": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.fields.message.helpText": "docs/architecture/examples/contact-form.section.json",
+        "formCopy.submitButtonLabel": "docs/architecture/examples/contact-form.section.json"
+      },
+      "media": {
+        "primary": {
+          "path": "src/assets/send_us.jpg",
+          "sha256": "8e56125b75bf24f5c079b4fec105e94f36851008eaa802b1930eb32fc24d02b1"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "service_detail.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:44",
+        "heading.segments[0].emphasis": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:137",
+        "heading.segments[0].breakAfter": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:137",
+        "showTabs": "src/components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.jsx:137"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        },
+        "decoration": {
+          "path": "src/assets/red_diamond.png",
+          "sha256": "34518348fa374ea8ced2cfb6797fb36eeacaa2735c060d4de66a1e7607b6487b"
+        }
+      },
+      "recordRefs": [
+        "serviceSlugs"
+      ]
+    },
+    {
+      "key": "service_detail.detail",
+      "order": 1,
+      "fields": {
+        "breadcrumbLabel": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:23",
+        "offersLabel": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:52",
+        "offersHeading.segments[0].text": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:53",
+        "offersHeading.segments[0].emphasis": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:144",
+        "offersHeading.segments[0].breakAfter": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:144",
+        "offersHeading.segments[1].text": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:54",
+        "offersHeading.segments[1].emphasis": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:144",
+        "offersHeading.segments[1].breakAfter": "src/components/sections/servicessections/ServiceDetailSection/ServiceDetailSection.jsx:144"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": [
+        "serviceSlug"
+      ]
+    },
+    {
+      "key": "service_detail.cta",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/CtaSection/CtaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/CtaSection/CtaSection.jsx:150",
+        "heading.segments[0].breakAfter": "src/components/CtaSection/CtaSection.jsx:150",
+        "body": "src/components/CtaSection/CtaSection.jsx:27",
+        "action.label": "src/components/CtaSection/CtaSection.jsx:35",
+        "action.target": "src/components/CtaSection/CtaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "project_detail.hero",
+      "order": 0,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHero.jsx:13",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHero.jsx:506",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHero.jsx:506"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/pages_bg.jpg",
+          "sha256": "19f2b481180ea19a00196cc29f999d0daf1f6717a72e983702ae27ecc5c121ee"
+        }
+      },
+      "recordRefs": []
+    },
+    {
+      "key": "project_detail.content",
+      "order": 1,
+      "fields": {
+        "breadcrumbLabel": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:17",
+        "fixedHeading.segments[0].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:37",
+        "fixedHeading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:511",
+        "fixedHeading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:511",
+        "fixedHeading.segments[1].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:37",
+        "fixedHeading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:511",
+        "fixedHeading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailContent.jsx:511"
+      },
+      "media": {},
+      "recordRefs": [
+        "projectSlug"
+      ]
+    },
+    {
+      "key": "project_detail.scope",
+      "order": 2,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:11",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:524",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:524",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:13",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:524",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailScope.jsx:524"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/silver_shade.png",
+          "sha256": "4d1d130b7ceb8e2beaf066b587376f03a477a9c880a355da019a45b883c562a5"
+        }
+      },
+      "recordRefs": [
+        "projectSlug"
+      ]
+    },
+    {
+      "key": "project_detail.highlights",
+      "order": 3,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:30",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:530",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:530",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:31",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:530",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights.jsx:530"
+      },
+      "media": {},
+      "recordRefs": [
+        "projectSlug"
+      ]
+    },
+    {
+      "key": "project_detail.gallery",
+      "order": 4,
+      "fields": {
+        "heading.segments[0].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:47",
+        "heading.segments[0].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:536",
+        "heading.segments[0].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:536",
+        "heading.segments[1].text": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:48",
+        "heading.segments[1].emphasis": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:536",
+        "heading.segments[1].breakAfter": "src/components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery.jsx:536"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/gallery_bg.jpg",
+          "sha256": "98a6f40e3f8edfa0e4298533436ac09165bab9966c27a2a8265b803448b027ef"
+        }
+      },
+      "recordRefs": [
+        "projectSlug"
+      ]
+    },
+    {
+      "key": "project_detail.cta",
+      "order": 5,
+      "fields": {
+        "heading.segments[0].text": "src/components/ProjectsctaSection/projectsctaSection.jsx:24",
+        "heading.segments[0].emphasis": "src/components/ProjectsctaSection/projectsctaSection.jsx:543",
+        "heading.segments[0].breakAfter": "src/components/ProjectsctaSection/projectsctaSection.jsx:543",
+        "body": "src/components/ProjectsctaSection/projectsctaSection.jsx:27",
+        "action.label": "src/components/ProjectsctaSection/projectsctaSection.jsx:35",
+        "action.target": "src/components/ProjectsctaSection/projectsctaSection.jsx:35"
+      },
+      "media": {
+        "background": {
+          "path": "src/assets/cta_bg.png",
+          "sha256": "f417bb0b1b74af700553c9b100baba640021e5ab7f1e63c1c9a8a2c62e71e33d"
+        },
+        "illustration": {
+          "path": "src/assets/engineer.png",
+          "sha256": "df6b45edc60195eae689268bf3b4ee2a8288a6fe16e147a1a6d3975b4ea05d56"
+        }
+      },
+      "recordRefs": []
+    }
+  ]
+}

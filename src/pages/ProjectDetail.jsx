@@ -1,5 +1,6 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { projectSlugs } from '../features/projects/projectSlugs';
 
 // Assets
 import projectsBg from "../assets/pages_bg.jpg";
@@ -30,15 +31,17 @@ import ProjectDetailScope from "../components/sections/projectssections/Projects
 import ProjectDetailHighlights from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailHighlights";
 import ProjectDetailGallery from "../components/sections/projectssections/ProjectsDetailSections/ProjectDetailGallery";
 import ProjectsCtaSection from '../components/ProjectsctaSection';
+import { ordered, useCms } from '../features/publicCms/CmsRoute';
 
 const ProjectDetails = () => {
+  const cms = useCms();
   const { projectId } = useParams();
 
   // Project Data - In production, fetch from API based on projectId
   const projectsData = {
-    'luxury-residential-villa-dubai': {
+    [projectSlugs.luxuryVilla]: {
       id: 1,
-      slug: 'luxury-residential-villa-dubai',
+      slug: projectSlugs.luxuryVilla,
       tag: "Residential",
       title: "Luxury Residential Villa – Dubai",
       subtitle: "Complete MEP Engineering Solutions for a High-End Residential Development",
@@ -111,9 +114,9 @@ const ProjectDetails = () => {
         ProjectGallery9,
       ],
     },
-    'commercial-office-building-sharjah': {
+    [projectSlugs.commercialOffice]: {
       id: 2,
-      slug: 'commercial-office-building-sharjah',
+      slug: projectSlugs.commercialOffice,
       tag: "Commercial",
       title: "Commercial Office Building – Sharjah",
       subtitle: "Full-Service MEP Solutions for Modern Office Infrastructure",
@@ -186,9 +189,9 @@ const ProjectDetails = () => {
         ProjectGallery9,
       ],
     },
-    'warehouse-facility-jebel-ali': {
+    [projectSlugs.warehouse]: {
       id: 3,
-      slug: 'warehouse-facility-jebel-ali',
+      slug: projectSlugs.warehouse,
       tag: "Industrial",
       title: "Warehouse Facility – Jebel Ali",
       subtitle: "Industrial-Grade MEP Infrastructure for Large-Scale Warehouse Operations",
@@ -261,9 +264,9 @@ const ProjectDetails = () => {
         ProjectGallery9,
       ],
     },
-    'retail-showroom-dubai': {
+    [projectSlugs.retailShowroom]: {
       id: 4,
-      slug: 'retail-showroom-dubai',
+      slug: projectSlugs.retailShowroom,
       tag: "Commercial",
       title: "Retail Showroom – Dubai",
       subtitle: "Boutique MEP Solutions for Premium Retail Experience",
@@ -336,9 +339,9 @@ const ProjectDetails = () => {
         ProjectGallery9,
       ],
     },
-    'corporate-office-fit-out-abu-dhabi': {
+    [projectSlugs.corporateOffice]: {
       id: 5,
-      slug: 'corporate-office-fit-out-abu-dhabi',
+      slug: projectSlugs.corporateOffice,
       tag: "Commercial",
       title: "Corporate Office Fit-Out – Abu Dhabi",
       subtitle: "Modern MEP Fit-Out for Corporate Excellence",
@@ -411,9 +414,9 @@ const ProjectDetails = () => {
         ProjectGallery9,
       ],
     },
-    'residential-apartment': {
+    [projectSlugs.residentialApartment]: {
       id: 6,
-      slug: 'residential-apartment',
+      slug: projectSlugs.residentialApartment,
       tag: "Residential",
       title: "Residential Apartment Complex",
       subtitle: "Complete MEP Infrastructure for Multi-Unit Residential Development",
@@ -488,7 +491,7 @@ const ProjectDetails = () => {
     }
   };
 
-  const project = projectsData[projectId];
+  const project = cms ? { ...cms.data, mainImage: cms.data.mainImage, mainImageAlt: cms.data.mainImage.alt, scopeOfWork: ordered(cms.data.scopeOfWork).map((group) => ({ ...group, items: ordered(group.items).map((item) => item.text) })), highlights: ordered(cms.data.highlights).map((item) => item.text), gallery: ordered(cms.data.gallery).map((item) => item.media) } : projectsData[projectId];
 
   if (!project) {
     return (
@@ -514,6 +517,7 @@ const ProjectDetails = () => {
         description={project.description}
         detailedDescription={project.detailedDescription}
         mainImage={project.mainImage}
+        mainImageAlt={project.mainImageAlt}
         location={project.location}
         client={project.client}
         duration={project.duration}
@@ -530,6 +534,7 @@ const ProjectDetails = () => {
       <ProjectDetailHighlights 
         highlights={project.highlights}
         mainImage={project.mainImage}
+        mainImageAlt={project.mainImageAlt}
       />
 
       {/* Gallery Section */}

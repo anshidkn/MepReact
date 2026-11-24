@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { adminRequest, uploadMedia } from '../api/client';
+import { adminMediaUrl } from '../mediaUrl';
+
+const human = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+const publicMedia = (asset) => ({ id: asset.id, url: asset.url, alt: asset.alt, width: asset.width, height: asset.height, focalPoint: asset.focalPoint });
+const ordered = (items) => items.map((item, index) => item && typeof item === 'object' && 'order' in item ? { ...item, order: index } : item);
+
+function MediaField({ label, value, path, onChange, error }) {
+  const [open, setOpen] = useState(false);
+  const [assets, setAssets] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [file, setFile] = useState(null);
+  const [alt, setAlt] = useState('');
+  const [progress, setProgress] = useState(0);
+
+  const load = async (offset = 0) => {
+    setBusy(true); setMessage('');
+    try {
+      const result = await adminRequest(`/media?limit=50&offset=${offset}`);
+      setAssets((previous) => offset ? [...previous, ...(result.data || [])] : result.data || []);
+      setTotal(result.meta?.total ?? result.data?.length ?? 0);
+    } catch (cause) { setMessage(cause.message); }
+    finally { setBusy(false); }
+  };
+  const show = () => { setOpen(true); load(); };
+  const upload = async (event) => {
+    event.preventDefault();
+    if (!file) return;
+    setBusy(true); setMessage('Uploading image…');
+    try {
+      const asset = await uploadMedia(file, alt.trim(), setProgress);
+      onChange(path, publicMedia(asset));
+      setOpen(false); setFile(null); setAlt(''); setMessage('');
+    } catch (cause) { setMessage(cause.message); }
+    finally { setBusy(false); }
+  };
+  return <div className="admin-field admin-image-field">
+    <p className="admin-field-title">{human(label)}</p>
+    {value?.url ? <img className="admin-media-preview" src={adminMediaUrl(value.url)} alt={value.alt || ''} /> : <p>No image selected.</p>}
+    {value?.id && <p className="admin-image-caption">{value.alt || 'No alternative text'} · {value.width ?? '?'} × {value.height ?? '?'}</p>}
+    <button type="button" onClick={show}>{value?.id ? 'Replace image' : 'Select image'}</button>
+    {error && <p className="admin-field-error" role="alert">{error}</p>}
+    {open && <div className="admin-image-picker" role="region" aria-label={`${human(label)} image selection`}>
+      <div className="admin-toolbar"><h3>Media library</h3><button type="button" onClick={() => setOpen(false)}>Close selection</button></div>
+      {busy && <p role="status">Loading or uploading… {progress ? `${progress}%` : ''}</p>}
+      {message && <p role="alert">{message}</p>}
+      <div className="admin-picker-grid">{assets.map((asset) => <button type="button" key={asset.id} className="admin-picker-item" onClick={() => { onChange(path, publicMedia(asset)); setOpen(false); }}>
+        {asset.url ? <img src={adminMediaUrl(asset.url)} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span>
+      </button>)}</div>
+      {assets.length < total && <button type="button" disabled={busy} onClick={() => load(assets.length)}>Load more images</button>}
+      <form className="admin-upload" onSubmit={upload}><h3>Upload a replacement</h3>
+        <label htmlFor={`image-upload-${path.join('-')}`}>Image file</label><input id={`image-upload-${path.join('-')}`} type="file" accept="image/png,image/jpeg,image/webp" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
+        <label htmlFor={`image-alt-${path.join('-')}`}>Alternative text</label><input id={`image-alt-${path.join('-')}`} value={alt} onChange={(event) => setAlt(event.target.value)} maxLength={500} />
+        <button type="submit" disabled={busy || !file}>Upload and select</button>
+      </form>
+    </div>}
+  </div>;
+}
+
+function TypedField({ descriptor, value, path, onChange, errors }) {
+  const id = `admin-${path.join('-')}`;
+  const label = descriptor.label || human(path.at(-1));
+  const error = errors[path.join('.')]?.join(' ') || errors[path.at(-1)]?.join(' ');
+  if (descriptor.kind === 'media') return <MediaField label={label} value={value} path={path} onChange={onChange} error={error} />;
+  if (descriptor.kind === 'object') {
+    const content = value && typeof value === 'object' ? value : {};
+    return <fieldset className="admin-typed-group"><legend>{human(label)}</legend>
+      {Object.entries(descriptor.fields).filter(([key]) => Object.hasOwn(content, key)).map(([key, child]) => <TypedField key={key} descriptor={child} value={content[key]} path={[...path, key]} onChange={onChange} errors={errors} />)}
+    </fieldset>;
+  }
+  if (descriptor.kind === 'array') {
+    const items = Array.isArray(value) ? value : [];
+    const set = (next) => onChange(path, ordered(next));
+    return <fieldset className="admin-typed-group"><legend>{human(label)} ({items.length})</legend><div className="admin-array">
+      {items.map((item, index) => <fieldset key={item?.id || index} className="admin-array-item"><legend>{human(descriptor.item.label || label)} {index + 1}</legend>
+        <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => { const next = [...items]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; set(next); }}>Move up</button>
+          <button type="button" disabled={index === items.length - 1} onClick={() => { const next = [...items]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; set(next); }}>Move down</button>
+          {descriptor.removable && <button type="button" onClick={() => set(items.filter((_, position) => position !== index))}>Remove</button>}</div>
+        <TypedField descriptor={descriptor.item} value={item} path={[...path, index]} onChange={onChange} errors={errors} />
+      </fieldset>)}
+      {descriptor.create && <button type="button" onClick={() => set([...items, descriptor.create()])}>Add {human(descriptor.item.label || label).toLowerCase()}</button>}
+    </div>{error && <p className="admin-field-error" role="alert">{error}</p>}</fieldset>;
+  }
+  if (descriptor.kind === 'boolean') return <div className="admin-field"><label className="admin-check" htmlFor={id}><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(path, event.target.checked)} />{human(label)}</label>{error && <p className="admin-field-error" role="alert">{error}</p>}</div>;
+  const multiline = descriptor.kind === 'long' || path.includes('segments') || path.some((part) => typeof part === 'string' && /(Ids|Slugs)$/.test(part)) || ['displayName', 'copyrightTemplate'].includes(path.at(-1));
+  return <div className="admin-field"><label htmlFor={id}>{human(label)}</label>
+    {multiline ? <textarea id={id} rows={descriptor.kind === 'long' ? 4 : 2} value={value ?? ''} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, event.target.value || (value === null ? null : ''))} /> :
+      <input id={id} type={descriptor.kind === 'number' ? 'number' : 'text'} value={value ?? ''} title={typeof value === 'string' ? value : undefined} aria-invalid={Boolean(error)} onChange={(event) => onChange(path, descriptor.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value || (value === null ? null : ''))} />}
+    {error && <p className="admin-field-error" role="alert">{error}</p>}</div>;
+}
+
+export default function TypedFields({ schema, value, onChange, errors = {} }) {
+  if (!schema) return <p role="alert">No editor is defined for this content type.</p>;
+  return <div className="admin-fields">{Object.entries(schema).filter(([key]) => Object.hasOwn(value, key)).map(([key, descriptor]) => <TypedField key={key} descriptor={descriptor} value={value[key]} path={[key]} onChange={onChange} errors={errors} />)}</div>;
+}

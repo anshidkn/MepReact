@@ -1,5 +1,8 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './IndustriesSection.css';
+import { CmsHeading, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const IndustriesSection = ({
   industrySlideImage1,
@@ -7,6 +10,8 @@ const IndustriesSection = ({
   industrySlideImage3,
   industrySlideImage4
  }) => {
+  const cms = useCms();
+  const section = useCmsSection('industries');
   const industries = [
     {
       title: ["Residential Buildings &", "Compounds"],
@@ -35,19 +40,21 @@ const IndustriesSection = ({
   ];
 
   // Duplicate the array for seamless infinite scroll
-  const duplicatedIndustries = [...industries, ...industries];
+  if (section && !section.enabled) return null;
+  const cards = cms ? referenced(cms.collections.industries, section.recordRefs.industryIds).map((item) => ({ title: item.titleLines, image: item.image })) : industries;
+  const duplicatedIndustries = [...cards, ...cards];
 
   return (
-    <section className="industries-section">
+    <section className="industries-section" style={section ? backgroundMediaStyle(section.media.background) : undefined}>
       <div>
         <div className="container">
           {/* Section Header */}
           <div className="section-header">
             <h2>
-              Industries <span>We Serve</span>
+              {section ? <CmsHeading heading={section.content.heading} emphasisClass="text-[#B20E29]" /> : <>Industries <span>We Serve</span></>}
             </h2>
             <p>
-              Our solutions support the UAE's growing infrastructure across multiple sectors.
+              {section?.content.body ?? "Our solutions support the UAE's growing infrastructure across multiple sectors."}
             </p>
           </div>
         </div>
@@ -58,7 +65,7 @@ const IndustriesSection = ({
             {duplicatedIndustries.map((industry, index) => (
               <div className="industry-card" key={index}>
                 <div className="industry-card-image">
-                  <img src={industry.image} alt={industry.title.join(' ')} />
+                  <ResponsiveImage src={industry.image} alt={industry.title.join(' ')} />
                 </div>
                 
                 {/* Ribbon Label with Folded Corners */}

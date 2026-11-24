@@ -1,10 +1,11 @@
+import ResponsiveImage from '../../shared/media/ResponsiveImage';
 import React from 'react';
 
-const ServiceCard = ({ title, subtitle, description, image }) => (
+const ServiceCard = ({ title, subtitle, description, image, imageAlt }) => (
   <div className="service-card">
     <div className="service-card-top">
       <div className="service-card-img">
-        <img src={image} alt={title} />
+        <ResponsiveImage src={image} alt={imageAlt || title} />
       </div>
 
       <h3 className="service-card-title">

@@ -1,16 +1,19 @@
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './ProjectsDetailSections.css';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ProjectDetailScope = ({ scopeItems = [], backgroundImage }) => {
+  const section = useCmsSection('scope');
+  if (section && !section.enabled) return null;
   return (
     <section
       className="project-detail-scope"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="project-detail-scope-container">
         <h2 className="scope-title">
-          Scope of Work
-          <span className="scope-title-highlight"> Breakdown</span>
+          {section ? <CmsHeading heading={section.content.heading} emphasisClass="scope-title-highlight" /> : <>Scope of Work<span className="scope-title-highlight"> Breakdown</span></>}
         </h2>
 
         <div className="scope-grid">

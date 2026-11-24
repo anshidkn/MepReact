@@ -92,7 +92,6 @@
 
 /* Active tab */
 .services-tab.active {
-  background-image: url("/src/assets/red_diamond.png");
   background-size: cover;
   background-position: center;
   color: #fff;
@@ -258,4 +257,31 @@
     padding: 7px 8px;
     font-size: 7px;
   }
+}
+
+@media (max-width: 600px) {
+  .services-hero:has(.services-tabs) { min-height: 430px; }
+  .services-tabs-wrapper { padding: 0; }
+  .services-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-width: 480px;
+    border-radius: 16px;
+    gap: 4px;
+    padding: 6px;
+  }
+  .services-tab {
+    min-height: 44px;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.25;
+    padding: 8px;
+    border-radius: 12px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .services-hero:has(.services-tabs) { min-height: 480px; }
+  .services-tabs { grid-template-columns: 1fr; }
 }

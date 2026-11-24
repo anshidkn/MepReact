@@ -1,5 +1,7 @@
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './WeHereToHelpSection.css';
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const LocationIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -44,21 +46,26 @@ const WeHereToHelpSection = ({
   },
   backgroundImage
 }) => {
+  const section = useCmsSection('here_to_help');
+  const details = section?.content.contact ?? contactInfo;
+  const map = section?.content.map ?? mapLocation;
   // Google Maps embed URL
-  const mapEmbedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.5!2d${mapLocation.lng}!3d${mapLocation.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjXCsDE2JzQ4LjciTiA1NcKwMjAnMzcuNyJF!5e0!3m2!1sen!2sae!4v1234567890`;
+  const mapEmbedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.5!2d${map.lng}!3d${map.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjXCsDE2JzQ4LjciTiA1NcKwMjAnMzcuNyJF!5e0!3m2!1sen!2sae!4v1234567890`;
+
+  if (section && !section.enabled) return null;
 
   return (
     <section 
       className="we-here-section"
-      style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="we-here-container">
         {/* Left - Contact Info */}
         <div className="we-here-content">
           <h2 className="we-here-title">
-            {title} <span className="text-red">{titleHighlight}</span>
+            {section ? <CmsHeading heading={section.content.heading} /> : <>{title} <span className="text-red">{titleHighlight}</span></>}
           </h2>
-          <p className="we-here-description">{description}</p>
+          <p className="we-here-description">{section?.content.body ?? description}</p>
 
           <div className="contact-info-section">
             <h3 className="contact-info-title">Contact Information</h3>
@@ -68,7 +75,7 @@ const WeHereToHelpSection = ({
                 <LocationIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Office Address</span>
-                  <span className="contact-value">{contactInfo.address}</span>
+                  <span className="contact-value">{details.address}</span>
                 </div>
               </div>
 
@@ -76,8 +83,8 @@ const WeHereToHelpSection = ({
                 <PhoneIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Phone</span>
-                  <a href={`tel:${contactInfo.phone}`} className="contact-value contact-link">
-                    {contactInfo.phone}
+                  <a href={`tel:${details.phone}`} className="contact-value contact-link">
+                    {details.phone}
                   </a>
                 </div>
               </div>
@@ -86,8 +93,8 @@ const WeHereToHelpSection = ({
                 <EmailIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Email</span>
-                  <a href={`mailto:${contactInfo.email}`} className="contact-value contact-link">
-                    {contactInfo.email}
+                  <a href={`mailto:${details.email}`} className="contact-value contact-link">
+                    {details.email}
                   </a>
                 </div>
               </div>
@@ -96,8 +103,8 @@ const WeHereToHelpSection = ({
                 <WebIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Website</span>
-                  <a href={`https://${contactInfo.website}`} target="_blank" rel="noopener noreferrer" className="contact-value contact-link">
-                    {contactInfo.website}
+                  <a href={`https://${details.website}`} target="_blank" rel="noopener noreferrer" className="contact-value contact-link">
+                    {details.website}
                   </a>
                 </div>
               </div>

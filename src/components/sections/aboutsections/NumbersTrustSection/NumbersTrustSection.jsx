@@ -1,7 +1,10 @@
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './NumbersTrustSection.css';
+import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const NumbersTrustSection = ({ backgroundImage }) => {
+  const section = useCmsSection('numbers_trust');
   const stats = [
     { number: '10+', label1: 'Years of Industry', label2: 'Experience' },
     { number: '50+', label1: 'Projects Successfully', label2: 'Delivered' },
@@ -9,19 +12,21 @@ const NumbersTrustSection = ({ backgroundImage }) => {
     { number: '100%', label1: 'Compliance with', label2: 'UAE Standards' },
   ];
 
+  if (section && !section.enabled) return null;
+  const items = section ? ordered(section.content.stats).map((stat) => ({ ...stat, label1: stat.labelLines[0], label2: stat.labelLines[1] })) : stats;
   return (
     <section className="numbers-trust-section">
       <div className="numbers-trust-container">
         <div className="numbers-trust-header">
           <h2 className="numbers-trust-title">
-            Numbers That Build<br /><span className="text-red">Trust</span>
+            {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 1: 'text-red' }} /> : <>Numbers That Build<br /><span className="text-red">Trust</span></>}
           </h2>
         </div>
 
         <div className="numbers-trust-stats"
-        style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : {}}
+        style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
         >
-          {stats.map((stat, index) => (
+          {items.map((stat, index) => (
             <div key={index} className="numbers-trust-stat">
               <span className="stat-number">{stat.number}</span>
               <div className="stat-label">

@@ -5,6 +5,16 @@
   overflow: hidden;
 }
 
+/* Keep the approved two-part heading readable without isolating words on wide screens. */
+.home-hero-heading {
+  font-size: clamp(28px, 4.7vw, 36px);
+  line-height: 1.17;
+}
+
+@media (min-width: 768px) {
+  .home-hero-heading { font-size: clamp(36px, 3.8vw, 52px); }
+}
+
 .hero-slider {
   position: relative;
   width: 100%;

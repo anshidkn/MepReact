@@ -1,0 +1,749 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import logo from '../../assets/variants/amemcogray-156.webp';
+import sidebarLogo from '../../assets/variants/amemcowhite-156.webp';
+import { adminRequest, bootstrapSession, login, logout, setSessionExpiredHandler, uploadMedia } from './api/client';
+import TypedFields from './editor/TypedFields';
+import DraftPreview from './editor/DraftPreview';
+import { adminMediaUrl } from './mediaUrl';
+import { editorSchema, newResource } from './editor/schemas';
+import { withFormCopy } from './editor/formCopyDefaults';
+import './admin.css';
+
+const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
+const collections = [
+  ['hero-slides', 'Hero slides'], ['partners', 'Partners'], ['industries', 'Industries'],
+  ['testimonials', 'Testimonials'], ['services', 'Services'], ['projects', 'Projects'], ['media', 'Media'],
+];
+const singularResource = (title) => title === 'Industries' ? 'industry' : title.toLowerCase().replace(/s$/, '');
+const publicWebsiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || (import.meta.env.DEV ? '/MepReact/' : 'https://anshidkn.github.io/MepReact/');
+const navItems = [
+  ['/', 'Dashboard', '', '⌂'], ['/pages', 'Pages', 'content.edit', '▣'],
+  ['/sections', 'Sections', 'content.edit', '▤'], ['/hero-slides', 'Home hero', 'content.edit', '▦'],
+  ['/services', 'Services', 'content.edit', '◇'], ['/projects', 'Projects', 'content.edit', '▧'],
+  ['/submissions/careers', 'Careers', 'submissions.review', '♧'], ['/submissions/contact', 'Contact', 'submissions.review', '✉'],
+  ['/footer', 'Footer', 'content.edit', '▥'], ['/media', 'Media library', 'content.edit', '▧'],
+  ['/site', 'Settings', 'content.edit', '⚙'], ['/staff', 'Users & roles', 'staff.manage', '♙'],
+  ['/audit-events', 'Activity logs', ['audit.read', 'audit.content.read'], '◷'],
+  ['/partners', 'Partners', 'content.edit', '◇', 'collection'],
+  ['/industries', 'Industries', 'content.edit', '◇', 'collection'],
+  ['/testimonials', 'Testimonials', 'content.edit', '◇', 'collection'],
+];
+const hasPermission = (permissions, requirement) => !requirement || (Array.isArray(requirement) ? requirement.some((item) => permissions.includes(item)) : permissions.includes(requirement));
+const label = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+const identifier = (value) => String(value).split(/([_@.-])/).map((piece, index) => <React.Fragment key={index}>{piece}{/^[_@.-]$/.test(piece) && <wbr />}</React.Fragment>);
+const PermissionContext = createContext([]);
+const pathPart = (value) => encodeURIComponent(value);
+const rows = (value) => Array.isArray(value) ? value : value?.results || value?.items || [];
+
+function Notice({ state, children, retry, retryLabel = 'Retry' }) {
+  if (!children) return null;
+  return <div className={`admin-notice admin-notice-${state}`} role={state === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
+}
+
+function useRemote(path, enabled = true) {
+  const [remote, setRemote] = useState({ state: 'loading', data: null, etag: null, meta: null, error: '' });
+  const load = useCallback(async () => {
+    setRemote((previous) => ({ ...previous, state: 'loading', error: '' }));
+    try {
+      const result = await adminRequest(path);
+      setRemote({ state: 'ready', data: result.data, etag: result.etag, meta: result.meta, error: '' });
+    } catch (error) {
+      setRemote({ state: 'error', data: null, etag: null, meta: null, error: error.message });
+    }
+  }, [path]);
+  useEffect(() => { if (enabled) Promise.resolve().then(load); }, [enabled, load]);
+  return [remote, load, setRemote];
+}
+
+function LoginScreen({ onLogin }) {
+  const [values, setValues] = useState({ login: '', password: '' });
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    setPending(true);
+    setMessage('');
+    try {
+      const session = await login(values.login.trim(), values.password);
+      setValues({ login: '', password: '' });
+      await onLogin(session);
+    } catch (error) { setMessage(error.message); }
+    finally { setPending(false); }
+  };
+  return <main className="admin-login-page"><div className="admin-login-card">
+    <img src={logo} alt="AMEMCO" /><p className="admin-eyebrow">Content management</p>
+    <h1>Sign in to MEP Manage</h1><p>Use your staff account to manage published site content.</p>
+    <form onSubmit={submit}>
+      <label htmlFor="admin-login">Username or email</label><input id="admin-login" autoComplete="username" required value={values.login} onChange={(event) => setValues((old) => ({ ...old, login: event.target.value }))} />
+      <label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={values.password} onChange={(event) => setValues((old) => ({ ...old, password: event.target.value }))} />
+      <Notice state="error">{message}</Notice><button className="admin-primary" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
+    </form>
+  </div></main>;
+}
+
+function AdminShell({ user, permissions, onLogout, children }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
+  const sidebar = useRef(null);
+  const visible = navItems.filter(([, , permission]) => hasPermission(permissions, permission));
+  const mainLinks = visible.filter(([, , , , group]) => group !== 'collection');
+  const collectionLinks = visible.filter(([, , , , group]) => group === 'collection');
+  const menuIsOpen = menuOpen;
+  const closeNavigation = () => {
+    if (!menuOpen) return;
+    setMenuOpen(false);
+    requestAnimationFrame(() => document.getElementById('admin-main')?.focus());
+  };
+  useEffect(() => { if (menuIsOpen) sidebar.current?.querySelector('a')?.focus(); }, [menuIsOpen]);
+  return <div className="admin-shell" onKeyDown={(event) => {
+    if (event.key === 'Escape' && menuIsOpen) { setMenuOpen(false); menuButton.current?.focus(); }
+    if (event.key === 'Tab' && menuIsOpen) {
+      const links = [...sidebar.current.querySelectorAll('a')];
+      if (event.shiftKey && document.activeElement === links[0]) { event.preventDefault(); links.at(-1).focus(); }
+      else if (!event.shiftKey && document.activeElement === links.at(-1)) { event.preventDefault(); links[0].focus(); }
+    }
+  }}>
+    <a className="admin-skip" href="#admin-main">Skip to content</a>
+    <aside ref={sidebar} className={`admin-sidebar ${menuIsOpen ? 'is-open' : ''}`} id="admin-navigation" aria-label="Admin navigation">
+      <Link to="/" className="admin-brand" onClick={closeNavigation}><img src={sidebarLogo} alt="AMEMCO — MEP Contracting & Engineering" /></Link>
+      <nav aria-label="Admin sections"><span className="admin-nav-label">Workspace</span>{mainLinks.map(([href, title, , icon]) => <NavLink key={href} end={href === '/'} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>
+      {collectionLinks.length > 0 && <nav className="admin-sidebar-extra" aria-label="Content collections"><span className="admin-nav-label">Content collections</span>{collectionLinks.map(([href, title, , icon]) => <NavLink key={href} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>}
+    </aside>
+    {menuIsOpen && <button type="button" className="admin-scrim" aria-label="Close navigation" onClick={() => { setMenuOpen(false); menuButton.current?.focus(); }} />}
+    <div className="admin-main-column"><header className="admin-topbar">
+      <button ref={menuButton} type="button" className="admin-menu-toggle" aria-label={menuIsOpen ? 'Close navigation' : 'Open navigation'} aria-controls="admin-navigation" aria-expanded={menuIsOpen} onClick={() => setMenuOpen((open) => !open)}>☰</button>
+      <span className="admin-topbar-title"><span aria-hidden="true">◎</span> MEP Website Admin <small>CMS</small></span><a className="admin-view-site" href={publicWebsiteUrl} target="_blank" rel="noreferrer">View website ↗</a><span className="admin-user">{user?.displayName || 'Staff'}</span>
+      <button type="button" className="admin-quiet" onClick={onLogout}>Log out</button>
+    </header><main id="admin-main" tabIndex="-1" className="admin-content">{children}</main></div>
+  </div>;
+}
+
+function Overview() {
+  const permissions = useContext(PermissionContext);
+  const [remote, reload] = useRemote('/overview');
+  const [media] = useRemote('/media?limit=1&offset=0', permissions.includes('content.edit'));
+  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading overview…</div>;
+  if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
+  const content = remote.data?.content || {};
+  const numbers = [
+    ['Published services', content.services?.published, '/services'],
+    ['Published projects', content.projects?.published, '/projects'],
+    ['Service drafts', content.services?.draft, '/services'],
+    ['Project drafts', content.projects?.draft, '/projects'],
+    ['Media files', media.meta?.total, '/media'],
+    ['Pending media', content.pendingMedia, '/media'],
+  ].filter(([, value]) => typeof value === 'number' && permissions.includes('content.edit'));
+  const events = rows(remote.data?.recentAuditEvents || remote.data?.recentEvents);
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Workspace</p><h1>Dashboard Overview</h1><p>Manage MEP website content, review activity, and take quick actions.</p></div>
+    {numbers.length ? <div className="admin-stats">{numbers.map(([key, value, href]) => <Link className="admin-stat" to={href} key={key}><span>{key}</span><strong>{value}</strong><small>View records →</small></Link>)}</div> : <div className="admin-panel">No overview counts are available for this account.</div>}
+    <div className="admin-workspace admin-dashboard-panels"><section className="admin-panel"><div className="admin-panel-heading"><h2>Recent activity</h2>{hasPermission(permissions, ['audit.read', 'audit.content.read']) && <Link to="/audit-events">View all</Link>}</div>{events.length ? <ul className="admin-activity">{events.map((event, index) => <li key={event.id || index}><strong>{label(event.action || 'Activity')}</strong><span>{event.createdAt ? new Date(event.createdAt).toLocaleString() : ''}</span></li>)}</ul> : <p>No recent activity is available for this account.</p>}</section>
+      <section className="admin-panel"><h2>Quick actions</h2><div className="admin-quick-actions">{permissions.includes('content.edit') && <><Link to="/pages">▣ Manage pages</Link><Link to="/sections">▤ Edit sections</Link><Link to="/media">▧ Upload media</Link></>}{permissions.includes('submissions.review') && <Link to="/submissions/contact">✉ Review messages</Link>}<a href={publicWebsiteUrl} target="_blank" rel="noreferrer">↗ View website</a></div></section></div>
+  </>;
+}
+
+function PageDirectory() {
+  const [selected, setSelected] = useState('home');
+  const [expanded, setExpanded] = useState(['home']);
+  const [sections, setSections] = useState({});
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled(pageKeys.map((key) => adminRequest(`/pages/${key}/sections`))).then((results) => {
+      if (!active) return;
+      setSections(Object.fromEntries(results.map((result, index) => [pageKeys[index], result.status === 'fulfilled' ? rows(result.value.data) : []])));
+      const failures = results.filter((result) => result.status === 'rejected');
+      if (failures.length) setError(`${failures.length} section lists could not be loaded. ${failures[0].reason.message}`);
+    });
+    return () => { active = false; };
+  }, []);
+  const toggle = (key) => setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Content management</p><h1>Pages Management</h1><p>Organize the eight supported page templates and their sections.</p></div>
+    <div className="admin-toolbar"><button type="button" onClick={() => setExpanded(pageKeys)}>Expand all</button><button type="button" onClick={() => setExpanded([])}>Collapse all</button><span className="admin-muted">The baseline page and section set is fixed by the CMS contract.</span></div>
+    <Notice state="error">{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Page tree"><h2>Pages — page tree</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}>
+      <div className={`admin-tree-row ${selected === key ? 'is-selected' : ''}`}><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><button type="button" className="admin-tree-select" onClick={() => setSelected(key)}>▣ {label(key)}</button><span className="admin-status">{sections[key]?.length ?? '…'} sections</span><Link to={`/pages/${key}`} aria-label={`Open ${label(key)} page editor`}>↗</Link></div>
+      {expanded.includes(key) && <ul>{sections[key]?.map((section) => <li key={section.key}><Link className="admin-tree-child" to={`/pages/${key}/sections/${section.key}`}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></Link></li>)}</ul>}
+    </li>)}</ul></section><section className="admin-workspace-editor" aria-label="Selected page editor"><RecordEditor key={selected} endpoint={`/pages/${selected}`} title={`${label(selected)} page`} embedded /><Link className="admin-secondary-link" to={`/pages/${selected}`}>Manage section order and full page →</Link></section></div>
+  </>;
+}
+
+function SectionDirectory() {
+  const [selected, setSelected] = useState(null);
+  const [grouped, setGrouped] = useState({});
+  const [expanded, setExpanded] = useState(['home']);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled(pageKeys.map((key) => adminRequest(`/pages/${key}/sections`))).then((results) => {
+      if (!active) return;
+      const next = Object.fromEntries(results.map((result, index) => [pageKeys[index], result.status === 'fulfilled' ? rows(result.value.data) : []]));
+      setGrouped(next);
+      setSelected((current) => current || (next.home?.[0] ? ['home', next.home[0].key] : null));
+      const failures = results.filter((result) => result.status === 'rejected');
+      if (failures.length) setError(`${failures.length} section lists could not be loaded. ${failures[0].reason.message}`);
+    });
+    return () => { active = false; };
+  }, []);
+  const toggle = (key) => setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Content management</p><h1>Sections Management</h1><p>Edit the 44 supported section instances with typed fields and media controls.</p></div>
+    <div className="admin-toolbar"><button type="button" onClick={() => setExpanded(pageKeys)}>Expand all</button><button type="button" onClick={() => setExpanded([])}>Collapse all</button><span className="admin-muted">Sections publish with their parent page.</span></div>
+    <Notice state="error">{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Section tree"><h2>Reusable sections</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}><div className="admin-tree-row"><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><strong>▣ {label(key)}</strong><span className="admin-status">{grouped[key]?.length ?? '…'}</span></div>{expanded.includes(key) && <ul>{grouped[key]?.map((section) => <li key={section.key}><button type="button" className={`admin-tree-child ${selected?.[0] === key && selected?.[1] === section.key ? 'is-selected' : ''}`} onClick={() => setSelected([key, section.key])}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></button></li>)}</ul>}</li>)}</ul></section>
+      <section className="admin-workspace-editor" aria-label="Selected section editor">{selected ? <><RecordEditor key={selected.join('.')} endpoint={`/pages/${selected[0]}/sections/${selected[1]}`} publishEndpoint={`/pages/${selected[0]}`} title={`${label(selected[0])} · ${label(selected[1])}`} embedded /><Link className="admin-secondary-link" to={`/pages/${selected[0]}`}>Manage section order →</Link></> : <div className="admin-panel">Choose a section to edit.</div>}</section></div>
+  </>;
+}
+
+function ResourceList({ resource, title }) {
+  const [remote, reload] = useRemote(`/${resource}`);
+  const [action, setAction] = useState('');
+  const [actionError, setActionError] = useState(false);
+  const [orderDraft, setOrderDraft] = useState(null);
+  const permissions = useContext(PermissionContext);
+  const items = orderDraft || rows(remote.data);
+  const isCollection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
+  const move = (index, direction) => {
+    const next = [...items];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    setOrderDraft(next);
+  };
+  const saveOrder = async () => {
+    setAction('Saving order…'); setActionError(false);
+    try {
+      if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before ordering.');
+      await adminRequest(`/${resource}/order`, { method: 'PATCH', body: { ids: items.map((item) => item.id) }, etag: remote.etag });
+      setOrderDraft(null); await reload(); setAction('Order saved.');
+    } catch (error) { setAction(error.message); setActionError(true); }
+  };
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p></div>
+    {resource !== 'media' && <div className="admin-toolbar"><Link className="admin-action-link" to={`/${resource}/new`}>Add {singularResource(title)}</Link></div>}
+    {isCollection && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={async () => {
+      if (!window.confirm(`Publish the current ${title.toLowerCase()} collection?`)) return;
+      setAction('Publishing…'); setActionError(false);
+      try {
+        if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before publishing.');
+        await adminRequest(`/${resource}/publish`, { method: 'POST', etag: remote.etag }); await reload(); setAction('Collection published.');
+      }
+      catch (error) { setAction(error.message); setActionError(true); }
+    }}>Publish collection</button>}</div>}
+    {isCollection && action && <Notice state={actionError ? 'error' : 'success'}>{action}</Notice>}
+    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>}
+    {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
+      const id = item.slug || item.id;
+      const name = item.cardTitle || item.title || item.displayName || item.name || item.originalFilename || id;
+      return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
+        {isCollection && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
+    })}</div> : <div className="admin-panel">No records are available.</div>)}
+  </>;
+}
+
+function ResourceCreate({ resource, title }) {
+  const navigate = useNavigate();
+  const [collection, reloadCollection] = useRemote(`/${resource}`);
+  const [draft, setDraft] = useState(() => newResource(resource));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const schema = editorSchema(`/${resource}/new`);
+  const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous, path, value)); };
+  const save = async () => {
+    setPending(true); setError('');
+    try {
+      if (!collection.etag) throw new Error('The server did not provide a collection ETag. Reload before creating.');
+      const result = await adminRequest(`/${resource}`, { method: 'POST', body: draft, etag: collection.etag });
+      const id = result.data?.slug || result.data?.id;
+      if (!id) throw new Error('The server created a record without returning its identifier. Reload the collection.');
+      navigate(`/${resource}/${pathPart(id)}`, { replace: true });
+    } catch (cause) { setError(cause.message); setErrorStatus(cause.status || 0); setFieldErrors(cause.fields || {}); }
+    finally { setPending(false); }
+  };
+  if (!draft || !schema) return <div className="admin-panel" role="alert">This resource cannot be created here.</div>;
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">New draft</p><h1>Add {singularResource(title)}</h1></div>
+    {collection.state === 'error' && <Notice state="error" retry={reloadCollection}>{collection.error}</Notice>}
+    <Notice state="error" retry={errorStatus === 409 ? reloadCollection : undefined} retryLabel="Reload collection version">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor"><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={pending || collection.state !== 'ready' || !collection.etag} onClick={save}>{pending ? 'Creating…' : 'Create draft'}</button><Link to={`/${resource}`}>Cancel</Link></div>
+  </>;
+}
+
+const immutableKeys = new Set(['id', 'slug', 'key', 'type', 'sourceKey', 'draftVersion', 'createdAt', 'updatedAt', 'updatedBy', 'publishedAt', 'revisionId', 'releaseId', 'status', 'publicationStatus']);
+function updatedObject(source, path, value) {
+  const copy = structuredClone(source);
+  let target = copy;
+  for (const key of path.slice(0, -1)) target = target[key];
+  target[path[path.length - 1]] = value;
+  return copy;
+}
+
+function editablePatch(original, edited) {
+  return Object.fromEntries(Object.entries(edited).filter(([key, value]) => !immutableKeys.has(key) && key !== 'order' && JSON.stringify(value) !== JSON.stringify(original[key])));
+}
+
+function withGalleryAlt(endpoint, data) {
+  if (!endpoint.startsWith('/projects/') || !Array.isArray(data?.gallery)) return data;
+  return { ...data, gallery: data.gallery.map((item) => ({ ...item, altOverride: item.altOverride ?? item.media?.alt ?? '' })) };
+}
+
+function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload, embedded = false, schemaOverride }) {
+  const permissions = useContext(PermissionContext);
+  const navigate = useNavigate();
+  const allowPublish = canPublish && permissions.includes('content.publish');
+  const aggregateLabel = publishEndpoint === endpoint ? '' : publishEndpoint.startsWith('/pages/') ? ' page' : ' collection';
+  const [ownedRemote, ownedReload] = useRemote(endpoint, !externalRemote);
+  const remote = externalRemote || ownedRemote;
+  const reload = externalReload || ownedReload;
+  const [draft, setDraft] = useState(null);
+  const [notice, setNotice] = useState({ state: '', message: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [preview, setPreview] = useState(null);
+  const [revisions, setRevisions] = useState(null);
+  const original = withGalleryAlt(endpoint, remote.data);
+  const current = draft || withFormCopy(endpoint, original);
+  const schema = schemaOverride || editorSchema(endpoint);
+  const dirty = Boolean(original && draft && Object.keys(editablePatch(original, draft)).length);
+  const approvedCopyPending = Boolean(original?.content && !original.content.formCopy && current?.content?.formCopy);
+  const canSave = dirty || approvedCopyPending;
+  const mediaPoint = editableFields && current?.focalPoint;
+  const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
+
+  useEffect(() => {
+    const onBeforeUnload = (event) => { if (dirty) event.preventDefault(); };
+    const onLinkClick = (event) => {
+      const link = event.target.closest('a[href]');
+      if (dirty && link && new URL(link.href).origin === window.location.origin && !window.confirm('Discard unsaved changes?')) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onLinkClick, true);
+    return () => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('click', onLinkClick, true); };
+  }, [dirty]);
+
+  const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous || current, path, value)); };
+  const changeMediaPoint = (axis, raw) => {
+    const next = { x: current.focalPoint?.x ?? '', y: current.focalPoint?.y ?? '', [axis]: raw === '' ? '' : Number(raw) };
+    change(['focalPoint'], next.x === '' && next.y === '' ? null : next);
+  };
+  const save = async () => {
+    const patch = editablePatch(original, current);
+    if (!Object.keys(patch).length || !validMediaPoint) return;
+    setNotice({ state: 'pending', message: 'Saving draft…' });
+    try {
+      if (!remote.etag && !editableFields) throw new Error('The server did not provide a draft ETag. Reload before saving.');
+      await adminRequest(endpoint, { method: 'PATCH', body: patch, etag: remote.etag });
+      setDraft(null); await reload();
+      setFieldErrors({});
+      setNotice({ state: 'success', message: 'Draft saved.' });
+    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
+  };
+  const runAction = async (suffix, titleText) => {
+    setNotice({ state: 'pending', message: `${titleText}…` });
+    try {
+      const aggregate = publishEndpoint === endpoint ? remote : await adminRequest(publishEndpoint);
+      if (!aggregate.etag) throw new Error('The server did not provide an aggregate ETag. Reload before publishing.');
+      const result = await adminRequest(`${publishEndpoint}${suffix}`, { method: 'POST', etag: aggregate.etag });
+      await reload(); setDraft(null);
+      setNotice({ state: 'success', message: `${titleText} complete${result.data?.releaseId ? ` — release ${result.data.releaseId}` : ''}.` });
+    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
+  };
+  const remove = async () => {
+    if (!window.confirm(`Archive or delete ${title}? Referenced published content will remain protected.`)) return;
+    setNotice({ state: 'pending', message: 'Removing record…' });
+    try {
+      if (!remote.etag && !editableFields) throw new Error('The server did not provide an item ETag. Reload before removing.');
+      await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
+      navigate(`/${endpoint.split('/')[1]}`, { replace: true });
+    } catch (error) { setNotice({ state: 'error', message: error.message }); }
+  };
+  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>;
+  if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
+  if (!current || typeof current !== 'object') return <div className="admin-panel">No editable record is available.</div>;
+  return <><div className={embedded ? 'admin-embedded-heading' : 'admin-page-heading'}><p className="admin-eyebrow">Draft editor</p>{embedded ? <h2>{title}</h2> : <h1>{title}</h1>}<p>{current.publicationStatus || current.status || 'Draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
+    {approvedCopyPending && <p className="admin-notice" role="status">This older form draft needs the approved field copy saved before publication.</p>}
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
+      {canPublish && <button type="button" disabled={canSave} onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview{aggregateLabel}</button>}
+      {allowPublish && <>
+      <button type="button" disabled={canSave} onClick={() => { if (window.confirm(`Publish the saved ${aggregateLabel.trim() || 'draft'}?`)) runAction('/publish', 'Publish'); }}>Publish{aggregateLabel}</button>
+      <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/revisions`); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button></>}
+      {canDelete && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={remove}>{editableFields ? 'Delete media' : 'Archive record'}</button>}
+    </div><Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); setFieldErrors({}); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice>
+    <div className="admin-panel admin-editor">{editableFields ? <>
+      {current.url && <img className="admin-media-preview" src={adminMediaUrl(current.url)} alt={current.alt || 'Selected media preview'} />}
+      <p>{current.originalFilename} · {current.width} × {current.height}</p>
+      <div className="admin-fields"><label htmlFor="media-detail-alt">Alternative text</label><input id="media-detail-alt" maxLength={500} value={current.alt || ''} onChange={(event) => change(['alt'], event.target.value)} />
+        <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
+          <label htmlFor="media-focal-y">Vertical, 0 to 1</label><input id="media-focal-y" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.y ?? ''} onChange={(event) => changeMediaPoint('y', event.target.value)} /></fieldset>
+        {!validMediaPoint && <p role="alert">Enter both focal coordinates between 0 and 1, or clear both.</p>}</div>
+    </> : <TypedFields schema={schema} value={current} onChange={change} errors={fieldErrors} />}</div>
+    {preview && <section className="admin-panel"><h2>Private preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
+    {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => { if (window.confirm('Restore this revision to a new draft?')) runAction(`/restore/${pathPart(revision.id)}`, 'Restore'); }}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
+  </>;
+}
+
+function PageEditor() {
+  const { pageKey } = useParams();
+  const [remote, reload] = useRemote(`/pages/${pageKey}/sections`);
+  const [parent, reloadParent] = useRemote(`/pages/${pageKey}`);
+  const [orderMessage, setOrderMessage] = useState('');
+  const [orderError, setOrderError] = useState(false);
+  const sections = rows(remote.data);
+  const moveSection = async (index, direction) => {
+    const next = [...sections];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    setOrderMessage('Saving section order…'); setOrderError(false);
+    try {
+      if (!parent.etag) throw new Error('The page ETag is unavailable. Reload before ordering sections.');
+      await adminRequest(`/pages/${pageKey}/section-order`, { method: 'PATCH', body: { sectionKeys: next.map((section) => section.key) }, etag: parent.etag });
+      await Promise.all([reload(), reloadParent()]); setOrderMessage('Section order saved.');
+    } catch (error) { setOrderMessage(error.message); setOrderError(true); }
+  };
+  return <><RecordEditor key={pageKey} endpoint={`/pages/${pageKey}`} title={`${label(pageKey)} page`} externalRemote={parent} externalReload={reloadParent} />
+    <section className="admin-panel"><h2>Sections</h2>
+      {remote.state === 'loading' && <p role="status">Loading sections…</p>}
+      {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+      {remote.state === 'ready' && (sections.length ? <div className="admin-card-grid">{sections.map((section, index) => <div className="admin-list-card" key={section.key}><Link to={`/pages/${pageKey}/sections/${section.key}`}><strong>{label(section.key)}</strong></Link><span>{section.enabled ? 'Enabled' : 'Disabled'} · {section.type}</span><div className="admin-item-actions"><button type="button" disabled={parent.state !== 'ready' || index === 0} onClick={() => moveSection(index, -1)}>Move up</button><button type="button" disabled={parent.state !== 'ready' || index === sections.length - 1} onClick={() => moveSection(index, 1)}>Move down</button></div></div>)}</div> : <p>No sections are available.</p>)}
+      <Notice state={orderError ? 'error' : 'success'}>{orderMessage}</Notice>
+    </section>
+  </>;
+}
+
+function MediaLibrary() {
+  const [file, setFile] = useState(null);
+  const [alt, setAlt] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useState('');
+  const [kind, setKind] = useState('all');
+  const [selected, setSelected] = useState(null);
+  const [remote, reload] = useRemote(`/media?limit=48&offset=${offset}`);
+  const items = rows(remote.data);
+  const filtered = items.filter((item) => (kind === 'all' || item.kind === kind) && `${item.originalFilename || ''} ${item.alt || ''}`.toLowerCase().includes(search.toLowerCase()));
+  const send = async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    if (!file) return;
+    setBusy(true); setMessage('Uploading…'); setProgress(0);
+    try { await uploadMedia(file, alt.trim(), setProgress); setMessage('Media uploaded.'); setFile(null); setAlt(''); formElement.reset(); await reload(); }
+    catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  };
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div>
+    <details className="admin-panel admin-upload-disclosure"><summary className="admin-action-link">Upload media</summary><form className="admin-upload" onSubmit={send}><label htmlFor="media-file">Image file</label><input id="media-file" type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
+      <label htmlFor="media-alt">Alternative text</label><input id="media-alt" required value={alt} onChange={(event) => setAlt(event.target.value)} />
+      <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><p role="status">{message}</p></form></details>
+    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading media…</div>}
+    {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search loaded media<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => setKind(event.target.value)}><option value="all">All types</option><option value="public_image">Public images</option><option value="logo">Logos</option></select></label></div>
+      {filtered.length ? <div className="admin-media-grid">{filtered.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}</span></button>)}</div> : <p>{items.length ? 'No loaded media matches these filters.' : 'No media assets are available.'}</p>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - 48); setSelected(null); }}>Previous</button><span>{offset + 1}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + 48); setSelected(null); }}>Next</button></div></section>
+      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={selected} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded /><p className="admin-muted">Image bytes are immutable. Upload a new file, then select it in a page or collection editor to replace an association. The API does not yet provide usage references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview and edit its metadata.</p><p className="admin-muted">Usage references are not exposed by the current API.</p></div>}</section></div>}
+  </>;
+}
+
+const siteSchema = editorSchema('/site');
+const siteTabs = [
+  ['general', 'General', ['brand']], ['navigation', 'Navigation', ['navigation']],
+  ['social', 'Social links', ['social']], ['contact', 'Contact info', ['contact']],
+];
+function SiteWorkspace({ mode }) {
+  const [remote, reload] = useRemote('/site');
+  const [draft, setDraft] = useState(null);
+  const [tab, setTab] = useState('general');
+  const [selection, setSelection] = useState(['company']);
+  const [expanded, setExpanded] = useState(() => window.innerWidth <= 480 ? ['quickLinks'] : ['quickLinks', 'serviceLinks', 'social']);
+  const [notice, setNotice] = useState({ state: '', message: '' });
+  const [preview, setPreview] = useState(null);
+  const [revisions, setRevisions] = useState(null);
+  const permissions = useContext(PermissionContext);
+  const current = draft || remote.data;
+  const dirty = Boolean(remote.data && draft && Object.keys(editablePatch(remote.data, draft)).length);
+  useEffect(() => {
+    const onUnload = (event) => { if (dirty) event.preventDefault(); };
+    const onLink = (event) => {
+      const link = event.target.closest('a[href]');
+      if (dirty && link && new URL(link.href).origin === window.location.origin && !window.confirm('Discard unsaved site changes?')) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onUnload);
+    document.addEventListener('click', onLink, true);
+    return () => { window.removeEventListener('beforeunload', onUnload); document.removeEventListener('click', onLink, true); };
+  }, [dirty]);
+  const change = (path, value) => setDraft((previous) => updatedObject(previous || current, path, value));
+  const save = async () => {
+    if (!dirty) return;
+    setNotice({ state: 'pending', message: 'Saving site draft…' });
+    try {
+      if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before saving.');
+      await adminRequest('/site', { method: 'PATCH', body: editablePatch(remote.data, draft), etag: remote.etag });
+      setDraft(null); await reload(); setNotice({ state: 'success', message: 'Site draft saved.' });
+    } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
+  };
+  const publish = async () => {
+    if (!window.confirm('Publish the saved site draft?')) return;
+    setNotice({ state: 'pending', message: 'Publishing site changes…' });
+    try {
+      if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before publishing.');
+      const result = await adminRequest('/site/publish', { method: 'POST', etag: remote.etag });
+      await reload(); setNotice({ state: 'success', message: `Site changes published in release ${result.data?.releaseId || 'created by server'}.` });
+    } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
+  };
+  const restore = async (id) => {
+    if (!window.confirm('Restore this revision to a new draft?')) return;
+    setNotice({ state: 'pending', message: 'Restoring revision…' });
+    try {
+      if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before restoring.');
+      await adminRequest(`/site/restore/${pathPart(id)}`, { method: 'POST', etag: remote.etag });
+      await reload(); setDraft(null); setNotice({ state: 'success', message: 'Revision restored to a new draft. Publish separately when ready.' });
+    } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
+  };
+  const listPath = (group) => group === 'social' ? ['social'] : ['footer', group];
+  const list = (group) => group === 'social' ? current?.social || [] : current?.footer?.[group] || [];
+  const setList = (group, items) => change(listPath(group), items.map((item, index) => ({ ...item, order: index })));
+  const add = (group) => {
+    const item = group === 'social' ? { id: crypto.randomUUID(), order: list(group).length, label: '', url: '', icon: null, enabled: true }
+      : { id: crypto.randomUUID(), order: list(group).length, label: '', path: '', enabled: true };
+    setList(group, [...list(group), item]); setSelection([group, item.id]); setExpanded((old) => [...new Set([...old, group])]);
+  };
+  const move = (group, index, direction) => {
+    const items = [...list(group)]; [items[index], items[index + direction]] = [items[index + direction], items[index]]; setList(group, items);
+  };
+  const remove = (group, id) => {
+    if (!window.confirm('Remove this draft link?')) return;
+    setList(group, list(group).filter((item) => item.id !== id)); setSelection([group]);
+  };
+  const groups = [['company', 'Company'], ['quickLinks', 'Quick links'], ['serviceLinks', 'Service links'], ['social', 'Social links'], ['contact', 'Contact']];
+  const footerFields = siteSchema.footer.fields;
+  const selectedGroup = selection[0];
+  const selectedItem = selection[1] && list(selectedGroup).find((item) => item.id === selection[1]);
+  const groupSchema = selectedGroup === 'company' ? { footer: { kind: 'object', label: 'Company', fields: Object.fromEntries(['displayNameLines', 'description', 'companyHeading', 'copyrightTemplate'].map((key) => [key, footerFields[key]])) } }
+    : selectedGroup === 'contact' ? { contact: siteSchema.contact }
+      : selectedGroup === 'social' ? { social: siteSchema.social }
+        : { footer: { kind: 'object', label: label(selectedGroup), fields: Object.fromEntries([selectedGroup === 'quickLinks' ? 'quickLinksHeading' : 'serviceLinksHeading'].map((key) => [key, footerFields[key]])) } };
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Website configuration</p><h1>{mode === 'footer' ? 'Footer Management' : 'Settings / Website Configuration'}</h1><p>{mode === 'footer' ? 'Organize and manage supported footer content using the site draft.' : 'Configure site identity, navigation, social links, and contact information.'}</p></div>
+    <div className="admin-toolbar admin-workflow-actions"><button type="button" disabled={dirty || remote.state !== 'ready'} onClick={async () => { try { const result = await adminRequest('/site/preview'); setPreview(result.data); } catch (error) { setNotice({ state: 'error', message: error.message, fields: error.fields }); } }}>Preview {mode === 'footer' ? 'footer' : 'site'}</button><button type="button" disabled={remote.state !== 'ready'} onClick={async () => { try { const result = await adminRequest('/site/revisions'); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button><span className="admin-toolbar-spacer" /><button type="button" className="admin-primary" disabled={!dirty || notice.state === 'pending'} onClick={save}>Save draft</button>{permissions.includes('content.publish') && <button type="button" className="admin-primary" disabled={dirty || remote.state !== 'ready' || notice.state === 'pending'} onClick={publish}>Publish changes</button>}</div>
+    <Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{notice.fields && <ul>{Object.entries(notice.fields).map(([key, value]) => <li key={key}>{label(key)}: {Array.isArray(value) ? value.join(' ') : String(value)}</li>)}</ul>}</Notice>
+    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading site draft…</div>}{remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {current && mode === 'settings' && <><div className="admin-toolbar admin-tabs">{siteTabs.map(([key, title]) => <button type="button" key={key} className={tab === key ? 'is-selected' : ''} onClick={() => setTab(key)}>{title}</button>)}<button type="button" className={tab === 'seo' ? 'is-selected' : ''} onClick={() => setTab('seo')}>SEO / Meta</button><Link to="/footer">Footer management →</Link></div>
+      <div className="admin-settings-grid">{tab === 'seo' ? <div className="admin-panel"><h2>Page metadata</h2><p>The site API has no global SEO fields. Edit each page title and meta description in Pages Management.</p><Link to="/pages">Manage page metadata →</Link></div> : <div className="admin-panel admin-editor"><h2>{siteTabs.find(([key]) => key === tab)?.[1]}</h2><TypedFields schema={Object.fromEntries(siteTabs.find(([key]) => key === tab)[2].map((key) => [key, siteSchema[key]]))} value={current} onChange={change} errors={notice.fields || {}} /></div>}</div></>}
+    {current && mode === 'footer' && <div className="admin-workspace admin-footer-workspace"><section className="admin-panel admin-tree-panel"><h2>Footer — page tree</h2><ul className="admin-tree">{groups.map(([group, title]) => <li key={group}><div className={`admin-tree-row ${selectedGroup === group && !selection[1] ? 'is-selected' : ''}`}>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(group) ? 'Collapse' : 'Expand'} ${title}`} aria-expanded={expanded.includes(group)} onClick={() => setExpanded((old) => old.includes(group) ? old.filter((item) => item !== group) : [...old, group])}>{expanded.includes(group) ? '⌄' : '›'}</button>}<button type="button" className="admin-tree-select" onClick={() => setSelection([group])}>▣ {title}</button>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" aria-label={`Add ${title} link`} onClick={() => add(group)}>＋</button>}</div>
+        {expanded.includes(group) && ['quickLinks', 'serviceLinks', 'social'].includes(group) && <ul>{list(group).map((item, index) => <li key={item.id}><div className={`admin-tree-row admin-tree-nested ${selectedGroup === group && selection[1] === item.id ? 'is-selected' : ''}`}><button type="button" className="admin-tree-select" onClick={() => setSelection([group, item.id])}>⌁ {item.label || 'Untitled link'}</button><span className={`admin-status ${item.enabled ? '' : 'is-inactive'}`}>{item.enabled ? 'Visible' : 'Hidden'}</span><button type="button" aria-label={`Move ${item.label || 'link'} up`} disabled={index === 0} onClick={() => move(group, index, -1)}>↑</button><button type="button" aria-label={`Move ${item.label || 'link'} down`} disabled={index === list(group).length - 1} onClick={() => move(group, index, 1)}>↓</button><button type="button" aria-label={`Remove ${item.label || 'link'}`} onClick={() => remove(group, item.id)}>×</button></div></li>)}</ul>}</li>)}</ul></section>
+      <section className="admin-panel admin-editor admin-detail-panel"><h2>{selectedItem ? `Edit ${selectedItem.label || 'link'}` : `Edit ${groups.find(([key]) => key === selectedGroup)?.[1]}`}</h2>{selectedItem ? <TypedFields schema={{ item: selectedGroup === 'social' ? siteSchema.social.item : footerFields[selectedGroup].item }} value={{ item: selectedItem }} onChange={(path, value) => change([...listPath(selectedGroup), list(selectedGroup).findIndex((item) => item.id === selectedItem.id), ...path.slice(1)], value)} errors={notice.fields || {}} /> : <TypedFields schema={groupSchema} value={current} onChange={change} errors={notice.fields || {}} />}<p className="admin-muted">Save the site draft, preview it, then publish the complete site changes.</p></section></div>}
+    {preview && <section className="admin-panel"><h2>Private draft preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
+    {revisions && <section className="admin-panel"><h2>Site revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}>{revision.createdAt || revision.id} <button type="button" onClick={() => restore(revision.id)}>Restore to draft</button></li>)}</ul> : <p>No site revisions are available.</p>}</section>}
+  </>;
+}
+
+function SubmissionList({ kind }) {
+  const [remote, reload] = useRemote(`/submissions/${kind}`);
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Inbox</p><h1>{kind === 'contact' ? 'Contact messages' : 'Career submissions'}</h1></div>
+    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading submissions…</div>}
+    {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {remote.state === 'ready' && (rows(remote.data).length ? <div className="admin-card-grid">{rows(remote.data).map((item) => <Link key={item.id} className="admin-list-card" to={`/submissions/${kind}/${item.id}`}><strong>{item.firstName} {item.lastName}</strong><span>{item.status || 'Received'} · {item.createdAt || ''} →</span></Link>)}</div> : <div className="admin-panel">No submissions are available.</div>)}
+  </>;
+}
+
+function SubmissionDetail() {
+  const { kind, id } = useParams();
+  const [remote, reload] = useRemote(`/submissions/${kind}/${id}`);
+  const [status, setStatus] = useState('');
+  const [message, setMessage] = useState('');
+  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading submission…</div>;
+  if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
+  const item = remote.data || {};
+  const fields = Object.entries(item).filter(([key]) => !['id', 'status', 'resumeObjectKey', 'privateObjectKey'].includes(key));
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Private submission</p><h1>{kind === 'contact' ? 'Contact message' : 'Career submission'}</h1><p>{item.createdAt || ''}</p></div>
+    <section className="admin-panel"><dl className="admin-details">{fields.map(([key, value]) => <React.Fragment key={key}><dt>{label(key)}</dt><dd>{typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')}</dd></React.Fragment>)}</dl>
+      <div className="admin-toolbar"><label htmlFor="submission-status">Review status</label><select id="submission-status" value={status || item.status || 'received'} onChange={(event) => setStatus(event.target.value)}><option value="received">Received</option><option value="reviewed">Reviewed</option><option value="closed">Closed</option></select>
+        <button type="button" onClick={async () => { try { await adminRequest(`/submissions/${kind}/${id}`, { method: 'PATCH', body: { status: status || item.status } }); setMessage('Status updated.'); await reload(); } catch (error) { setMessage(error.message); } }}>Save status</button>
+        {kind === 'careers' && item.scanStatus === 'clean' && <button type="button" onClick={async () => { try { const result = await adminRequest(`/submissions/careers/${id}/download`, { method: 'POST' }); if (result.data?.url) window.open(result.data.url, '_blank', 'noopener,noreferrer'); } catch (error) { setMessage(error.message); } }}>Download clean resume</button>}
+      </div><p role="status">{message}</p></section>
+  </>;
+}
+
+function AuditHistory() {
+  const pageSize = 10;
+  const [offset, setOffset] = useState(0);
+  const [query, setQuery] = useState('');
+  const [module, setModule] = useState('all');
+  const [selected, setSelected] = useState(null);
+  const detailRef = useRef(null);
+  const [remote, reload] = useRemote(`/audit-events?limit=${pageSize}&offset=${offset}`);
+  const events = rows(remote.data);
+  const modules = [...new Set(events.map((event) => event.targetType).filter(Boolean))];
+  const filtered = events.filter((event) => (module === 'all' || event.targetType === module) && `${event.action} ${event.targetType} ${event.targetKey} ${event.actorId}`.toLowerCase().includes(query.toLowerCase()));
+  const selectEvent = (event) => {
+    setSelected(event);
+    if (window.innerWidth <= 700) requestAnimationFrame(() => detailRef.current?.focus());
+  };
+  const dateText = (value) => value ? new Date(value).toLocaleString() : '—';
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Accountability</p><h1>Activity Logs</h1><p>Real administrative activity returned for your role.</p></div>
+    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading audit events…</div>}
+    {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {remote.state === 'ready' && <><div className="admin-filterbar admin-panel"><label>Search this page<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(null); }} placeholder="Action, target, or actor ID" /></label><label>Module on this page<select value={module} onChange={(event) => { setModule(event.target.value); setSelected(null); }}><option value="all">All modules</option>{modules.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></label></div>
+      <div className="admin-workspace admin-audit-workspace"><section className="admin-panel admin-audit-list"><h2>Activity logs</h2>{filtered.length ? <><div className="admin-table-wrap admin-audit-table-wrap"><table className="admin-table admin-audit-table"><thead><tr><th scope="col">Time</th><th scope="col">Actor ID</th><th scope="col">Action</th><th scope="col">Module</th><th scope="col">Target</th></tr></thead><tbody>{filtered.map((event, index) => <tr key={event.id || index} className={selected?.id === event.id ? 'is-selected' : ''}><td><button type="button" className="admin-row-select" data-audit-id={event.id} onClick={() => selectEvent(event)} aria-label={`View details for ${label(event.action || 'activity')} at ${dateText(event.createdAt)}`}><time dateTime={event.createdAt || undefined}>{dateText(event.createdAt)}</time></button></td><td>{event.actorId || '—'}</td><td>{label(event.action || 'Activity')}</td><td>{label(event.targetType || '—')}</td><td className="admin-audit-target">{event.targetKey || '—'}</td></tr>)}</tbody></table></div>
+        <ul className="admin-audit-cards">{filtered.map((event, index) => <li key={event.id || index}><button type="button" className="admin-audit-card" data-audit-id={event.id} aria-pressed={selected?.id === event.id} onClick={() => selectEvent(event)}><span className="admin-audit-card-top"><strong>{label(event.action || 'Activity')}</strong><time dateTime={event.createdAt || undefined}>{dateText(event.createdAt)}</time></span><span><b>Module</b> {label(event.targetType || '—')}</span><span><b>Actor ID</b> {event.actorId || '—'}</span><span className="admin-audit-target"><b>Target</b> {event.targetKey || '—'}</span></button></li>)}</ul></> : <p>{events.length ? 'No logs on this page match the filters.' : 'No audit events are available.'}</p>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{events.length ? offset + 1 : 0}–{offset + events.length} of {remote.meta?.total ?? events.length}</span><button type="button" disabled={offset + events.length >= (remote.meta?.total ?? events.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
+      <aside ref={detailRef} tabIndex="-1" className="admin-panel admin-detail-panel admin-audit-detail"><h2>Log details</h2>{selected ? <dl className="admin-details"><dt>Time</dt><dd>{dateText(selected.createdAt)}</dd><dt>Actor ID</dt><dd>{selected.actorId || '—'}</dd><dt>Action</dt><dd>{selected.action}</dd><dt>Module</dt><dd>{selected.targetType}</dd><dt>Target</dt><dd>{selected.targetKey}</dd><dt>Details</dt><dd><pre>{JSON.stringify(selected.metadata || {}, null, 2)}</pre></dd></dl> : <p>Select a log row to inspect its details.</p>}</aside></div></>}
+  </>;
+}
+
+function StaffDirectory() {
+  const pageSize = 10;
+  const [offset, setOffset] = useState(0);
+  const [tab, setTab] = useState('users');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(null);
+  const detailRef = useRef(null);
+  const [creating, setCreating] = useState(false);
+  const [staff, reload] = useRemote(`/staff?limit=${pageSize}&offset=${offset}`);
+  const [roles] = useRemote('/roles');
+  const [form, setForm] = useState({ login: '', displayName: '', email: '', roles: [] });
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
+  const roleItems = rows(roles.data);
+  const create = async (event) => {
+    event.preventDefault(); setMessage('Creating staff account…'); setMessageError(false);
+    try { await adminRequest('/staff', { method: 'POST', body: form }); await reload(); setForm({ login: '', displayName: '', email: '', roles: [] }); setMessage('Inactive staff account created. Invitation delivery is unavailable in this backend.'); setCreating(false); }
+    catch (error) { setMessage(error.message); setMessageError(true); }
+  };
+  const people = rows(staff.data);
+  const filtered = people.filter((person) => `${person.displayName} ${person.login} ${person.email} ${(person.roles || []).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  const selectStaff = (id) => {
+    setSelected(id);
+    if (window.innerWidth <= 700) requestAnimationFrame(() => detailRef.current?.focus());
+  };
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Access</p><h1>Users & Roles</h1><p>Manage staff accounts, roles, and access permissions.</p></div>
+    <div className="admin-toolbar admin-tabs"><button type="button" className={tab === 'users' ? 'is-selected' : ''} onClick={() => setTab('users')}>Users</button><button type="button" className={tab === 'roles' ? 'is-selected' : ''} onClick={() => setTab('roles')}>Roles</button><button type="button" className={tab === 'permissions' ? 'is-selected' : ''} onClick={() => setTab('permissions')}>Permissions</button><span className="admin-toolbar-spacer" /><button type="button" className="admin-primary" onClick={() => { setTab('users'); setCreating((value) => !value); }}>Create inactive account</button></div>
+    <Notice state={messageError ? 'error' : 'success'}>{message}</Notice><p className="admin-muted">New accounts have unusable passwords. Invitation delivery is unavailable; enabling an account alone does not grant login.</p>
+    {creating && <form className="admin-panel admin-staff-form" onSubmit={create}><h2>Add staff account</h2>
+      <label htmlFor="staff-login">Login</label><input id="staff-login" required value={form.login} onChange={(event) => setForm((old) => ({ ...old, login: event.target.value }))} />
+      <label htmlFor="staff-name">Display name</label><input id="staff-name" required value={form.displayName} onChange={(event) => setForm((old) => ({ ...old, displayName: event.target.value }))} />
+      <label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))} />
+      <fieldset><legend>Roles</legend>{roleItems.map((role) => { const key = role.key || role.name; return <label className="admin-check" key={key}><input type="checkbox" checked={form.roles.includes(key)} onChange={(event) => setForm((old) => ({ ...old, roles: event.target.checked ? [...old.roles, key] : old.roles.filter((item) => item !== key) }))} />{role.displayName || label(key)}</label>; })}</fieldset>
+      <button type="submit" className="admin-primary" disabled={!roleItems.length}>Create inactive account</button><button type="button" onClick={() => setCreating(false)}>Cancel</button></form>}
+    {staff.state === 'loading' && !staff.data && <div className="admin-panel" role="status">Loading staff…</div>}
+    {staff.state === 'error' && <Notice state="error" retry={reload}>{staff.error}</Notice>}
+    {tab === 'roles' && <div className="admin-card-grid">{roleItems.map((role) => <section className="admin-panel" key={role.name}><h2>{label(role.name)}</h2><p>{(role.permissions || []).length} permissions</p><ul>{(role.permissions || []).map((permission) => <li key={permission}>{permission}</li>)}</ul></section>)}</div>}
+    {tab === 'permissions' && <div className="admin-panel"><h2>Role permissions</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Permission</th>{roleItems.map((role) => <th key={role.name}>{label(role.name)}</th>)}</tr></thead><tbody>{[...new Set(roleItems.flatMap((role) => role.permissions || []))].sort().map((permission) => <tr key={permission}><th>{permission}</th>{roleItems.map((role) => <td key={role.name}>{role.permissions.includes(permission) ? '✓' : '—'}</td>)}</tr>)}</tbody></table></div></div>}
+    {tab === 'users' && (staff.state === 'ready' || (staff.state === 'loading' && staff.data)) && <div className="admin-workspace admin-staff-workspace"><section className="admin-panel"><div className="admin-stats admin-staff-stats"><div className="admin-stat"><span>Total users</span><strong>{staff.meta?.total ?? people.length}</strong></div><div className="admin-stat"><span>Active on this page</span><strong>{people.filter((person) => person.isActive).length}</strong></div><div className="admin-stat"><span>Inactive on this page</span><strong>{people.filter((person) => !person.isActive).length}</strong></div></div><label className="admin-search-label">Search loaded users<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, email, login, or role" /></label>
+      {filtered.length ? <><div className="admin-table-wrap admin-staff-table-wrap"><table className="admin-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map((person) => <tr key={person.id}><td><strong>{person.displayName}</strong><small>{identifier(person.email || person.login)}</small></td><td>{(person.roles || []).map(label).join(', ')}</td><td><span className={`admin-status ${person.isActive ? '' : 'is-inactive'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></td><td><button type="button" onClick={() => selectStaff(person.id)}>Edit</button> <Link to={`/staff/${person.id}`}>Open</Link></td></tr>)}</tbody></table></div>
+        <ul className="admin-staff-cards">{filtered.map((person) => <li className="admin-staff-card" key={person.id} data-staff-id={person.id}>
+          <div className="admin-staff-card-heading"><strong>{person.displayName || person.login}</strong><span className={`admin-status ${person.isActive ? '' : 'is-inactive'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></div>
+          <dl><dt>Login</dt><dd className="admin-staff-identifier" tabIndex="0">{identifier(person.login)}</dd><dt>Email</dt><dd className="admin-staff-identifier" tabIndex="0">{identifier(person.email || '—')}</dd><dt>Roles</dt><dd className="admin-staff-roles">{(person.roles || []).length ? person.roles.map((role) => <span key={role}>{label(role)}</span>) : 'No roles'}</dd></dl>
+          <div className="admin-staff-card-actions"><button type="button" onClick={() => selectStaff(person.id)}>Edit</button><Link to={`/staff/${person.id}`}>Open profile</Link></div>
+        </li>)}</ul></> : <p>{people.length ? 'No loaded users match.' : 'No staff accounts are available.'}</p>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{people.length ? offset + 1 : 0}–{offset + people.length} of {staff.meta?.total ?? people.length}</span><button type="button" disabled={offset + people.length >= (staff.meta?.total ?? people.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>{selected && <aside ref={detailRef} tabIndex="-1" className="admin-panel admin-detail-panel"><StaffDetail key={selected} staffId={selected} embedded onSaved={reload} /></aside>}</div>}
+  </>;
+}
+
+function StaffDetail({ staffId, embedded = false, onSaved }) {
+  const { id: routeId } = useParams();
+  const id = staffId || routeId;
+  const [remote, reload] = useRemote(`/staff/${id}`);
+  const [roles] = useRemote('/roles');
+  const [selected, setSelected] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
+  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading staff account…</div>;
+  if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
+  const person = remote.data || {};
+  const currentRoles = selected || person.roles || [];
+  const currentProfile = profile || { displayName: person.displayName, email: person.email, isActive: person.isActive };
+  const setField = (key, value) => setProfile({ ...currentProfile, [key]: value });
+  return <>{embedded ? <h2>{person.displayName || person.login}</h2> : <div className="admin-page-heading"><p className="admin-eyebrow">Staff account</p><h1>{person.displayName || person.login}</h1><p>{person.isActive ? 'Active' : 'Inactive'}</p></div>}
+    <section className={embedded ? 'admin-staff-detail' : 'admin-panel admin-staff-detail'}><label>Display name<input value={currentProfile.displayName || ''} onChange={(event) => setField('displayName', event.target.value)} /></label><label>Email<input type="email" value={currentProfile.email || ''} onChange={(event) => setField('email', event.target.value)} /></label><label className="admin-check"><input type="checkbox" checked={currentProfile.isActive || false} onChange={(event) => setField('isActive', event.target.checked)} />Active account</label><button type="button" disabled={!profile} onClick={async () => { try { const patch = Object.fromEntries(Object.entries(currentProfile).filter(([key, value]) => value !== person[key])); if (!Object.keys(patch).length) return; await adminRequest(`/staff/${id}`, { method: 'PATCH', body: patch }); setProfile(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Staff profile updated.'); } catch (error) { setMessageError(true); setMessage(`${error.message}${error.fields ? ` ${Object.entries(error.fields).map(([key, value]) => `${label(key)}: ${Array.isArray(value) ? value.join(' ') : value}`).join(' ')}` : ''}`); } }}>Save profile</button>
+      <fieldset><legend>Assigned roles</legend>{rows(roles.data).map((role) => { const key = role.key || role.name; return <label className="admin-check" key={key}><input type="checkbox" checked={currentRoles.includes(key)} onChange={(event) => setSelected(event.target.checked ? [...currentRoles, key] : currentRoles.filter((item) => item !== key))} />{role.displayName || label(key)}</label>; })}</fieldset>
+      <div className="admin-toolbar"><button type="button" disabled={!selected} onClick={async () => { try { await adminRequest(`/staff/${id}/roles`, { method: 'PUT', body: { roles: currentRoles } }); setSelected(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Roles updated.'); } catch (error) { setMessageError(true); setMessage(error.message); } }}>Save roles</button></div><Notice state={messageError ? 'error' : 'success'}>{message}</Notice>
+    </section>
+  </>;
+}
+
+function RecordRoute({ resource }) {
+  const { id } = useParams();
+  const endpoint = `/${resource}/${pathPart(id)}`;
+  const collection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
+  const permissions = useContext(PermissionContext);
+  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} canDelete={resource !== 'media' || permissions.includes('staff.manage')} />;
+}
+
+function Permission({ allowed, children }) {
+  return allowed ? children : <div className="admin-panel" role="alert"><h1>Access denied</h1><p>Your account does not have permission to open this area.</p></div>;
+}
+
+function AdminRoutes({ permissions }) {
+  const canEdit = permissions.includes('content.edit');
+  const canReview = permissions.includes('submissions.review');
+  const canManage = permissions.includes('staff.manage');
+  return <PermissionContext.Provider value={permissions}><Routes>
+    <Route path="/" element={<Overview />} />
+    <Route path="/pages" element={<Permission allowed={canEdit}><PageDirectory /></Permission>} />
+    <Route path="/sections" element={<Permission allowed={canEdit}><SectionDirectory /></Permission>} />
+    <Route path="/pages/:pageKey" element={<Permission allowed={canEdit}><PageEditor /></Permission>} />
+    <Route path="/pages/:pageKey/sections/:sectionKey" element={<Permission allowed={canEdit}><SectionRoute /></Permission>} />
+    {collections.map(([resource, title]) => <React.Fragment key={resource}>
+      <Route path={`/${resource}`} element={<Permission allowed={canEdit}>{resource === 'media' ? <MediaLibrary /> : <ResourceList resource={resource} title={title} />}</Permission>} />
+      {resource !== 'media' && <Route path={`/${resource}/new`} element={<Permission allowed={canEdit}><ResourceCreate resource={resource} title={title} /></Permission>} />}
+      <Route path={`/${resource}/:id`} element={<Permission allowed={canEdit}><RecordRoute resource={resource} /></Permission>} />
+    </React.Fragment>)}
+    <Route path="/site" element={<Permission allowed={canEdit}><SiteWorkspace mode="settings" /></Permission>} />
+    <Route path="/footer" element={<Permission allowed={canEdit}><SiteWorkspace mode="footer" /></Permission>} />
+    <Route path="/submissions/:kind" element={<Permission allowed={canReview}><SubmissionRoute /></Permission>} />
+    <Route path="/submissions/:kind/:id" element={<Permission allowed={canReview}><SubmissionDetail /></Permission>} />
+    <Route path="/audit-events" element={<Permission allowed={hasPermission(permissions, ['audit.read', 'audit.content.read'])}><AuditHistory /></Permission>} />
+    <Route path="/staff" element={<Permission allowed={canManage}><StaffDirectory /></Permission>} />
+    <Route path="/staff/:id" element={<Permission allowed={canManage}><StaffDetail /></Permission>} />
+    <Route path="*" element={<div className="admin-panel"><h1>Page not found</h1><Link to="/">Return to overview</Link></div>} />
+  </Routes></PermissionContext.Provider>;
+}
+
+function SectionRoute() {
+  const { pageKey, sectionKey } = useParams();
+  const endpoint = `/pages/${pageKey}/sections/${sectionKey}`;
+  return <RecordEditor key={endpoint} endpoint={endpoint} publishEndpoint={`/pages/${pageKey}`} title={`${label(pageKey)} · ${label(sectionKey)}`} />;
+}
+
+function SubmissionRoute() {
+  const { kind } = useParams();
+  return ['contact', 'careers'].includes(kind) ? <SubmissionList key={kind} kind={kind} /> : <Navigate to="/" replace />;
+}
+
+export default function AdminApp() {
+  const [auth, setAuth] = useState({ state: 'loading', user: null, permissions: [], error: '' });
+  const navigate = useNavigate();
+  const location = useLocation();
+  const sessionExpired = useCallback(() => {
+    setAuth({ state: 'anonymous', user: null, permissions: [], error: '' });
+    const next = location.pathname.startsWith('/login') ? '/' : location.pathname;
+    navigate(`/login?next=${encodeURIComponent(next)}`, { replace: true });
+  }, [location.pathname, navigate]);
+  const refresh = useCallback(async () => {
+    try {
+      const session = await bootstrapSession();
+      if (!session?.authenticated) { setAuth({ state: 'anonymous', user: null, permissions: [], error: '' }); return; }
+      const profile = await adminRequest('/me');
+      setAuth({ state: 'authenticated', user: profile.data, permissions: profile.data?.permissions || [], error: '' });
+    } catch (error) { setAuth({ state: 'error', user: null, permissions: [], error: error.message }); }
+  }, []);
+  useEffect(() => { setSessionExpiredHandler(sessionExpired); return () => setSessionExpiredHandler(() => {}); }, [sessionExpired]);
+  useEffect(() => { Promise.resolve().then(refresh); }, [refresh]);
+  const onLogin = async () => {
+    const profile = await adminRequest('/me');
+    setAuth({ state: 'authenticated', user: profile.data, permissions: profile.data?.permissions || [], error: '' });
+    const next = new URLSearchParams(location.search).get('next');
+    navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
+  };
+  const onLogout = async () => {
+    try {
+      await logout();
+      setAuth({ state: 'anonymous', user: null, permissions: [], error: '' });
+      navigate('/login', { replace: true });
+    } catch (error) { setAuth((old) => ({ ...old, error: error.message })); }
+  };
+  if (auth.state === 'loading') return <main className="admin-login-page" role="status">Checking your session…</main>;
+  if (auth.state === 'error') return <main className="admin-login-page"><Notice state="error" retry={refresh}>{auth.error}</Notice></main>;
+  if (auth.state === 'anonymous') return <LoginScreen onLogin={onLogin} />;
+  return <AdminShell user={auth.user} permissions={auth.permissions} onLogout={onLogout}><Notice state="error">{auth.error}</Notice><AdminRoutes permissions={auth.permissions} /></AdminShell>;
+}

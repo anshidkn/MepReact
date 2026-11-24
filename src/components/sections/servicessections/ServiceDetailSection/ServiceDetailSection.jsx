@@ -1,6 +1,9 @@
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "./ServiceDetailSection.css";
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CheckIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -9,20 +12,17 @@ const CheckIcon = () => (
 );
 
 const ServiceDetailSection = ({ service, silverShade }) => {
-  const navigate = useNavigate();
-
+  const section = useCmsSection('detail');
+  if (section && !section.enabled) return null;
   return (
     <section className="service-detail-section">
       {/* Breadcrumb & Intro - Contained */}
       <div className="service-detail-container">
         {/* Breadcrumb */}
         <div className="service-detail-breadcrumb">
-          <span
-            className="breadcrumb-link"
-            onClick={() => navigate("/services")}
-          >
-            Services
-          </span>
+          <Link className="breadcrumb-link" to="/services">
+            {section?.content.breadcrumbLabel ?? 'Services'}
+          </Link>
           <span className="breadcrumb-separator">&gt;</span>
           <span className="breadcrumb-current">
             {service.breadcrumb}
@@ -45,14 +45,13 @@ const ServiceDetailSection = ({ service, silverShade }) => {
       {/* Content Section - Full Width Background */}
       <div 
         className="service-detail-content-wrapper"
-        style={silverShade ? { backgroundImage: `url(${silverShade})` } : {}}
+        style={backgroundMediaStyle(section ? section.media.background : silverShade)}
       >
         <div className="service-detail-content">
           <div className="service-detail-list">
-            <span className="service-detail-list-label">What we offer</span>
+            <span className="service-detail-list-label">{section?.content.offersLabel ?? 'What we offer'}</span>
             <h3 className="service-detail-list-title">
-              Our <span className="text-red">{service.servicesTitle}</span><br />
-              Include
+              {section ? <>{section.content.offersHeading.segments[0].text}<span className="text-red">{service.servicesTitle}</span>{section.content.offersHeading.segments[0].breakAfter && <br />}<CmsHeading heading={{ segments: section.content.offersHeading.segments.slice(1).map((segment) => ({ ...segment, emphasis: false })) }} /></> : <>Our <span className="text-red">{service.servicesTitle}</span><br />Include</>}
             </h3>
             <ul className="service-checklist">
               {service.services.map((item, index) => (
@@ -68,7 +67,7 @@ const ServiceDetailSection = ({ service, silverShade }) => {
 
           <div className="service-detail-image">
             {service.image ? (
-              <img src={service.image} alt={service.servicesTitle} />
+              <ResponsiveImage src={service.image} alt={service.imageAlt || service.servicesTitle} />
             ) : (
               <div className="service-detail-image-placeholder" />
             )}

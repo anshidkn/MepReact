@@ -12,20 +12,8 @@ import WeHereToHelpSection from "../components/sections/contactsections/WeHereTo
 import SendUsMessageSection from "../components/sections/contactsections/SendUsMessageSection";
 
 const ContactUs = () => {
-  // Contact Information
-  const contactInfo = {
-    address: "Abu Hail, Dubai, UAE",
-    phone: "+971 585939631",
-    email: "info@almuqayilmep.com",
-    website: "www.almuqayilmep.com"
-  };
-
-  // Map location coordinates (Dubai - Abu Hail area)
-  const mapLocation = {
-    lat: 25.2802,
-    lng: 55.3438
-  };
-
+  // Source-only values awaiting owner review: +971 585939631,
+  // info@almuqayilmep.com, www.almuqayilmep.com, Abu Hail (25.2802, 55.3438).
   return (
     <div className="contact-page">
       {/* Hero Section */}

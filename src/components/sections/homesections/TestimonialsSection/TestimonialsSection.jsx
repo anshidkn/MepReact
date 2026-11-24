@@ -1,5 +1,7 @@
+import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useState } from 'react';
 import './TestimonialsSection.css';
+import { CmsHeading, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 // Quote Icon Component
 const QuoteIcon = () => (
@@ -22,6 +24,8 @@ const ArrowRight = () => (
 );
 
 const TestimonialsSection = () => {
+  const cms = useCms();
+  const section = useCmsSection('testimonials');
   const [activeSlide, setActiveSlide] = useState(0);
 
   const testimonials = [
@@ -55,8 +59,8 @@ const TestimonialsSection = () => {
     }
   ];
 
-  // Calculate how many slides (pairs) we have
-  const totalSlides = Math.ceil(testimonials.length / 2);
+  const cards = cms ? referenced(cms.collections.testimonials, section.recordRefs.testimonialIds).map((item) => ({ id: item.id, name: item.displayName, role: item.attribution, image: item.portrait, text: item.quote })) : testimonials;
+  const totalSlides = Math.ceil(cards.length / 2);
 
   const handlePrev = () => {
     setActiveSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
@@ -69,18 +73,20 @@ const TestimonialsSection = () => {
   // Get current pair of testimonials to display
   const getCurrentTestimonials = () => {
     const startIndex = activeSlide * 2;
-    return testimonials.slice(startIndex, startIndex + 2);
+    return cards.slice(startIndex, startIndex + 2);
   };
+
+  if (section && !section.enabled) return null;
 
   return (
     <section className="testimonials-section">
       <div className="container">
         <h2 className="testimonials-title">
-          What Our <span>Clients Say</span>
+          {section ? <CmsHeading heading={section.content.heading} emphasisClass="text-[#B20E29]" /> : <>What Our <span>Clients Say</span></>}
         </h2>
 
         <div className="testimonials-slider">
-          <button className="slider-arrow slider-arrow-left" onClick={handlePrev}>
+          <button type="button" className="slider-arrow slider-arrow-left" onClick={handlePrev} aria-label="Previous testimonials">
             <ArrowLeft />
           </button>
 
@@ -92,7 +98,7 @@ const TestimonialsSection = () => {
                 </div>
                 <div className="testimonial-header">
                   <div className="testimonial-avatar">
-                    <img src={testimonial.image} alt={testimonial.name} />
+                    <ResponsiveImage src={testimonial.image} alt={testimonial.name} />
                   </div>
                   <div className="testimonial-info">
                     <h4>{testimonial.name}</h4>
@@ -104,7 +110,7 @@ const TestimonialsSection = () => {
             ))}
           </div>
 
-          <button className="slider-arrow slider-arrow-right" onClick={handleNext}>
+          <button type="button" className="slider-arrow slider-arrow-right" onClick={handleNext} aria-label="Next testimonials">
             <ArrowRight />
           </button>
         </div>
@@ -113,8 +119,11 @@ const TestimonialsSection = () => {
           {Array.from({ length: totalSlides }).map((_, index) => (
             <button
               key={index}
+              type="button"
               className={`slider-dot ${index === activeSlide ? 'active' : ''}`}
               onClick={() => setActiveSlide(index)}
+              aria-label={`Show testimonials page ${index + 1}`}
+              aria-current={index === activeSlide ? 'true' : undefined}
             />
           ))}
         </div>

@@ -1,16 +1,19 @@
+import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import "./ProjectsHeroSection.css";
+import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
-const ProjectsHeroSection = ({ backgroundImage, activeTab, showTabs = true }) => {
+const ProjectsHeroSection = ({ backgroundImage }) => {
+  const section = useCmsSection('hero');
+  if (section && !section.enabled) return null;
   return (
     <section
       className="projects-hero"
-      style={{ backgroundImage: `url(${backgroundImage})` }}
+      style={backgroundMediaStyle(section ? section.media.background : backgroundImage)}
     >
       <div className="projects-hero-overlay" />
       <div className="projects-hero-content">
-      <h1 className="projects-hero-title">OUR PROJECTS</h1>
+      <h1 className="projects-hero-title">{section ? <CmsHeading heading={section.content.heading} /> : 'OUR PROJECTS'}</h1>
       </div>
     </section>
   );
