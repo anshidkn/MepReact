@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from submissions.models import ContactSubmission
@@ -11,6 +11,7 @@ from submissions.models import ContactSubmission
 VALID = {"firstName": "Test", "lastName": "Person", "email": "test@example.invalid", "phone": "+971 500000000", "message": "Synthetic enquiry for backend test."}
 
 
+@override_settings(CONTACT_SUBMISSIONS_ENABLED=True)
 class ContactTests(TestCase):
     def post(self, data, **headers):
         return self.client.post("/api/v1/public/contact", json.dumps(data), content_type="application/json", **headers)

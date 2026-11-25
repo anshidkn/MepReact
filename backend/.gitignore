@@ -6,6 +6,8 @@ __pycache__/
 *.pyc
 *.sqlite3
 staticfiles/
+static/
+templates/admin_spa.html
 dev-media/
 uploads/
 private/

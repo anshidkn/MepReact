@@ -47,9 +47,12 @@ class SessionTests(TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_manage_bundle_absence_is_explicit(self):
-        response = self.client.get("/manage/projects/any")
-        self.assertEqual(response.status_code, 503)
-        self.assertIn("no-store", response["Cache-Control"])
+        with tempfile.TemporaryDirectory() as folder:
+            templates = [dict(item, DIRS=[folder], APP_DIRS=False) for item in settings.TEMPLATES]
+            with override_settings(TEMPLATES=templates):
+                response = self.client.get("/manage/projects/any")
+                self.assertEqual(response.status_code, 503)
+                self.assertIn("no-store", response["Cache-Control"])
 
     def test_manage_shell_nested_refresh_with_synthetic_bundle(self):
         with tempfile.TemporaryDirectory() as folder:

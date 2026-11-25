@@ -27,6 +27,23 @@ export async function publishedGet(path, releaseId) {
   return payload;
 }
 
+async function publishedCollection(path, releaseId) {
+  const items = [];
+  let total = 0;
+  do {
+    const response = await publishedGet(`${path}?limit=50&offset=${items.length}`, releaseId);
+    if (!Array.isArray(response.data) || !Number.isInteger(response.meta.total)) {
+      throw new PublishedApiError('The published collection is incomplete.', 503, 'invalid_response');
+    }
+    total = response.meta.total;
+    if (!response.data.length && items.length < total) {
+      throw new PublishedApiError('The published collection could not be loaded.', 503, 'invalid_response');
+    }
+    items.push(...response.data);
+  } while (items.length < total);
+  return items;
+}
+
 function routeTarget(route) {
   const parts = route.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
   if (parts.length === 2 && parts[0] === 'services') return { type: 'service', path: `services/${encodeURIComponent(parts[1])}` };
@@ -44,16 +61,18 @@ export async function loadPublishedRoute(route) {
     try {
       const primary = await publishedGet(target.path);
       const releaseId = primary.meta.releaseId;
-      const required = ['site'];
+      const required = [];
       if (target.key === 'home') required.push('hero-slides', 'partners', 'industries', 'testimonials');
-      if (target.key === 'services') required.push('services?limit=50&offset=0');
-      if (target.type === 'service') required.push('services?limit=50&offset=0');
-      if (target.key === 'projects') required.push('projects?limit=50&offset=0');
-      const responses = await Promise.all(required.map((path) => publishedGet(path, releaseId)));
+      if (target.key === 'services' || target.type === 'service') required.push('services');
+      if (target.key === 'projects') required.push('projects');
+      const [site, ...collections] = await Promise.all([
+        publishedGet('site', releaseId),
+        ...required.map((path) => publishedCollection(path, releaseId)),
+      ]);
       return {
         type: target.type, data: primary.data, releaseId,
-        site: responses[0].data,
-        collections: Object.fromEntries(required.slice(1).map((path, index) => [path.split('?')[0], responses[index + 1].data])),
+        site: site.data,
+        collections: Object.fromEntries(required.map((path, index) => [path, collections[index]])),
       };
     } catch (error) {
       if (error.status === 410 && attempt === 0) continue;

@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import connection
 
 from media_library.models import MediaAsset
 from media_library.storage import MediaDeliveryError, delivery_url
@@ -50,7 +51,12 @@ def resolve_media(value, *, historical=False):
         media_id = uuid.UUID(str(key))
     except (ValueError, TypeError, AttributeError) as exc:
         raise ValidationError({"media": ["Choose a ready public image."]}) from exc
-    media = MediaAsset.objects.filter(pk=media_id, state="ready", kind__in=("public_image", "public_logo", "decorative")).first()
+    query = MediaAsset.objects.filter(pk=media_id, state="ready", kind__in=("public_image", "public_logo", "decorative"))
+    if not historical:
+        query = query.filter(archived_at__isnull=True)
+        if connection.in_atomic_block:
+            query = query.select_for_update()
+    media = query.first()
     if media is None:
         raise ValidationError({"media": ["Choose a ready public image."]})
     try:

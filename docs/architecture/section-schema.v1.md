@@ -1,6 +1,6 @@
-# Page-section payload registry — API contract v1.0.1 (additive)
+# Page-section payload registry — compatible API contract v1.0.2
 
-This registry is normative for page-section responses and `GET/PATCH /api/v1/admin/pages/{key}/sections/{sectionKey}`. It covers the **44 rendered section instances** in [baseline fixture](../content/fixtures/baseline-content.v1.json): six page keys plus service/project detail templates. The fixture retains exact source text, line breaks, props, ordering and provenance; implementation maps those values into these semantic fields without rewriting copy. Revision 1.0.1 adds `content.formCopy` to the two existing form sections; no existing field is renamed or removed.
+This registry is normative for page-section responses and `GET/PATCH /api/v1/admin/pages/{key}/sections/{sectionKey}`. It covers the **44 rendered section instances** in [baseline fixture](../content/fixtures/baseline-content.v1.json): six page keys plus service/project detail templates. The fixture retains exact source text, line breaks, props, ordering and provenance; implementation maps those values into these semantic fields without rewriting copy. Revision 1.0.1 added `content.formCopy` to the two existing form sections. Revision 1.0.2 leaves all field names and fixture values intact and treats seeded list `recordRefs` as historical baseline metadata; separately published collections now control current membership and order.
 
 ## Common shape and null rules
 
@@ -28,14 +28,14 @@ Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:b
 
 | Page.section / type | Required `content` fields | Required `media` slots | Required `recordRefs` fields | Optional / nullable notes |
 |---|---|---|---|---|
-| home.hero / `home_hero` | `heading:Heading,body:string,action:Action` | none | `slideIds:UUID[3]` | `action.target|null` legacy only; slides each have ordered image. |
-| home.partners / `partners` | none | none | `partnerDisplayIds:UUID[6]` | Three unique Partner records repeated in exact existing order. |
+| home.hero / `home_hero` | `heading:Heading,body:string,action:Action` | none | `slideIds:UUID[]` retained historical baseline field | Three exact seeded IDs remain in baseline snapshots. Since v1.0.2, the separately published HeroSlide collection determines carousel membership/order. Shared copy stays here; `action.target|null` legacy only. |
+| home.partners / `partners` | none | none | `partnerDisplayIds:UUID[6]` historical baseline field | Three unique Partner records repeat in the exact baseline display pattern. Published Partner collection controls current membership/order; authored partners display once. |
 | home.trusted_mep / `text_media` | `heading:Heading,body:string` | `primary,decorative` | none | — |
 | home.why_choose_us / `checklist_media` | `heading:Heading,items:TextItem[6]` | `primary,secondary` | none | — |
 | home.core_services / `home_service_cards` | `heading:Heading,body:string,cards:HomeServiceCard[6],action:Action` | none | none | `HomeServiceCard={id,order,title,subtitle,description,image:Media}`; keep copy distinct from Services listing. |
-| home.industries / `industries` | `heading:Heading,body:string` | `background` | `industryIds:UUID[6]` | UI duplicates six-card sequence for animation; database does not duplicate records. |
+| home.industries / `industries` | `heading:Heading,body:string` | `background` | `industryIds:UUID[6]` historical baseline field | Published Industry collection controls membership/order. UI duplicates the current sequence for animation; database does not duplicate records. |
 | home.project_excellence / `home_project_cards` | `heading:Heading,body:string,cards:HomeProjectCard[3]` | none | none | `HomeProjectCard={id,order,title,description,image:Media,target:string}`; raw legacy targets flagged. |
-| home.testimonials / `testimonials` | `heading:Heading` | none | `testimonialIds:UUID[4]` | Portrait URLs preserved, claims flagged. |
+| home.testimonials / `testimonials` | `heading:Heading` | none | `testimonialIds:UUID[4]` historical baseline field | Published Testimonial collection controls membership/order. Portrait URLs preserved, claims flagged. |
 | home.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | Same rendered component/defaults on several routes, but page revisions may differ later. |
 | about.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
 | about.intro / `text_media` | `eyebrow:string,heading:Heading,body:string` | `primary` | none | — |
@@ -47,12 +47,12 @@ Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:b
 | about.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
 | services.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | none | Existing listing uses `showTabs=false`. |
 | services.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | — |
-| services.grid / `service_grid` | none | none | `serviceSlugs:string[6]` | Ordered published Service list; no duplicated card copy. |
+| services.grid / `service_grid` | none | none | `serviceSlugs:string[6]` historical baseline field | Ordered published Service list controls membership; no duplicated card copy. |
 | services.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
 | projects.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
 | projects.intro / `text_media` | `eyebrow:string,heading:Heading,body:string` | `primary` | none | The page passes unused `image2`; preserve in raw fixture, do not present as displayed media. |
 | projects.experience / `text_media` | `heading:Heading,body:string` | `primary,background` | none | — |
-| projects.featured / `project_grid` | `heading:Heading` | none | `projectSlugs:string[6]` | Ordered published Project list; current card descriptions are separate from detail copy. |
+| projects.featured / `project_grid` | `heading:Heading` | none | `projectSlugs:string[6]` historical baseline field | Ordered published Project list controls membership; current card descriptions are separate from detail copy. |
 | projects.numbers_trust / `stats` | `heading:Heading,stats:Stat[4]` | `background` | none | Rendered component; unused page-local `stats` array is **not** the source. |
 | projects.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | Projects CTA differs from standard CTA. |
 | careers.hero / `inner_hero` | `heading:Heading` | `background` | none | — |
@@ -63,7 +63,7 @@ Reusable types: `Heading = {segments:[{text:string,emphasis:boolean,breakAfter:b
 | contact.intro / `intro` | `eyebrow:string,heading:Heading,body:string` | none | none | — |
 | contact.here_to_help / `contact_details` | `heading:Heading,body:string,contact:{address,phone,email,website},map:{lat,lng}` | `background` | none | Page-rendered phone differs from footer; preserve override. |
 | contact.send_message / `form_intro` | `heading:Heading,body:string,formCopy:{fields:{firstName,lastName,email,phone,company,message}:FormFieldCopy,submitButtonLabel:string}` | `primary` | none | Current subtitle becomes body. Original source supplied no separate field labels or per-field help text. |
-| service_detail.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | `serviceSlugs:string[6]` | `activeSlug:string` is route-derived and **not persisted**; existing detail uses tabs. |
+| service_detail.hero / `services_hero` | `heading:Heading,showTabs:boolean` | `background,decoration` | `serviceSlugs:string[6]` historical baseline field | Tabs follow the published Service list. `activeSlug:string` is route-derived and **not persisted**. |
 | service_detail.detail / `service_detail` | `breadcrumbLabel:string,offersLabel:string,offersHeading:Heading` | `background` | `serviceSlug:string` | Service-specific copy/offerings/image come from a pinned Service revision. |
 | service_detail.cta / `cta` | `heading:Heading,body:string,action:Action` | `background,illustration` | none | — |
 | project_detail.hero / `inner_hero` | `heading:Heading` | `background` | none | — |

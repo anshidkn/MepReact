@@ -4,7 +4,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import redDiamond from "../../../../assets/red_diamond.png";
 import "./ServicesHeroSection.css";
-import { CmsHeading, mediaUrl, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, mediaUrl, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) => {
   const cms = useCms();
@@ -20,7 +20,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
     { id: "amc", label: "AMC & Facility Maintenance" },
   ];
 
-  const visibleTabs = cms && cms.type === 'service' ? referenced(cms.collections.services, section.recordRefs.serviceSlugs.map((slug) => cms.collections.services.find((item) => item.slug === slug)?.id)).map((item) => ({ id: item.slug, label: item.cardTitle })) : tabs;
+  const visibleTabs = cms?.collections.services ? cms.collections.services.map((item) => ({ id: item.slug, label: item.cardTitle })) : tabs;
   const getTabClasses = (tabId, index) => {
     let classes = "services-tab";
     

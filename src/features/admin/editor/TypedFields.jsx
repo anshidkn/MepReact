@@ -6,20 +6,21 @@ const human = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').repla
 const publicMedia = (asset) => ({ id: asset.id, url: asset.url, alt: asset.alt, width: asset.width, height: asset.height, focalPoint: asset.focalPoint });
 const ordered = (items) => items.map((item, index) => item && typeof item === 'object' && 'order' in item ? { ...item, order: index } : item);
 
-function MediaField({ label, value, path, onChange, error }) {
+function MediaField({ label, value, path, onChange, error, nullable }) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState([]);
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [query, setQuery] = useState('');
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState('');
   const [progress, setProgress] = useState(0);
 
-  const load = async (offset = 0) => {
+  const load = async (offset = 0, term = query) => {
     setBusy(true); setMessage('');
     try {
-      const result = await adminRequest(`/media?limit=50&offset=${offset}`);
+      const result = await adminRequest(`/media?limit=50&offset=${offset}&q=${encodeURIComponent(term)}`);
       setAssets((previous) => offset ? [...previous, ...(result.data || [])] : result.data || []);
       setTotal(result.meta?.total ?? result.data?.length ?? 0);
     } catch (cause) { setMessage(cause.message); }
@@ -42,11 +43,13 @@ function MediaField({ label, value, path, onChange, error }) {
     {value?.url ? <img className="admin-media-preview" src={adminMediaUrl(value.url)} alt={value.alt || ''} /> : <p>No image selected.</p>}
     {value?.id && <p className="admin-image-caption">{value.alt || 'No alternative text'} · {value.width ?? '?'} × {value.height ?? '?'}</p>}
     <button type="button" onClick={show}>{value?.id ? 'Replace image' : 'Select image'}</button>
+    {nullable && value?.id && <button type="button" onClick={() => onChange(path, null)}>Remove image reference</button>}
     {error && <p className="admin-field-error" role="alert">{error}</p>}
     {open && <div className="admin-image-picker" role="region" aria-label={`${human(label)} image selection`}>
       <div className="admin-toolbar"><h3>Media library</h3><button type="button" onClick={() => setOpen(false)}>Close selection</button></div>
       {busy && <p role="status">Loading or uploading… {progress ? `${progress}%` : ''}</p>}
       {message && <p role="alert">{message}</p>}
+      <label htmlFor={`image-search-${path.join('-')}`}>Search media library</label><input id={`image-search-${path.join('-')}`} type="search" value={query} onChange={(event) => { setQuery(event.target.value); load(0, event.target.value); }} />
       <div className="admin-picker-grid">{assets.map((asset) => <button type="button" key={asset.id} className="admin-picker-item" onClick={() => { onChange(path, publicMedia(asset)); setOpen(false); }}>
         {asset.url ? <img src={adminMediaUrl(asset.url)} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span>
       </button>)}</div>
@@ -64,7 +67,7 @@ function TypedField({ descriptor, value, path, onChange, errors }) {
   const id = `admin-${path.join('-')}`;
   const label = descriptor.label || human(path.at(-1));
   const error = errors[path.join('.')]?.join(' ') || errors[path.at(-1)]?.join(' ');
-  if (descriptor.kind === 'media') return <MediaField label={label} value={value} path={path} onChange={onChange} error={error} />;
+  if (descriptor.kind === 'media') return <MediaField label={label} value={value} path={path} onChange={onChange} error={error} nullable={descriptor.nullable} />;
   if (descriptor.kind === 'object') {
     const content = value && typeof value === 'object' ? value : {};
     return <fieldset className="admin-typed-group"><legend>{human(label)}</legend>

@@ -398,6 +398,40 @@ class CmsSurfaceTests(TestCase):
         self.assertEqual(restored.status_code, 200, restored.content)
         self.assertEqual([item["id"] for item in restored.json()["data"]], ids)
 
+    def test_hero_collection_grows_beyond_seed_and_version_changes_only_on_publish(self):
+        url = "/api/v1/admin/hero-slides"
+        original = self.client.get(url)
+        image = original.json()["data"][0]["image"]
+        original_release = self.client.get("/api/v1/public/version").json()["data"]["releaseId"]
+        baseline_release = original_release
+        self.assertEqual(self.client.get("/api/v1/public/version")["Cache-Control"], "no-store")
+        for target in (4, 6, 10):
+            while len(self.client.get(url).json()["data"]) < target:
+                collection = self.client.get(url)
+                created = self.client.post(url, json.dumps({"image": image}), content_type="application/json",
+                                           HTTP_IF_MATCH=collection["ETag"], HTTP_X_CSRFTOKEN=self.token)
+                self.assertEqual(created.status_code, 201, created.content)
+                self.assertEqual(self.client.get("/api/v1/public/version").json()["data"]["releaseId"], original_release)
+            collection = self.client.get(url)
+            published = self.post(url + "/publish", collection["ETag"])
+            self.assertEqual(published.status_code, 200, published.content)
+            current_release = self.client.get("/api/v1/public/version").json()["data"]["releaseId"]
+            self.assertNotEqual(current_release, original_release)
+            current = self.client.get("/api/v1/public/hero-slides?limit=50")
+            self.assertEqual(current.json()["meta"]["total"], target)
+            self.assertEqual([item["id"] for item in current.json()["data"]],
+                             [item["id"] for item in collection.json()["data"]])
+            self.assertEqual(self.client.get("/api/v1/public/hero-slides", {"release": baseline_release}).json()["meta"]["total"], 3)
+            original_release = current_release
+        fourth = self.client.get(url).json()["data"][3]
+        detail = self.client.get(url + "/" + fourth["id"])
+        self.assertEqual(self.client.delete(url + "/" + fourth["id"], HTTP_IF_MATCH=detail["ETag"],
+                                            HTTP_X_CSRFTOKEN=self.token).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/hero-slides").json()["meta"]["total"], 10)
+        current = self.client.get(url)
+        self.assertEqual(self.post(url + "/publish", current["ETag"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/hero-slides").json()["meta"]["total"], 9)
+
     def test_service_children_and_project_gallery_restore(self):
         service_url = "/api/v1/admin/services/mechanical"
         first = self.client.get(service_url)
@@ -424,11 +458,14 @@ class CmsSurfaceTests(TestCase):
 
     def test_openapi_covers_frozen_sections_and_routes(self):
         schema = self.client.get("/api/v1/openapi.json").json()
-        self.assertEqual(schema["info"]["version"], "1.0.1")
+        self.assertEqual(schema["info"]["version"], "1.0.2")
         self.assertEqual(sum(len(value) for value in schema["x-pageSections"].values()), 44)
         for path in ("/api/v1/admin/site", "/api/v1/admin/pages/{key}/sections/{sectionKey}",
                      "/api/v1/admin/hero-slides/order", "/api/v1/admin/services/{slug}/publish",
-                     "/api/v1/admin/projects/{slug}/restore/{revisionId}"):
+                     "/api/v1/admin/projects/{slug}/restore/{revisionId}",
+                     "/api/v1/admin/services/order", "/api/v1/admin/projects/publish-order",
+                     "/api/v1/admin/media/{id}/usage", "/api/v1/admin/media/{id}/restore",
+                     "/api/v1/public/version"):
             self.assertIn(path, schema["paths"])
         operations = [operation for methods in schema["paths"].values() for operation in methods.values()]
         self.assertEqual(len({operation["operationId"] for operation in operations}), len(operations))
@@ -454,6 +491,91 @@ class CmsSurfaceTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/public/projects").json()["meta"]["total"], 6)
         self.assertEqual(self.post("/api/v1/admin/projects/authored-project/publish", made["ETag"]).status_code, 200)
         self.assertEqual(self.client.get("/api/v1/public/projects").json()["meta"]["total"], 7)
+
+    def test_published_service_and_project_can_be_hidden_and_republished(self):
+        for kind, slug in (("services", "mechanical"), ("projects", Project.objects.order_by("position").first().slug)):
+            url = f"/api/v1/admin/{kind}/{slug}"
+            public = f"/api/v1/public/{kind}/{slug}"
+            old_release = str(ActiveRelease.objects.get(pk="active").release_id)
+            original_count = self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"]
+            draft = self.client.get(url)
+            hidden = self.patch_json(url, {"visible": False}, draft["ETag"])
+            self.assertEqual(hidden.status_code, 200, hidden.content)
+            self.assertEqual(self.client.get(public).status_code, 200)
+            published = self.post(url + "/publish", hidden["ETag"])
+            self.assertEqual(published.status_code, 200, published.content)
+            self.assertTrue(published.json()["data"]["unpublished"])
+            self.assertIsNone(published.json()["data"]["revisionId"])
+            self.assertEqual(self.client.get(public).status_code, 404)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count - 1)
+            self.assertEqual(self.client.get(public, {"release": old_release}).status_code, 200)
+            shown = self.patch_json(url, {"visible": True}, hidden["ETag"])
+            self.assertEqual(shown.status_code, 200, shown.content)
+            restored = self.post(url + "/publish", shown["ETag"])
+            self.assertEqual(restored.status_code, 200, restored.content)
+            self.assertFalse(restored.json()["data"]["unpublished"])
+            self.assertEqual(self.client.get(public).status_code, 200)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count)
+
+    def test_service_and_project_order_is_draft_until_explicit_list_publish(self):
+        for kind in ("services", "projects"):
+            base = f"/api/v1/admin/{kind}"
+            public = f"/api/v1/public/{kind}"
+            before = self.client.get(base)
+            slugs = [row["slug"] for row in before.json()["data"]]
+            original_card = self.client.get(public).json()["data"][1]
+            other = self.client.get(base + "/" + slugs[1])
+            edited_other = self.patch_json(base + "/" + slugs[1], {"cardTitle": "UNPUBLISHED QA CARD"}, other["ETag"])
+            self.assertEqual(edited_other.status_code, 200, edited_other.content)
+            before = self.client.get(base)
+            old_release = str(ActiveRelease.objects.get(pk="active").release_id)
+            reverse = list(reversed(slugs))
+            changed = self.patch_json(base + "/order", {"slugs": reverse}, before["ETag"])
+            self.assertEqual(changed.status_code, 200, changed.content)
+            self.assertEqual([row["slug"] for row in changed.json()["data"]], reverse)
+            self.assertEqual(self.patch_json(base + "/order", {"slugs": slugs}, before["ETag"]).status_code, 409)
+            self.assertEqual([row["slug"] for row in self.client.get(public).json()["data"]], slugs)
+            self.assertEqual(self.post(base + "/publish-order", before["ETag"]).status_code, 409)
+            published = self.post(base + "/publish-order", changed["ETag"])
+            self.assertEqual(published.status_code, 200, published.content)
+            self.assertEqual([row["slug"] for row in self.client.get(public).json()["data"]], reverse)
+            self.assertEqual([row["slug"] for row in self.client.get(public, {"release": old_release}).json()["data"]], slugs)
+            republished_other = next(row for row in self.client.get(public).json()["data"] if row["slug"] == slugs[1])
+            self.assertEqual(republished_other["cardTitle"] if kind == "services" else republished_other["title"],
+                             original_card["cardTitle"] if kind == "services" else original_card["title"])
+            first = self.client.get(base + "/" + slugs[0])
+            self.assertEqual(self.post(base + "/" + slugs[0] + "/publish", first["ETag"]).status_code, 200)
+            still_private = next(row for row in self.client.get(public).json()["data"] if row["slug"] == slugs[1])
+            self.assertEqual(still_private["cardTitle"] if kind == "services" else still_private["title"],
+                             original_card["cardTitle"] if kind == "services" else original_card["title"])
+
+    def test_collection_draft_addition_and_archive_do_not_change_public_until_publish(self):
+        for kind, media_field in (("partners", "logo"), ("industries", "image"), ("testimonials", "portrait")):
+            url = f"/api/v1/admin/{kind}"
+            before = self.client.get(url)
+            old_release = str(ActiveRelease.objects.get(pk="active").release_id)
+            original_count = self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"]
+            item = before.json()["data"][0]
+            if kind == "partners":
+                payload = {"displayName": "QA Partner", "target": None, media_field: item[media_field]}
+            elif kind == "industries":
+                payload = {"titleLines": ["QA Industry"], media_field: item[media_field]}
+            else:
+                payload = {"quote": "QA quote", "displayName": "QA Person", "attribution": "QA Role", media_field: item[media_field]}
+            created = self.client.post(url, json.dumps(payload), content_type="application/json",
+                                       HTTP_IF_MATCH=before["ETag"], HTTP_X_CSRFTOKEN=self.token)
+            self.assertEqual(created.status_code, 201, created.content)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count)
+            collection = self.client.get(url)
+            self.assertEqual(self.post(url + "/publish", collection["ETag"]).status_code, 200)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count + 1)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}", {"release": old_release}).json()["meta"]["total"], original_count)
+            detail = self.client.get(url + "/" + created.json()["data"]["id"])
+            removed = self.client.delete(url + "/" + created.json()["data"]["id"], HTTP_IF_MATCH=detail["ETag"], HTTP_X_CSRFTOKEN=self.token)
+            self.assertEqual(removed.status_code, 200, removed.content)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count + 1)
+            self.assertEqual(self.post(url + "/publish", self.client.get(url)["ETag"]).status_code, 200)
+            self.assertEqual(self.client.get(f"/api/v1/public/{kind}").json()["meta"]["total"], original_count)
 
     def test_draft_validation_and_collection_reference_repair(self):
         section_url = "/api/v1/admin/pages/home/sections/core_services"

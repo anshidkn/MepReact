@@ -42,13 +42,15 @@ main p { text-wrap: pretty; }
   white-space: normal;
 }
 
-.home-hero-dots { gap: 0; }
+.home-hero-dots { gap: 0; width: max-content; max-width: calc(100vw - 32px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.home-hero-dots::-webkit-scrollbar { display: none; }
 .home-hero-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
+  flex: 0 0 44px;
   background: transparent;
   border: 0;
 }

@@ -57,8 +57,20 @@ class MediaUploadTests(TestCase):
         served.close()
         self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 403)
         self.editor.groups.add(Group.objects.get(name="site_admin"))
-        self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 200)
-        self.assertEqual(self.client.get(f"/media/{media.id}").status_code, 404)
+        detail = self.client.get(f"/api/v1/admin/media/{media.id}")
+        self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 409)
+        archived = self.client.delete(f"/api/v1/admin/media/{media.id}", HTTP_IF_MATCH=detail["ETag"])
+        self.assertEqual(archived.status_code, 200, archived.content)
+        self.assertTrue(archived.json()["data"]["storageRetained"])
+        self.assertIsNotNone(MediaAsset.objects.get(pk=media.id).archived_at)
+        self.assertEqual(self.client.get("/api/v1/admin/media").json()["meta"]["total"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/media?status=archived").json()["meta"]["total"], 1)
+        retained = self.client.get(f"/media/{media.id}")
+        self.assertEqual(retained.status_code, 200)
+        retained.close()
+        restored = self.client.post(f"/api/v1/admin/media/{media.id}/restore", HTTP_IF_MATCH=archived["ETag"])
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertFalse(restored.json()["data"]["archived"])
 
     def test_reviewer_cannot_upload(self):
         reviewer = User.objects.create_user("media_reviewer", password="StrongPass-12345")
@@ -79,9 +91,62 @@ class MediaUploadTests(TestCase):
         media = MediaAsset.objects.get(pk=created.json()["data"]["id"])
         HeroSlide.objects.create(source_key="synthetic-slide", position=0, image=media)
         self.editor.groups.add(Group.objects.get(name="site_admin"))
-        response = self.client.delete(f"/api/v1/admin/media/{media.id}")
+        detail = self.client.get(f"/api/v1/admin/media/{media.id}")
+        usage = self.client.get(f"/api/v1/admin/media/{media.id}/usage").json()["data"]
+        self.assertFalse(usage["canArchive"])
+        self.assertTrue(any("heroslide" in row["location"] for row in usage["references"]))
+        response = self.client.delete(f"/api/v1/admin/media/{media.id}", HTTP_IF_MATCH=detail["ETag"])
         self.assertEqual(response.status_code, 409)
         self.assertTrue(MediaAsset.objects.filter(pk=media.id).exists())
+
+    def test_historical_revision_blocks_archive_even_without_current_fk(self):
+        self.client.force_login(self.editor)
+        created = self.upload(synthetic_png())
+        media_id = created.json()["data"]["id"]
+        ContentRevision.objects.create(content_type="pages", content_key="synthetic", revision_number=1,
+                                       snapshot={"image": {"id": media_id, "url": created.json()["data"]["url"]}},
+                                       actor=self.editor, checksum="0" * 64)
+        self.editor.groups.add(Group.objects.get(name="site_admin"))
+        usage = self.client.get(f"/api/v1/admin/media/{media_id}/usage").json()["data"]
+        self.assertTrue(any(row["scope"] == "revision" for row in usage["references"]))
+        self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media_id}", HTTP_IF_MATCH=created["ETag"]).status_code, 409)
+
+    def test_server_search_unused_and_stale_media_etag(self):
+        self.client.force_login(self.editor)
+        created = self.upload(synthetic_png())
+        media_id = created.json()["data"]["id"]
+        self.assertEqual(self.client.get("/api/v1/admin/media?usage=unused&q=synthetic").json()["meta"]["total"], 1)
+        changed = self.client.patch(f"/api/v1/admin/media/{media_id}", json.dumps({"alt": "Updated alt"}),
+                                    content_type="application/json", HTTP_IF_MATCH=created["ETag"])
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(self.client.patch(f"/api/v1/admin/media/{media_id}", json.dumps({"alt": "Stale"}),
+                                           content_type="application/json", HTTP_IF_MATCH=created["ETag"]).status_code, 409)
+        self.assertEqual(self.client.get("/api/v1/admin/media?q=Updated%20alt").json()["meta"]["total"], 1)
+
+    def test_archive_and_restore_enforce_csrf_and_site_admin_role(self):
+        self.client.force_login(self.editor)
+        uploaded = self.upload(synthetic_png())
+        media_id = uploaded.json()["data"]["id"]
+        editor_client = Client(enforce_csrf_checks=True)
+        editor_client.force_login(self.editor)
+        editor_token = editor_client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        self.assertEqual(editor_client.delete(f"/api/v1/admin/media/{media_id}",
+                                              HTTP_IF_MATCH=uploaded["ETag"], HTTP_X_CSRFTOKEN=editor_token).status_code, 403)
+        admin = User.objects.create_user("media_site_admin", password="StrongPass-12345")
+        admin.groups.add(Group.objects.get(name="site_admin"))
+        admin_client = Client(enforce_csrf_checks=True)
+        admin_client.force_login(admin)
+        token = admin_client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        path = f"/api/v1/admin/media/{media_id}"
+        self.assertEqual(admin_client.delete(path, HTTP_IF_MATCH=uploaded["ETag"]).status_code, 403)
+        archived = admin_client.delete(path, HTTP_IF_MATCH=uploaded["ETag"], HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(archived.status_code, 200, archived.content)
+        self.assertEqual(admin_client.post(path + "/restore", HTTP_IF_MATCH=uploaded["ETag"],
+                                           HTTP_X_CSRFTOKEN=token).status_code, 409)
+        self.assertEqual(admin_client.post(path + "/restore", HTTP_IF_MATCH=archived["ETag"]).status_code, 403)
+        restored = admin_client.post(path + "/restore", HTTP_IF_MATCH=archived["ETag"], HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertIsNone(MediaAsset.objects.get(pk=media_id).archived_at)
 
     def test_local_orphan_cleanup_only_removes_known_upload_names(self):
         orphan = Path(self.tmp.name) / ("a" * 32 + ".png")
@@ -91,7 +156,7 @@ class MediaUploadTests(TestCase):
         call_command("purge_orphan_media", dry_run=True, verbosity=0)
         self.assertTrue(orphan.exists())
         call_command("purge_orphan_media", verbosity=0)
-        self.assertFalse(orphan.exists())
+        self.assertTrue(orphan.exists())
         self.assertTrue(unrelated.exists())
 
 

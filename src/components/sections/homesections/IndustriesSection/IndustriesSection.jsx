@@ -2,7 +2,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
 import './IndustriesSection.css';
-import { CmsHeading, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const IndustriesSection = ({
   industrySlideImage1,
@@ -41,7 +41,7 @@ const IndustriesSection = ({
 
   // Duplicate the array for seamless infinite scroll
   if (section && !section.enabled) return null;
-  const cards = cms ? referenced(cms.collections.industries, section.recordRefs.industryIds).map((item) => ({ title: item.titleLines, image: item.image })) : industries;
+  const cards = cms ? cms.collections.industries.map((item) => ({ title: item.titleLines, image: item.image })) : industries;
   const duplicatedIndustries = [...cards, ...cards];
 
   return (

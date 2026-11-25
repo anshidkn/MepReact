@@ -200,6 +200,7 @@ function ResourceList({ resource, title }) {
   const permissions = useContext(PermissionContext);
   const items = orderDraft || rows(remote.data);
   const isCollection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
+  const isDomainList = ['services', 'projects'].includes(resource);
   const move = (index, direction) => {
     const next = [...items];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
@@ -209,29 +210,30 @@ function ResourceList({ resource, title }) {
     setAction('Saving order…'); setActionError(false);
     try {
       if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before ordering.');
-      await adminRequest(`/${resource}/order`, { method: 'PATCH', body: { ids: items.map((item) => item.id) }, etag: remote.etag });
+      await adminRequest(`/${resource}/order`, { method: 'PATCH', body: isDomainList
+        ? { slugs: items.map((item) => item.slug) } : { ids: items.map((item) => item.id) }, etag: remote.etag });
       setOrderDraft(null); await reload(); setAction('Order saved.');
     } catch (error) { setAction(error.message); setActionError(true); }
   };
-  return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p></div>
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p>{resource === 'hero-slides' && <p>Slide images and their order are published here. The heading, description, and button are shared across slides and are edited in the Home hero section.</p>}</div>
     {resource !== 'media' && <div className="admin-toolbar"><Link className="admin-action-link" to={`/${resource}/new`}>Add {singularResource(title)}</Link></div>}
-    {isCollection && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={async () => {
+    {(isCollection || isDomainList) && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={async () => {
       if (!window.confirm(`Publish the current ${title.toLowerCase()} collection?`)) return;
       setAction('Publishing…'); setActionError(false);
       try {
         if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before publishing.');
-        await adminRequest(`/${resource}/publish`, { method: 'POST', etag: remote.etag }); await reload(); setAction('Collection published.');
+        await adminRequest(`/${resource}/${isDomainList ? 'publish-order' : 'publish'}`, { method: 'POST', etag: remote.etag }); await reload(); setAction(isDomainList ? 'List order published.' : 'Collection published.');
       }
       catch (error) { setAction(error.message); setActionError(true); }
-    }}>Publish collection</button>}</div>}
-    {isCollection && action && <Notice state={actionError ? 'error' : 'success'}>{action}</Notice>}
+    }}>{isDomainList ? 'Publish list order' : 'Publish collection'}</button>}</div>}
+    {(isCollection || isDomainList) && action && <Notice state={actionError ? 'error' : 'success'}>{action}</Notice>}
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
       const id = item.slug || item.id;
       const name = item.cardTitle || item.title || item.displayName || item.name || item.originalFilename || id;
       return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
-        {isCollection && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
+        {(isCollection || isDomainList) && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
     })}</div> : <div className="admin-panel">No records are available.</div>)}
   </>;
 }
@@ -283,7 +285,7 @@ function withGalleryAlt(endpoint, data) {
   return { ...data, gallery: data.gallery.map((item) => ({ ...item, altOverride: item.altOverride ?? item.media?.alt ?? '' })) };
 }
 
-function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload, embedded = false, schemaOverride }) {
+function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload, embedded = false, schemaOverride, onSaved }) {
   const permissions = useContext(PermissionContext);
   const navigate = useNavigate();
   const allowPublish = canPublish && permissions.includes('content.publish');
@@ -301,7 +303,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const schema = schemaOverride || editorSchema(endpoint);
   const dirty = Boolean(original && draft && Object.keys(editablePatch(original, draft)).length);
   const approvedCopyPending = Boolean(original?.content && !original.content.formCopy && current?.content?.formCopy);
-  const canSave = dirty || approvedCopyPending;
+  const canSave = !original?.archived && (dirty || approvedCopyPending);
   const mediaPoint = editableFields && current?.focalPoint;
   const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
@@ -331,6 +333,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
       if (!remote.etag && !editableFields) throw new Error('The server did not provide a draft ETag. Reload before saving.');
       await adminRequest(endpoint, { method: 'PATCH', body: patch, etag: remote.etag });
       setDraft(null); await reload();
+      onSaved?.();
       setFieldErrors({});
       setNotice({ state: 'success', message: 'Draft saved.' });
     } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
@@ -346,10 +349,10 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
     } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
   };
   const remove = async () => {
-    if (!window.confirm(`Archive or delete ${title}? Referenced published content will remain protected.`)) return;
+    if (!window.confirm(`Archive ${title}? Referenced published content will remain protected.`)) return;
     setNotice({ state: 'pending', message: 'Removing record…' });
     try {
-      if (!remote.etag && !editableFields) throw new Error('The server did not provide an item ETag. Reload before removing.');
+      if (!remote.etag) throw new Error('The server did not provide an item ETag. Reload before removing.');
       await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
       navigate(`/${endpoint.split('/')[1]}`, { replace: true });
     } catch (error) { setNotice({ state: 'error', message: error.message }); }
@@ -407,18 +410,23 @@ function PageEditor() {
 }
 
 function MediaLibrary() {
+  const pageSize = 12;
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
+  const [libraryNotice, setLibraryNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('all');
+  const [status, setStatus] = useState('active');
+  const [usageFilter, setUsageFilter] = useState('all');
   const [selected, setSelected] = useState(null);
-  const [remote, reload] = useRemote(`/media?limit=48&offset=${offset}`);
+  const [mediaVersion, setMediaVersion] = useState(0);
+  const [usageVersion, setUsageVersion] = useState(0);
+  const [remote, reload] = useRemote(`/media?limit=${pageSize}&offset=${offset}&q=${encodeURIComponent(search)}&kind=${kind}&status=${status}&usage=${usageFilter}`);
   const items = rows(remote.data);
-  const filtered = items.filter((item) => (kind === 'all' || item.kind === kind) && `${item.originalFilename || ''} ${item.alt || ''}`.toLowerCase().includes(search.toLowerCase()));
   const send = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -428,17 +436,48 @@ function MediaLibrary() {
     catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   };
-  return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div>
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div><Notice state="success">{libraryNotice}</Notice>
     <details className="admin-panel admin-upload-disclosure"><summary className="admin-action-link">Upload media</summary><form className="admin-upload" onSubmit={send}><label htmlFor="media-file">Image file</label><input id="media-file" type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <label htmlFor="media-alt">Alternative text</label><input id="media-alt" required value={alt} onChange={(event) => setAlt(event.target.value)} />
       <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><p role="status">{message}</p></form></details>
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading media…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search loaded media<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => setKind(event.target.value)}><option value="all">All types</option><option value="public_image">Public images</option><option value="logo">Logos</option></select></label></div>
-      {filtered.length ? <div className="admin-media-grid">{filtered.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}</span></button>)}</div> : <p>{items.length ? 'No loaded media matches these filters.' : 'No media assets are available.'}</p>}
-      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - 48); setSelected(null); }}>Previous</button><span>{offset + 1}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + 48); setSelected(null); }}>Next</button></div></section>
-      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={selected} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded /><p className="admin-muted">Image bytes are immutable. Upload a new file, then select it in a page or collection editor to replace an association. The API does not yet provide usage references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview and edit its metadata.</p><p className="admin-muted">Usage references are not exposed by the current API.</p></div>}</section></div>}
+    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Public images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="unused">Unused uploads</option></select></label></div>
+      {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}{item.archived ? ' · Archived' : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
+      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); setLibraryNotice('Media metadata saved.'); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={(action) => { setLibraryNotice(`${action} complete. Stored image bytes were retained.`); setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
   </>;
+}
+
+function MediaManagement({ mediaId, onChanged }) {
+  const permissions = useContext(PermissionContext);
+  const [media, reloadMedia] = useRemote(`/media/${mediaId}`);
+  const [usage, reloadUsage] = useRemote(`/media/${mediaId}/usage`);
+  const [notice, setNotice] = useState({ state: '', text: '' });
+  const [busy, setBusy] = useState(false);
+  const manage = async (restore) => {
+    const verb = restore ? 'Restore' : 'Archive';
+    if (!window.confirm(restore ? 'Restore this uploaded image to the active library?' : 'Archive this unused upload? The stored image bytes will be retained.')) return;
+    setBusy(true); setNotice({ state: '', text: '' });
+    try {
+      if (!media.etag) throw new Error('The media ETag is unavailable. Reload before changing it.');
+      await adminRequest(`/media/${mediaId}${restore ? '/restore' : ''}`, { method: restore ? 'POST' : 'DELETE', etag: media.etag });
+      await Promise.all([reloadMedia(), reloadUsage(), onChanged?.(verb)]);
+      setNotice({ state: 'success', text: `${verb} complete. Stored image bytes were retained.` });
+    } catch (error) { setNotice({ state: 'error', text: error.message, status: error.status }); }
+    finally { setBusy(false); }
+  };
+  return <section className="admin-panel admin-media-usage"><h2>Where this image is used</h2>
+    {usage.state === 'loading' && <p role="status">Checking image references…</p>}
+    {usage.state === 'error' && <Notice state="error" retry={reloadUsage}>{usage.error}</Notice>}
+    {usage.state === 'ready' && <><p>{usage.data.count ? `${usage.data.count} draft or retained publication/revision references` : 'No draft or retained publication/revision references.'}</p>
+      {usage.data.references.length > 0 && <ul>{usage.data.references.map((reference, index) => <li key={`${reference.location}-${index}`}><strong>{label(reference.scope)}</strong> · {reference.location}</li>)}</ul>}
+      <p className="admin-muted">{usage.data.storagePolicy}</p></>}
+    {permissions.includes('staff.manage') && media.state === 'ready' && (media.data.archived
+      ? <button type="button" disabled={busy} onClick={() => manage(true)}>Restore archived image</button>
+      : <button type="button" disabled={busy || !usage.data?.canArchive} onClick={() => manage(false)}>Archive unused upload</button>)}
+    <Notice state={notice.state} retry={notice.status === 409 ? () => { reloadMedia(); reloadUsage(); setNotice({ state: '', text: '' }); } : undefined} retryLabel="Reload media version">{notice.text}</Notice>
+  </section>;
 }
 
 const siteSchema = editorSchema('/site');
@@ -665,8 +704,10 @@ function RecordRoute({ resource }) {
   const { id } = useParams();
   const endpoint = `/${resource}/${pathPart(id)}`;
   const collection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
-  const permissions = useContext(PermissionContext);
-  return <RecordEditor key={endpoint} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} canDelete={resource !== 'media' || permissions.includes('staff.manage')} />;
+  const [mediaVersion, setMediaVersion] = useState(0);
+  const [usageVersion, setUsageVersion] = useState(0);
+  return <><RecordEditor key={`${endpoint}-${mediaVersion}`} endpoint={endpoint} title={`${label(resource)} · ${id}`} publishEndpoint={collection ? `/${resource}` : endpoint} canPublish={resource !== 'media'} editableFields={resource === 'media' ? ['alt', 'focalPoint'] : undefined} canDelete={resource !== 'media'} onSaved={resource === 'media' ? () => setUsageVersion((value) => value + 1) : undefined} />
+    {resource === 'media' && <MediaManagement key={`${id}-${usageVersion}`} mediaId={id} onChanged={() => setMediaVersion((value) => value + 1)} />}</>;
 }
 
 function Permission({ allowed, children }) {

@@ -22,15 +22,21 @@ from services.models import Service
 COLLECTION_KEYS = ("hero-slides:all", "partners:all", "industries:all", "testimonials:all")
 
 
-def required_keys():
+def required_keys(revision_map=None):
     keys = ["site:site", *("pages:" + key for key in REGISTRY),
             "services:all", "projects:all", *COLLECTION_KEYS]
-    if ActiveRelease.objects.exists():
-        keys.extend("services:" + slug for slug in PublishedContent.objects.filter(content_type="services").exclude(content_key="all").values_list("content_key", flat=True))
-        keys.extend("projects:" + slug for slug in PublishedContent.objects.filter(content_type="projects").exclude(content_key="all").values_list("content_key", flat=True))
-    else:
+    if revision_map is None:
         keys.extend("services:" + slug for slug in Service.objects.filter(archived=False, visible=True).values_list("slug", flat=True))
         keys.extend("projects:" + slug for slug in Project.objects.filter(archived=False, visible=True).values_list("slug", flat=True))
+    else:
+        for kind in ("services", "projects"):
+            revision = ContentRevision.objects.filter(pk=revision_map.get(kind + ":all")).first()
+            if revision:
+                snapshot = revision.snapshot
+                listed = snapshot.get("_public", snapshot) if isinstance(snapshot, dict) else snapshot
+                if not isinstance(listed, list):
+                    raise ValidationError({"release": f"Invalid published {kind} list."})
+                keys.extend(kind + ":" + item["slug"] for item in listed)
     return keys
 
 
@@ -47,7 +53,7 @@ def create_revision(content_key, snapshot, actor):
     revision = ContentRevision.objects.create(
         content_type=kind, content_key=key,
         revision_number=latest.revision_number + 1 if latest else 1,
-        snapshot=snapshot, schema_version="1.0.1", actor=actor, checksum=checksum(snapshot),
+        snapshot=snapshot, schema_version="1.0.2", actor=actor, checksum=checksum(snapshot),
     )
     PublishedContent.objects.update_or_create(content_type=kind, content_key=key,
                                                defaults={"revision": revision, "published_by": actor})
@@ -55,9 +61,13 @@ def create_revision(content_key, snapshot, actor):
 
 
 def validate_map(revision_map):
-    missing = set(required_keys()) - set(revision_map)
+    required = set(required_keys(revision_map))
+    missing = required - set(revision_map)
     if missing:
         raise ValidationError({"release": f"Incomplete release map: {', '.join(sorted(missing))}"})
+    excess = {key for key in revision_map if key.startswith(("services:", "projects:")) and key not in required}
+    if excess:
+        raise ValidationError({"release": f"Unlisted detail routes in release map: {', '.join(sorted(excess))}"})
     snapshots = {}
     for key, revision_id in revision_map.items():
         revision = ContentRevision.objects.filter(pk=revision_id).first()
@@ -67,23 +77,8 @@ def validate_map(revision_map):
     snapshots = {key: value.get("_public", value) if isinstance(value, dict) else value for key, value in snapshots.items()}
     for snapshot in snapshots.values():
         canonicalize_media(snapshot, historical=True)
-    for key, snapshot in snapshots.items():
-        if not key.startswith("pages:"):
-            continue
-        for section in snapshot["sections"]:
-            refs = section["recordRefs"]
-            for slug in refs.get("serviceSlugs", []):
-                if "services:" + slug not in revision_map or slug not in {item["slug"] for item in snapshots["services:all"]}:
-                    raise ValidationError({"recordRefs": f"Unpublished service: {slug}"})
-            for slug in refs.get("projectSlugs", []):
-                if "projects:" + slug not in revision_map or slug not in {item["slug"] for item in snapshots["projects:all"]}:
-                    raise ValidationError({"recordRefs": f"Unpublished project: {slug}"})
-            for name, collection_key in (("slideIds", "hero-slides:all"), ("partnerDisplayIds", "partners:all"),
-                                         ("industryIds", "industries:all"), ("testimonialIds", "testimonials:all")):
-                if name in refs:
-                    available = {item["id"] for item in snapshots[collection_key]}
-                    if any(item_id not in available for item_id in refs[name]):
-                        raise ValidationError({"recordRefs": f"Unpublished {name} reference"})
+    # Legacy fixed page lists remain in immutable revisions. Separately
+    # published collections determine visible membership and order.
 
 
 def create_release(revision_map, actor, action):
@@ -92,6 +87,23 @@ def create_release(revision_map, actor, action):
     ActiveRelease.objects.update_or_create(key="active", defaults={"release": release})
     AuditEvent.objects.create(actor=actor, action=action, target_type="release", target_key=str(release.id))
     return release
+
+
+def published_list(revision_map, kind):
+    revision = ContentRevision.objects.get(pk=revision_map[f"{kind}:all"])
+    return deepcopy(revision.snapshot.get("_public", revision.snapshot)
+                    if isinstance(revision.snapshot, dict) else revision.snapshot)
+
+
+def reordered_published_list(revision_map, kind):
+    """Change sequence only; preserve each already-published card payload."""
+    rows = published_list(revision_map, kind)
+    model = Service if kind == "services" else Project
+    positions = dict(model.objects.filter(slug__in=[row["slug"] for row in rows]).values_list("slug", "position"))
+    rows.sort(key=lambda row: (positions.get(row["slug"], row["order"]), row["order"]))
+    for position, row in enumerate(rows):
+        row["order"] = position
+    return rows
 
 
 @transaction.atomic
@@ -114,13 +126,29 @@ def publish(content_key, actor):
     if pointer is None:
         raise ValidationError("Initial baseline promotion is required first.")
     revision_map = deepcopy(pointer.release.revision_map)
-    keys = [content_key]
-    if content_key.startswith("services:") and content_key != "services:all":
-        keys.append("services:all")
-    if content_key.startswith("projects:") and content_key != "projects:all":
-        keys.append("projects:all")
-    for key in keys:
-        revision_map[key] = str(create_revision(key, aggregate_data(key), actor).id)
+    if content_key.startswith(("services:", "projects:")) and not content_key.endswith(":all"):
+        kind, slug = content_key.split(":", 1)
+        model = Service if kind == "services" else Project
+        item = model.objects.get(slug=slug)
+        rows = published_list(revision_map, kind)
+        if item.archived or not item.visible:
+            PublishedContent.objects.filter(content_type=kind, content_key=slug).delete()
+            revision_map.pop(content_key, None)
+            rows = [row for row in rows if row["slug"] != slug]
+        else:
+            revision_map[content_key] = str(create_revision(content_key, aggregate_data(content_key), actor).id)
+            updated = next(row for row in aggregate_data(kind + ":all") if row["slug"] == slug)
+            rows = [updated if row["slug"] == slug else row for row in rows]
+            if not any(row["slug"] == slug for row in rows):
+                rows.append(updated)
+        for position, row in enumerate(rows):
+            row["order"] = position
+        revision_map[kind + ":all"] = str(create_revision(kind + ":all", rows, actor).id)
+    elif content_key in ("services:all", "projects:all"):
+        kind = content_key.split(":", 1)[0]
+        revision_map[content_key] = str(create_revision(content_key, reordered_published_list(revision_map, kind), actor).id)
+    else:
+        revision_map[content_key] = str(create_revision(content_key, aggregate_data(content_key), actor).id)
     return create_release(revision_map, actor, "publish")
 
 

@@ -26,7 +26,8 @@ try {
     if (endpoint === 'site' && pin === 'release-1') return route.fulfill({ status: 410, contentType: 'application/json', body: JSON.stringify({ error: { code: 'release_expired', message: 'Release expired' } }) });
     const releaseId = primaryReads > 1 ? 'release-2' : 'release-1';
     const data = endpoint === 'site' ? { brand: {} } : /^(hero-slides|partners|industries|testimonials|services|projects)$/.test(endpoint) ? [] : endpoint.startsWith('pages/') ? { key: endpoint.split('/')[1], sections: [] } : { slug: endpoint.split('/')[1], sections: [] };
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data, meta: { apiVersion: '1.0.0', releaseId } }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data, meta: { apiVersion: '1.0.0', releaseId,
+      ...(/^(hero-slides|partners|industries|testimonials|services|projects)$/.test(endpoint) ? { total: 0 } : {}) } }) });
   });
   await page.goto(harness);
   await page.evaluate(() => {
