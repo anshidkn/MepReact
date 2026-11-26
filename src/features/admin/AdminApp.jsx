@@ -192,6 +192,52 @@ function SectionDirectory() {
   </>;
 }
 
+function HeroSlideThumbnail({ image }) {
+  const [failedUrl, setFailedUrl] = useState('');
+  return <div className="admin-hero-slide-thumb">{image?.url && image.url !== failedUrl
+    ? <img src={adminMediaUrl(image.url)} alt="" loading="lazy" onError={() => setFailedUrl(image.url)} style={image.focalPoint ? { objectPosition: `${image.focalPoint.x * 100}% ${image.focalPoint.y * 100}%` } : undefined} />
+    : <span role="img" aria-label="Slide preview unavailable">Preview unavailable</span>}</div>;
+}
+
+function useHeroSlideDetails(resource, data) {
+  const [details, setDetails] = useState({ filenames: {}, publication: 'loading', published: [] });
+  useEffect(() => {
+    if (resource !== 'hero-slides' || !Array.isArray(data)) return undefined;
+    let active = true;
+    const ids = [...new Set(data.map((item) => item.image?.id).filter(Boolean))];
+    const loadPublished = async () => {
+      const result = [];
+      let release = '';
+      for (let offset = 0; ; offset += 50) {
+        const query = new URLSearchParams({ limit: '50', offset: String(offset) });
+        if (release) query.set('release', release);
+        const response = await fetch(`/api/v1/public/hero-slides?${query}`, { credentials: 'same-origin', cache: 'no-store' });
+        if (!response.ok) throw new Error('Published slides unavailable');
+        const payload = await response.json();
+        if (!Array.isArray(payload.data) || !Number.isInteger(payload.meta?.total)) throw new Error('Published slide response is invalid');
+        release = payload.meta.releaseId;
+        result.push(...payload.data);
+        if (result.length >= payload.meta.total) return result;
+        if (!payload.data.length) throw new Error('Published slide collection is incomplete');
+      }
+    };
+    Promise.allSettled([
+      Promise.all(ids.map(async (id) => {
+        try { return [id, (await adminRequest(`/media/${pathPart(id)}`)).data?.originalFilename || '']; }
+        catch { return [id, '']; }
+      })),
+      loadPublished(),
+    ]).then(([media, published]) => {
+      if (!active) return;
+      setDetails({ filenames: media.status === 'fulfilled' ? Object.fromEntries(media.value) : {},
+        publication: published.status === 'fulfilled' ? 'ready' : 'unavailable',
+        published: published.status === 'fulfilled' ? published.value : [] });
+    });
+    return () => { active = false; };
+  }, [resource, data]);
+  return details;
+}
+
 function ResourceList({ resource, title }) {
   const [remote, reload] = useRemote(`/${resource}`);
   const [action, setAction] = useState('');
@@ -201,6 +247,7 @@ function ResourceList({ resource, title }) {
   const items = orderDraft || rows(remote.data);
   const isCollection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
   const isDomainList = ['services', 'projects'].includes(resource);
+  const slideDetails = useHeroSlideDetails(resource, remote.data);
   const move = (index, direction) => {
     const next = [...items];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
@@ -213,6 +260,16 @@ function ResourceList({ resource, title }) {
       await adminRequest(`/${resource}/order`, { method: 'PATCH', body: isDomainList
         ? { slugs: items.map((item) => item.slug) } : { ids: items.map((item) => item.id) }, etag: remote.etag });
       setOrderDraft(null); await reload(); setAction('Order saved.');
+    } catch (error) { setAction(error.message); setActionError(true); }
+  };
+  const archiveSlide = async (item, index) => {
+    if (!window.confirm(`Archive slide ${index + 1} from the draft? The public website keeps its current slides until you publish the collection.`)) return;
+    setAction('Archiving slide…'); setActionError(false);
+    try {
+      const current = await adminRequest(`/hero-slides/${pathPart(item.id)}`);
+      if (!current.etag) throw new Error('The server did not provide a slide ETag. Reload before archiving.');
+      await adminRequest(`/hero-slides/${pathPart(item.id)}`, { method: 'DELETE', etag: current.etag });
+      await reload(); setAction('Slide archived in the draft. Publish the collection to update the website.');
     } catch (error) { setAction(error.message); setActionError(true); }
   };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p>{resource === 'hero-slides' && <p>Slide images and their order are published here. The heading, description, and button are shared across slides and are edited in the Home hero section.</p>}</div>
@@ -232,7 +289,20 @@ function ResourceList({ resource, title }) {
     {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
       const id = item.slug || item.id;
       const name = item.cardTitle || item.title || item.displayName || item.name || item.originalFilename || id;
-      return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
+       if (resource === 'hero-slides') {
+         const imageLabel = item.image?.alt?.trim() || slideDetails.filenames[item.image?.id] || 'Unlabeled image';
+         const publishedIndex = slideDetails.published.findIndex((entry) => entry.id === item.id);
+         const publication = slideDetails.publication === 'unavailable' ? 'Publication status unavailable'
+           : slideDetails.publication === 'loading' ? 'Checking publication…'
+             : publishedIndex < 0 ? 'Not published'
+               : publishedIndex !== index || slideDetails.published[publishedIndex]?.image?.id !== item.image?.id ? 'Draft changes pending' : 'Published';
+         return <div className="admin-list-card admin-hero-slide-card" key={id}>
+           <HeroSlideThumbnail image={item.image} />
+           <div className="admin-hero-slide-info"><strong>Slide {index + 1}</strong><span className="admin-hero-slide-label">{imageLabel}</span><span className="admin-hero-slide-status">{publication}</span></div>
+           <div className="admin-item-actions"><Link to={`/${resource}/${pathPart(id)}`} aria-label={`Edit slide ${index + 1} image: ${imageLabel}`}>Edit image</Link><button type="button" aria-label={`Move slide ${index + 1} up: ${imageLabel}`} disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" aria-label={`Move slide ${index + 1} down: ${imageLabel}`} disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button><button type="button" aria-label={`Archive slide ${index + 1}: ${imageLabel}`} disabled={Boolean(orderDraft) || items.length <= 1} onClick={() => archiveSlide(item, index)}>Archive</button></div>
+         </div>;
+       }
+       return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
         {(isCollection || isDomainList) && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
     })}</div> : <div className="admin-panel">No records are available.</div>)}
   </>;
