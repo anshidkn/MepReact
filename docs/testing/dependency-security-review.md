@@ -1,0 +1,11 @@
+# Production npm dependency triage — 27 November 2026
+
+Base: independently reviewed dynamic CMS candidate `a2b3b6ddd6c67ccfffd2efdd83ab096105a130fe`.
+
+`npm audit --omit=dev --json` on the base lockfile reported five affected production packages: four high and one moderate (`axios`, its transitive `follow-redirects` and `form-data`, `react-router`, and `react-router-dom`). This is a package advisory count, not five demonstrated application exploits. The original audit JSON is stored outside Git at `C:\Users\hp\Desktop\MEP\mep-dynamic-dependency-audit-20261127.json`.
+
+`axios` had no import or require reference in `src/` or `tests/`, so its direct dependency and transitive packages were removed. `react-router-dom` was advanced within major version 7 from locked 7.11.0 to locked 7.18.7; `react-router` resolved to the same version. No application route code changed. The revised lockfile was generated with `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`, then installed in this isolated worktree with `npm ci --ignore-scripts --no-audit --no-fund`. No lifecycle scripts ran.
+
+The revised `npm audit --omit=dev --json` reports **zero** production advisories (0 critical, high, moderate, low, or informational). The after-audit JSON is outside Git at `C:\Users\hp\Desktop\MEP\mep-dependency-security-audit-after.json`. Relevant advisory examples: [React Router SSR issue](https://github.com/advisories/GHSA-8v8x-cx79-35w7) and [follow-redirects credential forwarding](https://github.com/advisories/GHSA-r4q5-vmmm-2653). The production frontend is a client-side Vite build, but the lockfile was updated instead of relying on mode-specific advisory non-applicability.
+
+Executed on the revised dependency tree: `npm run lint`, `npm run build:render`, `npm run build:pages`, `npm run build:admin`, `node tests/frontend/public-artifact-check.mjs`, `node tests/frontend/admin-source-check.mjs`, and `node tests/frontend/editor-contract.mjs` — all PASS. Build log: `C:\Users\hp\Desktop\MEP\mep-dependency-security-checks.log` (outside Git). Final combined-candidate browser regression remains an independent QA gate after the hero-slide admin correction is integrated into a disposable worktree.
