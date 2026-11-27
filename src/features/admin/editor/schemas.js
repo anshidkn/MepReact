@@ -3,7 +3,7 @@ const text = (label) => ({ kind: 'text', label });
 const long = (label) => ({ kind: 'long', label });
 const bool = (label) => ({ kind: 'boolean', label });
 const number = (label) => ({ kind: 'number', label });
-const media = (label) => ({ kind: 'media', label });
+const media = (label, nullable = false) => ({ kind: 'media', label, nullable });
 const object = (label, fields) => ({ kind: 'object', label, fields });
 const array = (label, item, { create, removable = true } = {}) => ({ kind: 'array', label, item, create, removable });
 
@@ -15,7 +15,6 @@ const newOwnedTextItem = () => ({ order: 0, text: '' });
 const stat = object('Statistic', { number: text('Number'), labelLines: array('Label lines', text('Line'), { create: () => '' }) });
 const mediaSlots = (...names) => Object.fromEntries(names.map((name) => [name, media(name)]));
 const fields = (...names) => Object.fromEntries(names.map((name) => [name, name === 'body' || name === 'description' || name === 'detailedDescription' ? long(name) : text(name)]));
-const refs = (...names) => Object.fromEntries(names.map((name) => [name, array(name, text('ID or slug'), { removable: false })]));
 const card = (names, imageKey = 'image') => object('Card', { ...fields(...names), [imageKey]: media('Image') });
 const formField = object('Field copy', { label: text('Label'), placeholder: text('Placeholder'), helpText: long('Help text') });
 const formCopy = (names, actions) => object('Form copy', {
@@ -24,26 +23,26 @@ const formCopy = (names, actions) => object('Form copy', {
 });
 
 const sectionDefinitions = {
-  'home.hero': { content: { heading: heading(), body: long('Body'), action }, recordRefs: refs('slideIds') },
-  'home.partners': { recordRefs: refs('partnerDisplayIds') },
+  'home.hero': { content: { heading: heading(), body: long('Body'), action } },
+  'home.partners': {},
   'home.trusted_mep': { content: { heading: heading(), body: long('Body') }, media: mediaSlots('primary', 'decorative') },
   'home.why_choose_us': { content: { heading: heading(), items: array('Checklist items', textItem, { create: () => ({ id: crypto.randomUUID(), order: 0, text: '' }) }) }, media: mediaSlots('primary', 'secondary') },
   'home.core_services': { content: { heading: heading(), body: long('Body'), cards: array('Service cards', card(['title', 'subtitle', 'description']), { create: () => ({ id: crypto.randomUUID(), order: 0, title: '', subtitle: '', description: '', image: null }) }), action } },
-  'home.industries': { content: { heading: heading(), body: long('Body') }, media: mediaSlots('background'), recordRefs: refs('industryIds') },
+  'home.industries': { content: { heading: heading(), body: long('Body') }, media: mediaSlots('background') },
   'home.project_excellence': { content: { heading: heading(), body: long('Body'), cards: array('Project cards', object('Project card', { ...fields('title', 'description', 'target'), image: media('Image') }), { create: () => ({ id: crypto.randomUUID(), order: 0, title: '', description: '', image: null, target: '' }) }) } },
-  'home.testimonials': { content: { heading: heading() }, recordRefs: refs('testimonialIds') },
+  'home.testimonials': { content: { heading: heading() } },
   'about.intro': { content: { eyebrow: text('Eyebrow'), heading: heading(), body: long('Body') }, media: mediaSlots('primary') },
   'about.trusted_partner': { content: { eyebrow: text('Eyebrow'), heading: heading(), paragraphs: array('Paragraphs', long('Paragraph'), { create: () => '' }) }, media: mediaSlots('primary', 'background') },
   'about.mep_solutions': { content: { eyebrow: text('Eyebrow'), heading: heading(), cards: array('Solutions', object('Solution', { ...fields('title', 'subtitle', 'target'), icon: media('Icon') }), { create: () => ({ id: crypto.randomUUID(), order: 0, title: '', subtitle: '', target: '', icon: null }) }) }, media: mediaSlots('background') },
   'about.mission_vision_values': { content: { mission: object('Mission', { heading: heading(), body: long('Body') }), vision: object('Vision', { heading: heading(), body: long('Body') }), valuesHeading: heading('Values heading'), values: array('Values', object('Value', { ...fields('title', 'description') }), { create: () => ({ id: crypto.randomUUID(), order: 0, title: '', description: '' }) }) }, media: mediaSlots('mission', 'vision', 'background') },
   'services.hero': { content: { heading: heading(), showTabs: bool('Show tabs') }, media: mediaSlots('background', 'decoration') },
-  'services.grid': { recordRefs: refs('serviceSlugs') },
-  'projects.featured': { content: { heading: heading() }, recordRefs: refs('projectSlugs') },
+  'services.grid': {},
+  'projects.featured': { content: { heading: heading() } },
   'careers.why_join': { content: { heading: heading(), body: long('Body'), items: array('Reasons', textItem, { create: () => ({ id: crypto.randomUUID(), order: 0, text: '' }) }) }, media: mediaSlots('primary', 'background') },
   'careers.submit_resume': { content: { heading: heading(), formCopy: formCopy(['firstName', 'lastName', 'email', 'phone', 'expertise', 'experience', 'resume', 'message'], ['browseButtonLabel', 'selectedFileLabel', 'submitButtonLabel']) }, media: mediaSlots('primary', 'background') },
   'contact.here_to_help': { content: { heading: heading(), body: long('Body'), contact: object('Contact details', fields('address', 'phone', 'email', 'website')), map: object('Map', { lat: number('Latitude'), lng: number('Longitude') }) }, media: mediaSlots('background') },
   'contact.send_message': { content: { heading: heading(), body: long('Body'), formCopy: formCopy(['firstName', 'lastName', 'email', 'phone', 'company', 'message'], ['submitButtonLabel']) }, media: mediaSlots('primary') },
-  'service_detail.hero': { content: { heading: heading(), showTabs: bool('Show tabs') }, media: mediaSlots('background', 'decoration'), recordRefs: refs('serviceSlugs') },
+  'service_detail.hero': { content: { heading: heading(), showTabs: bool('Show tabs') }, media: mediaSlots('background', 'decoration') },
   'service_detail.detail': { content: { breadcrumbLabel: text('Breadcrumb label'), offersLabel: text('Offers label'), offersHeading: heading('Offers heading') }, media: mediaSlots('background'), recordRefs: { serviceSlug: text('Service slug') } },
   'project_detail.content': { content: { breadcrumbLabel: text('Breadcrumb label'), fixedHeading: heading('Fixed heading') }, recordRefs: { projectSlug: text('Project slug') } },
   'project_detail.scope': { content: { heading: heading() }, media: mediaSlots('background'), recordRefs: { projectSlug: text('Project slug') } },
@@ -67,7 +66,7 @@ const collection = {
   'hero-slides': { image: media('Slide image') },
   partners: { displayName: text('Display name'), target: text('Target'), logo: media('Logo') },
   industries: { titleLines: array('Title lines', text('Line'), { create: () => '' }), image: media('Image') },
-  testimonials: { quote: long('Quote'), displayName: text('Display name'), attribution: text('Attribution'), portrait: media('Portrait') },
+  testimonials: { quote: long('Quote'), displayName: text('Display name'), attribution: text('Attribution'), portrait: media('Portrait', true) },
 };
 const link = object('Link', { ...fields('label', 'path'), enabled: bool('Enabled'), children: array('Children', object('Child link', { ...fields('label', 'path'), enabled: bool('Enabled') }), { create: () => ({ id: crypto.randomUUID(), order: 0, label: '', path: '', enabled: true }) }) });
 const simpleLink = object('Link', { ...fields('label', 'path'), enabled: bool('Enabled') });

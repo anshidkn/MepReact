@@ -11,6 +11,7 @@ from accounts.views import parse_json, require_action
 from config.http import failure, success
 from content.admin_api import draft_response, list_etag, match, validation_response, CONFLICT
 from content.lifecycle import publish
+from content.domain_order import reorder, publish_order
 from content.models import ContentRevision, PublishedContent, SeedLedger
 from content.snapshots import detail_preview, project_data
 from projects.models import Project, ProjectGalleryItem, ProjectHighlight, ProjectScopeGroup, ProjectScopeItem
@@ -65,6 +66,8 @@ def validate_payload(payload, creating=False):
     allowed = set(FIELDS) | set(MEDIA_FIELDS) | CHILD_FIELDS | ({"slug"} if creating else set())
     if creating and not {"slug", "cardTitle", "cardImage", "mainImage", "title"}.issubset(payload):
         raise ValidationError({"project": ["Slug, title, and images are required."]})
+    if creating and payload.get("slug") in ("order", "publish-order"):
+        raise ValidationError({"slug": ["This slug is reserved for collection operations."]})
     if not payload or not set(payload).issubset(allowed):
         raise ValidationError({"project": ["Unknown or empty fields."]})
     if "visible" in payload and not isinstance(payload["visible"], bool):
@@ -154,6 +157,14 @@ def collection(request):
     return draft_response(admin_data(item), item, status=201)
 
 
+def order(request):
+    return reorder(request, "projects", Project, admin_data)
+
+
+def publish_list_order(request):
+    return publish_order(request, "projects", Project)
+
+
 @never_cache
 @require_http_methods(["GET", "PATCH", "DELETE"])
 def detail(request, slug):
@@ -225,7 +236,8 @@ def publish_project(request, slug):
             release = publish("projects:" + slug, request.user)
     except (ValidationError, ValueError, ObjectDoesNotExist) as exc:
         return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))
-    return success({"revisionId": release.revision_map["projects:" + slug], "releaseId": str(release.id),
+    return success({"revisionId": release.revision_map.get("projects:" + slug), "releaseId": str(release.id),
+                    "unpublished": "projects:" + slug not in release.revision_map,
                     "publishedAt": release.created_at.isoformat()})
 
 

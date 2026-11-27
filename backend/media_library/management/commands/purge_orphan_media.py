@@ -11,7 +11,7 @@ OBJECT_NAME = re.compile(r"^[0-9a-f]{32}\.(?:png|jpg|webp)$")
 
 
 class Command(BaseCommand):
-    help = "Remove unreferenced local development image objects; never operates on cloud storage."
+    help = "Report local image objects without a database row; physical deletion requires a separately reviewed retention workflow."
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true")
@@ -30,6 +30,4 @@ class Command(BaseCommand):
             if MediaAsset.objects.filter(provider="local", provider_key=target.name).exists():
                 continue
             count += 1
-            if not options["dry_run"]:
-                target.unlink()
-        self.stdout.write(f"{count} orphan image objects")
+        self.stdout.write(f"{count} candidate orphan image objects; no bytes were deleted")

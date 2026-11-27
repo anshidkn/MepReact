@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { loadPublishedRoute, PublishedApiError } from '../../shared/api/published';
+import { loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
 
 // A production build cannot turn this on through a deployment environment variable.
 export const publicCmsEnabled = import.meta.env.DEV && import.meta.env.VITE_PUBLIC_CMS_RENDERING === 'true';
@@ -101,22 +101,13 @@ export function validatePublishedRoute(route) {
       throw new PublishedApiError('The published form copy is incomplete.', 503, 'invalid_publication');
     }
   }
-  const refs = (key, field, collection, property = 'id') => {
-    const ids = sections.find((section) => section.key === key).recordRefs[field];
-    if (!Array.isArray(ids) || ids.some((id) => !route.collections[collection]?.some((item) => item[property] === id))) {
-      throw new PublishedApiError('The published release has missing content associations.', 503, 'invalid_publication');
-    }
-  };
   if (route.data.key === 'home') {
-    refs('hero', 'slideIds', 'hero-slides');
-    refs('partners', 'partnerDisplayIds', 'partners');
-    refs('industries', 'industryIds', 'industries');
-    refs('testimonials', 'testimonialIds', 'testimonials');
+    if (!route.collections['hero-slides']?.length || route.collections['hero-slides'].some((slide) => !mediaReady(slide.image))) {
+      throw new PublishedApiError('The published hero slides are incomplete.', 503, 'invalid_publication');
+    }
   }
-  if (route.data.key === 'services') refs('grid', 'serviceSlugs', 'services', 'slug');
-  if (route.data.key === 'projects') refs('featured', 'projectSlugs', 'projects', 'slug');
   if (route.type === 'service') {
-    refs('hero', 'serviceSlugs', 'services', 'slug');
+    if (!route.collections.services?.some((item) => item.slug === route.data.slug)) throw new PublishedApiError('Service publication is not listed.', 503, 'invalid_publication');
     if (sections.find((section) => section.key === 'detail').recordRefs.serviceSlug !== route.data.slug) throw new PublishedApiError('Service publication does not match this route.', 503, 'invalid_publication');
   }
   if (route.type === 'project') {
@@ -129,6 +120,8 @@ export function CmsRoute({ children }) {
   const { pathname } = useLocation();
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState({ path: null, data: null, error: null });
+  const [updateError, setUpdateError] = useState('');
+  const releaseId = state.path === pathname ? state.data?.releaseId : null;
 
   useEffect(() => {
     let current = true;
@@ -138,6 +131,38 @@ export function CmsRoute({ children }) {
     );
     return () => { current = false; };
   }, [pathname, retry]);
+
+  useEffect(() => {
+    if (!releaseId) return undefined;
+    let active = true;
+    let checking = false;
+    const checkVersion = async () => {
+      if (!active || checking || document.hidden) return;
+      checking = true;
+      try {
+        const version = await publishedGet('version');
+        if (version.meta.releaseId !== releaseId) {
+          const next = validatePublishedRoute(await loadPublishedRoute(pathname));
+          if (active) setState({ path: pathname, data: next, error: null });
+        }
+        if (active) setUpdateError('');
+      } catch {
+        if (active) setUpdateError('Unable to check for newly published content. Retry when your connection returns.');
+      } finally { checking = false; }
+    };
+    const onVisible = () => { if (!document.hidden) void checkVersion(); };
+    const timer = window.setInterval(checkVersion, 5000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onVisible);
+      window.removeEventListener('pageshow', onVisible);
+    };
+  }, [pathname, releaseId]);
 
   if (state.path !== pathname || (!state.data && !state.error)) {
     return <main id="main-content" className="main-content" role="status">Loading published content…</main>;
@@ -155,6 +180,7 @@ export function CmsRoute({ children }) {
 
   const data = state.data;
   return <CmsContext.Provider value={{ ...data, sections: ordered(data.data.sections || []), route: pathname }}>
+    {updateError && <div role="alert" className="cms-update-warning">{updateError} <button type="button" onClick={() => { setUpdateError(''); setRetry((value) => value + 1); }}>Retry</button></div>}
     {children}
   </CmsContext.Provider>;
 }

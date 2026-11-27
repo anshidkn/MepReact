@@ -1,19 +1,35 @@
 import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './HeroSection.css';
-import { CmsHeading, referenced, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { CmsHeading, useCms, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const HeroSection = ({ sliderImages }) => {
   const cms = useCms();
   const section = useCmsSection('hero');
-  const images = cms ? referenced(cms.collections['hero-slides'], section.recordRefs.slideIds).map((slide) => slide.image) : sliderImages;
+  const images = cms ? cms.collections['hero-slides'].map((slide) => slide.image) : sliderImages;
   const [currentSlide, setCurrentSlide] = useState(0);
+  const hero = useRef(null);
+  const dotScroller = useRef(null);
+  const activeSlide = images.length ? currentSlide % images.length : 0;
+  const prepared = new Set(images.length ? [activeSlide, (activeSlide + 1) % images.length,
+    (activeSlide - 1 + images.length) % images.length] : []);
+
+  useEffect(() => {
+    const scroller = dotScroller.current;
+    const dot = scroller?.children[activeSlide];
+    if (scroller && dot && scroller.scrollWidth > scroller.clientWidth) {
+      const left = scroller.scrollLeft + dot.getBoundingClientRect().left - scroller.getBoundingClientRect().left
+        - (scroller.clientWidth - dot.clientWidth) / 2;
+      scroller.scrollTo({ left, behavior: 'instant' });
+    }
+  }, [activeSlide, images.length]);
 
   // Auto-slide every 5 seconds
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || images.length < 2) return undefined;
     const interval = setInterval(() => {
+      if (document.hidden || hero.current?.contains(document.activeElement)) return;
       setCurrentSlide((prev) => (prev + 1) % images.length);
     }, 5000);
 
@@ -38,15 +54,18 @@ const HeroSection = ({ sliderImages }) => {
   if (section && !section.enabled) return null;
 
   return (
-    <section className="home-hero relative min-h-screen flex items-center justify-center text-white text-center overflow-hidden">
+    <section ref={hero} aria-label="Homepage hero carousel" onKeyDown={(event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); nextSlide(); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); prevSlide(); }
+    }} className="home-hero relative min-h-screen flex items-center justify-center text-white text-center overflow-hidden">
       {/* Background Images with Transition */}
       {images.map((image, index) => (
         <div
-          key={index}
+          key={image?.id || index}
           className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ease-in-out ${
-            index === currentSlide ? 'opacity-100' : 'opacity-0'
+            index === activeSlide ? 'opacity-100' : 'opacity-0'
           }`}
-          style={backgroundMediaStyle(image)}
+          style={prepared.has(index) ? backgroundMediaStyle(image) : undefined}
         >
           <div className="absolute inset-0 bg-black/50"></div>
         </div>
@@ -123,12 +142,12 @@ const HeroSection = ({ sliderImages }) => {
       </div>
 
       {/* Navigation Dots */}
-      <div className="home-hero-dots absolute bottom-4 left-1/2 transform -translate-x-1/2 flex z-10">
+      <div ref={dotScroller} role="group" aria-label="Select a hero slide" className="home-hero-dots absolute bottom-4 left-1/2 transform -translate-x-1/2 flex z-10">
         {images.map((_, index) => (
           <button
             key={index}
             onClick={() => goToSlide(index)}
-            className={`home-hero-dot ${index === currentSlide ? 'active' : ''}`}
+            className={`home-hero-dot ${index === activeSlide ? 'active' : ''}`}
             aria-label={`Go to slide ${index + 1}`}
           ><span /></button>
         ))}

@@ -234,6 +234,8 @@ def publish_collection(request, kind):
             stale = match_collection(request, kind)
             if stale:
                 return stale
+            if kind == "hero-slides" and not rows(kind).exists():
+                return failure("validation_error", 400, "Check the highlighted fields.", {"heroSlides": ["Keep at least one active slide."]})
             release = publish(kind + ":all", request.user)
     except (ValidationError, ValueError) as exc:
         return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))

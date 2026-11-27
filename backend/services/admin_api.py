@@ -11,6 +11,7 @@ from accounts.views import parse_json, require_action
 from config.http import failure, success
 from content.admin_api import draft_response, list_etag, match, validation_response, CONFLICT
 from content.lifecycle import publish
+from content.domain_order import reorder, publish_order
 from content.models import ContentRevision, PublishedContent, SeedLedger
 from content.snapshots import detail_preview, service_data
 from media_library.integrity import resolve_media
@@ -39,6 +40,8 @@ def validate_payload(payload, creating=False):
         required = {"slug", "cardTitle", "cardImage", "detailImage", "title"}
         if not required.issubset(payload):
             raise ValidationError({"service": ["Slug, title, and images are required."]})
+        if payload.get("slug") in ("order", "publish-order"):
+            raise ValidationError({"slug": ["This slug is reserved for collection operations."]})
     if not payload or not set(payload).issubset(allowed):
         raise ValidationError({"service": ["Unknown or empty fields."]})
     if "visible" in payload and not isinstance(payload["visible"], bool):
@@ -130,6 +133,14 @@ def collection(request):
     return draft_response(admin_data(item), item, status=201)
 
 
+def order(request):
+    return reorder(request, "services", Service, admin_data)
+
+
+def publish_list_order(request):
+    return publish_order(request, "services", Service)
+
+
 @never_cache
 @require_http_methods(["GET", "PATCH", "DELETE"])
 def detail(request, slug):
@@ -202,7 +213,8 @@ def publish_service(request, slug):
             release = publish("services:" + slug, request.user)
     except (ValidationError, ValueError, ObjectDoesNotExist) as exc:
         return validation_response(exc if isinstance(exc, ValidationError) else ValidationError(str(exc)))
-    return success({"revisionId": release.revision_map["services:" + slug], "releaseId": str(release.id),
+    return success({"revisionId": release.revision_map.get("services:" + slug), "releaseId": str(release.id),
+                    "unpublished": "services:" + slug not in release.revision_map,
                     "publishedAt": release.created_at.isoformat()})
 
 

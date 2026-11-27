@@ -10,13 +10,24 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from config.http import failure
+from config.http import failure, success
 from content.models import ActiveRelease, ContentRelease, ContentRevision
 from media_library.integrity import canonicalize_media
 
 
 PUBLIC_PAGES = {"home", "about", "services", "projects", "careers", "contact"}
 COLLECTIONS = {"hero-slides", "partners", "industries", "testimonials"}
+
+
+@require_GET
+def version(request):
+    """Small uncached active-release probe for already-open public pages."""
+    pointer = ActiveRelease.objects.select_related("release").filter(pk="active").first()
+    if pointer is None:
+        return failure("temporarily_unavailable", 503, "Published content is not available yet.")
+    release = pointer.release
+    return success({"releaseId": str(release.id), "publishedAt": release.created_at.isoformat()},
+                   releaseId=str(release.id))
 
 
 def resolve_release(request):

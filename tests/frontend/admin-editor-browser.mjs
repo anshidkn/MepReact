@@ -13,11 +13,12 @@ await mkdir(output, { recursive: true });
 const syntheticPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/SAAAAABJRU5ErkJggg==', 'base64');
 const image = { id: '00000000-0000-4000-8000-000000000501', url: 'https://cdn.example.test/new-image.webp', alt: 'Replacement image', width: 1200, height: 800, focalPoint: null };
 const uploadedImage = { ...image, id: '00000000-0000-4000-8000-000000000503', url: 'https://cdn.example.test/uploaded-image.png', alt: 'Uploaded image' };
-const oldImage = { ...image, id: '00000000-0000-4000-8000-000000000500', url: 'https://cdn.example.test/old-image.webp' };
+const oldImage = { ...image, id: '00000000-0000-4000-8000-000000000500', url: 'https://cdn.example.test/old-image.webp', alt: '' };
 const slides = [
   { id: '00000000-0000-4000-8000-000000000601', order: 0, image: oldImage },
   { id: '00000000-0000-4000-8000-000000000602', order: 1, image: oldImage },
 ];
+let slideMediaMetadataChanged = false;
 let pageVersion = 1;
 let sectionVersion = 1;
 let collectionVersion = 1;
@@ -41,6 +42,7 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('dialog', (dialog) => dialog.accept());
 await page.route('https://cdn.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: syntheticPng }));
+await page.route('**/api/v1/public/hero-slides?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: slides, meta: { releaseId: 'synthetic-release', total: slides.length } }) }));
 await page.route('**/api/v1/admin/**', (route) => {
   const request = route.request();
   const apiPath = new URL(request.url()).pathname.replace('/api/v1/admin', '');
@@ -85,7 +87,9 @@ await page.route('**/api/v1/admin/**', (route) => {
     formCopySaved = true;
     return respond(contactForm, '"contact-section-2"', { parentETag: '"contact-page-2"' });
   }
-  if (apiPath === '/hero-slides' && method === 'GET') return respond(slides, `"collection-${collectionVersion}"`);
+  if (apiPath === '/hero-slides' && method === 'GET') return respond(slideMediaMetadataChanged
+    ? slides.map((slide, index) => index === 0 ? { ...slide, image: { ...slide.image, alt: 'Updated image description', focalPoint: { x: 0.2, y: 0.8 } } } : slide)
+    : slides, `"collection-${collectionVersion}"`);
   if (apiPath === '/hero-slides' && method === 'POST') {
     assert.equal(etag, '"collection-3"');
     assert.equal(request.postDataJSON().image.id, uploadedImage.id);
@@ -136,6 +140,7 @@ await page.route('**/api/v1/admin/**', (route) => {
     return respond(uploadedImage, null, {}, 201);
   }
   if (apiPath === '/media' && method === 'GET') return respond([{ ...image, originalFilename: 'replacement.webp' }], null, { total: 1, limit: 50, offset: 0 });
+  if (apiPath === `/media/${oldImage.id}` && method === 'GET') return respond({ ...oldImage, originalFilename: 'original-hero.webp' });
   return fail(404, 'not_found', `${apiPath} has no mock`);
 });
 
@@ -158,10 +163,14 @@ try {
   await page.getByRole('button', { name: 'Publish' }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release' }).waitFor();
   await page.getByRole('link', { name: 'Home hero' }).click();
-  await page.getByRole('button', { name: 'Move down' }).first().click();
+  await page.getByText('original-hero.webp').first().waitFor();
+  assert.equal(await page.locator('.admin-hero-slide-card img').count(), 2);
+  await page.getByText('Published', { exact: true }).first().waitFor();
+  await page.getByRole('button', { name: 'Move slide 1 down: original-hero.webp' }).click();
+  await page.getByText('Draft changes pending').first().waitFor();
   await page.getByRole('button', { name: 'Save order' }).click();
   await page.getByRole('status').filter({ hasText: 'Order saved.' }).waitFor();
-  await page.getByRole('link', { name: new RegExp(slides[0].id) }).click();
+  await page.getByRole('link', { name: 'Edit slide 1 image: original-hero.webp' }).click();
   await page.getByRole('button', { name: 'Replace image' }).click();
   await page.getByRole('button', { name: /replacement.webp/ }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
@@ -209,6 +218,12 @@ try {
     assert(overflow <= 1, `${width}px editor has ${overflow}px horizontal overflow`);
     await page.screenshot({ path: path.join(output, `typed-project-editor-${width}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
   }
+  slideMediaMetadataChanged = true;
+  await page.route('https://cdn.example.test/old-image.webp', (route) => route.fulfill({ status: 404 }));
+  await page.goto(`${origin}/manage/hero-slides`);
+  await page.getByText('Updated image description').waitFor();
+  await page.getByText('Draft changes pending').first().waitFor();
+  await page.getByRole('img', { name: 'Slide preview unavailable' }).first().waitFor();
   assert.deepEqual(errors, []);
   assert(calls.some((call) => call === 'PATCH /pages/home/section-order "page-1"'));
   assert(calls.some((call) => call === 'PATCH /pages/home/sections/hero "section-1"'));

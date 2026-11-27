@@ -1,4 +1,4 @@
-"""Small generated OpenAPI surface for the frozen CMS v1.0.1 routes."""
+"""Small generated OpenAPI surface for the compatible CMS v1.0.2 routes."""
 
 import re
 
@@ -63,23 +63,32 @@ def build_schema():
         param = "slug" if kind in ("services", "projects") else "id"
         add(prefix + "/{" + param + "}", ("get", "patch", "delete"), kind,
             match_methods=("patch", "delete"), body_methods=("patch",))
-        if kind not in ("services", "projects"):
-            add(prefix + "/order", ("patch",), kind, match_methods=("patch",), body_methods=("patch",))
+        add(prefix + "/order", ("patch",), kind, match_methods=("patch",), body_methods=("patch",))
+        if kind in ("services", "projects"):
+            add(prefix + "/publish-order", ("post",), kind, match_methods=("post",))
     for stem in ("site", "pages/{key}", "services", "services/{slug}", "projects", "projects/{slug}",
                  "hero-slides", "partners", "industries", "testimonials"):
         add(base + "/public/" + stem, ("get",), "public", collection=stem in ("services", "projects", "hero-slides", "partners", "industries", "testimonials"))
+    add(base + "/public/version", ("get",), "public")
     for stem, methods in (("session", ("get",)), ("login", ("post",)), ("logout", ("post",)),
                           ("me", ("get",)), ("overview", ("get",)), ("roles", ("get",)),
                           ("staff", ("get", "post")), ("staff/{userId}", ("get", "patch")),
                           ("staff/{userId}/roles", ("put",)), ("staff/{userId}/invite", ("post",)),
                           ("media", ("get", "post")), ("media/{id}", ("get", "patch", "delete")),
+                          ("media/{id}/usage", ("get",)), ("media/{id}/restore", ("post",)),
                           ("audit-events", ("get",)), ("submissions/contact", ("get",)),
                           ("submissions/careers", ("get",)), ("submissions/{kind}/{id}", ("get", "patch")),
                           ("submissions/careers/{id}/download", ("post",))):
         add(base + "/admin/" + stem, methods, "admin")
     add(base + "/public/contact", ("post",), "submissions")
     add(base + "/public/careers", ("post",), "submissions")
-    return {"openapi": "3.1.0", "info": {"title": "MEP CMS API", "version": "1.0.1"},
+    for stem in ("media/{id}", "media/{id}/restore"):
+        path = base + "/admin/" + stem
+        for method in ("patch", "delete", "post"):
+            if method in paths[path]:
+                paths[path][method]["parameters"].insert(0, {"name": "If-Match", "in": "header", "required": True,
+                                                          "schema": {"type": "string"}})
+    return {"openapi": "3.1.0", "info": {"title": "MEP CMS API", "version": "1.0.2"},
             "servers": [{"url": "/"}], "x-wireApiVersion": "1.0.0",
             "x-pageSections": {key: list(sections) for key, sections in REGISTRY.items()},
             "x-sectionRegistry": {page: {key: {"type": spec[0], "contentKeys": spec[1].split(),

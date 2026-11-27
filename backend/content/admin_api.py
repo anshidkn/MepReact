@@ -13,7 +13,7 @@ from accounts.models import AuditEvent
 from accounts.views import parse_json, require_action
 from config.http import failure, success
 from content.lifecycle import publish, restore_page
-from content.models import ContentRevision, HeroSlide, Industry, Page, PageSection, Partner, SectionMedia, Testimonial
+from content.models import ContentRevision, Page, PageSection, SectionMedia
 from content.schema import REGISTRY, validate_section
 from content.snapshots import page_data, section_data
 from media_library.integrity import canonicalize_media, resolve_media
@@ -56,13 +56,8 @@ def validation_response(exc):
 
 
 def validate_references(refs):
-    models = {"slideIds": HeroSlide, "partnerDisplayIds": Partner, "industryIds": Industry, "testimonialIds": Testimonial}
-    for name, model in models.items():
-        if name in refs and any(not model.objects.filter(pk=item, archived=False).exists() for item in refs[name]):
-            raise ValidationError({"recordRefs": [f"Unknown active {name} item."]})
-    for name, model in (("serviceSlugs", Service), ("projectSlugs", Project)):
-        if name in refs and any(not model.objects.filter(slug=item, archived=False).exists() for item in refs[name]):
-            raise ValidationError({"recordRefs": [f"Unknown {name} record."]})
+    # Legacy list refs are retained in page snapshots but the independently
+    # published collections now determine visible membership and order.
     for name, model in (("serviceSlug", Service), ("projectSlug", Project)):
         if name in refs and refs[name] != "{slug}" and not model.objects.filter(slug=refs[name], archived=False).exists():
             raise ValidationError({"recordRefs": [f"Unknown {name} record."]})
