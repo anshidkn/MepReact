@@ -18,6 +18,7 @@ const slides = [
   { id: '00000000-0000-4000-8000-000000000601', order: 0, image: oldImage },
   { id: '00000000-0000-4000-8000-000000000602', order: 1, image: oldImage },
 ];
+let slideMediaMetadataChanged = false;
 let pageVersion = 1;
 let sectionVersion = 1;
 let collectionVersion = 1;
@@ -86,7 +87,9 @@ await page.route('**/api/v1/admin/**', (route) => {
     formCopySaved = true;
     return respond(contactForm, '"contact-section-2"', { parentETag: '"contact-page-2"' });
   }
-  if (apiPath === '/hero-slides' && method === 'GET') return respond(slides, `"collection-${collectionVersion}"`);
+  if (apiPath === '/hero-slides' && method === 'GET') return respond(slideMediaMetadataChanged
+    ? slides.map((slide, index) => index === 0 ? { ...slide, image: { ...slide.image, alt: 'Updated image description', focalPoint: { x: 0.2, y: 0.8 } } } : slide)
+    : slides, `"collection-${collectionVersion}"`);
   if (apiPath === '/hero-slides' && method === 'POST') {
     assert.equal(etag, '"collection-3"');
     assert.equal(request.postDataJSON().image.id, uploadedImage.id);
@@ -215,8 +218,11 @@ try {
     assert(overflow <= 1, `${width}px editor has ${overflow}px horizontal overflow`);
     await page.screenshot({ path: path.join(output, `typed-project-editor-${width}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
   }
+  slideMediaMetadataChanged = true;
   await page.route('https://cdn.example.test/old-image.webp', (route) => route.fulfill({ status: 404 }));
   await page.goto(`${origin}/manage/hero-slides`);
+  await page.getByText('Updated image description').waitFor();
+  await page.getByText('Draft changes pending').first().waitFor();
   await page.getByRole('img', { name: 'Slide preview unavailable' }).first().waitFor();
   assert.deepEqual(errors, []);
   assert(calls.some((call) => call === 'PATCH /pages/home/section-order "page-1"'));

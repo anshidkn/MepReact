@@ -199,6 +199,17 @@ function HeroSlideThumbnail({ image }) {
     : <span role="img" aria-label="Slide preview unavailable">Preview unavailable</span>}</div>;
 }
 
+function slideImageSignature(image) {
+  let url = image?.url || null;
+  if (url) {
+    try { url = new URL(url, window.location.origin).href; }
+    catch { /* Preserve the supplied value for comparison. */ }
+  }
+  return JSON.stringify({ id: image?.id ?? null, url, alt: image?.alt ?? '',
+    width: image?.width ?? null, height: image?.height ?? null,
+    focalPoint: image?.focalPoint ? { x: image.focalPoint.x, y: image.focalPoint.y } : null });
+}
+
 function useHeroSlideDetails(resource, data) {
   const [details, setDetails] = useState({ filenames: {}, publication: 'loading', published: [] });
   useEffect(() => {
@@ -295,7 +306,7 @@ function ResourceList({ resource, title }) {
          const publication = slideDetails.publication === 'unavailable' ? 'Publication status unavailable'
            : slideDetails.publication === 'loading' ? 'Checking publication…'
              : publishedIndex < 0 ? 'Not published'
-               : publishedIndex !== index || slideDetails.published[publishedIndex]?.image?.id !== item.image?.id ? 'Draft changes pending' : 'Published';
+               : publishedIndex !== index || slideImageSignature(slideDetails.published[publishedIndex]?.image) !== slideImageSignature(item.image) ? 'Draft changes pending' : 'Published';
          return <div className="admin-list-card admin-hero-slide-card" key={id}>
            <HeroSlideThumbnail image={item.image} />
            <div className="admin-hero-slide-info"><strong>Slide {index + 1}</strong><span className="admin-hero-slide-label">{imageLabel}</span><span className="admin-hero-slide-status">{publication}</span></div>
