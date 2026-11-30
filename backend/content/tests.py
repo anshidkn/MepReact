@@ -458,7 +458,8 @@ class CmsSurfaceTests(TestCase):
 
     def test_openapi_covers_frozen_sections_and_routes(self):
         schema = self.client.get("/api/v1/openapi.json").json()
-        self.assertEqual(schema["info"]["version"], "1.0.2")
+        self.assertEqual(schema["info"]["version"], "1.0.3")
+        self.assertEqual(schema["x-wireApiVersion"], "1.0.0")
         self.assertEqual(sum(len(value) for value in schema["x-pageSections"].values()), 44)
         for path in ("/api/v1/admin/site", "/api/v1/admin/pages/{key}/sections/{sectionKey}",
                      "/api/v1/admin/hero-slides/order", "/api/v1/admin/services/{slug}/publish",
@@ -470,6 +471,14 @@ class CmsSurfaceTests(TestCase):
         operations = [operation for methods in schema["paths"].values() for operation in methods.values()]
         self.assertEqual(len({operation["operationId"] for operation in operations}), len(operations))
         self.assertIn("If-Match", [entry["name"] for entry in schema["paths"]["/api/v1/admin/pages/{key}/publish"]["post"]["parameters"]])
+        media_list = schema["paths"]["/api/v1/admin/media"]["get"]
+        filters = {entry["name"]: entry["schema"] for entry in media_list["parameters"]}
+        self.assertTrue({"origin", "purpose", "usage", "limit", "offset"}.issubset(filters))
+        self.assertIn("in_use", filters["usage"]["enum"])
+        self.assertEqual(media_list["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+                         "#/components/schemas/AdminMediaListResponse")
+        fields = set(schema["components"]["schemas"]["AdminMedia"]["required"])
+        self.assertTrue({"mime", "bytes", "origin", "purposes", "usageSummary"}.issubset(fields))
 
     def test_new_service_and_project_remain_unpublished_until_publish(self):
         image_id = str(MediaAsset.objects.filter(state="ready").first().id)
