@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import React from 'react';
-import { noticePresentation } from '../../src/features/admin/noticePolicy.js';
+import { noticePresentation, recordSaveCopy } from '../../src/features/admin/noticePolicy.js';
 
 assert.deepEqual(noticePresentation('success', ['Draft saved.', false]),
   { displayState: 'success', hasContent: true, toastMessage: 'Draft saved.' },
@@ -11,4 +11,7 @@ assert.equal(noticePresentation('error', ['Invalid fields.', React.createElement
 assert.equal(noticePresentation('success', ['Unexpected extra content', React.createElement('span')]).toastMessage, null,
   'composite content is not hidden behind a toast');
 assert.equal(noticePresentation('success', '').hasContent, false);
+assert.equal(recordSaveCopy(true).success, 'Media metadata saved.');
+assert.equal(recordSaveCopy(true).action, 'Save metadata');
+assert.equal(recordSaveCopy(false).success, 'Draft saved.');
 console.log('PASS admin notice policy: successful text toasts; pending and validation stay inline');
