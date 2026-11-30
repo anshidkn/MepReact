@@ -2,6 +2,7 @@ import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaSt
 import React from 'react';
 import './WeHereToHelpSection.css';
 import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { safeWebsiteUrl } from '../../../../shared/links/safeDestinations';
 
 const LocationIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -110,9 +111,9 @@ const WeHereToHelpSection = ({
                 <WebIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Website</span>
-                  <a href={`https://${details.website}`} target="_blank" rel="noopener noreferrer" className="contact-value contact-link">
-                    {details.website}
-                  </a>
+                  {safeWebsiteUrl(details.website)
+                    ? <a href={safeWebsiteUrl(details.website)} target="_blank" rel="noopener noreferrer" className="contact-value contact-link">{details.website}</a>
+                    : <span className="contact-value" title="Website destination is unavailable">{details.website}</span>}
                 </div>
               </div>
             </div>

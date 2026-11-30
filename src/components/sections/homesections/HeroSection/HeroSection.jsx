@@ -127,7 +127,7 @@ const HeroSection = ({ sliderImages }) => {
         </p>
 
         {/* CTA Button */}
-        {section?.content.action.target ? <Link to={section.content.action.target}
+        <Link to={section?.content.action.target || '/services'}
           className="home-hero-action text-white font-semibold rounded-[50px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:opacity-90 active:translate-y-0"
           style={{
             padding: '16px 20px',
@@ -135,10 +135,7 @@ const HeroSection = ({ sliderImages }) => {
           }}
         >
           {section?.content.action.label ?? 'Explore Our Services'}
-        </Link> : <button type="button"
-          className="home-hero-action text-white font-semibold rounded-[50px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:opacity-90 active:translate-y-0"
-          style={{ padding: '16px 20px', background: 'linear-gradient(135deg, #B20E29 0%, #7E1222 100%)' }}
-        >{section?.content.action.label ?? 'Explore Our Services'}</button>}
+        </Link>
       </div>
 
       {/* Navigation Dots */}

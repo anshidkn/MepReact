@@ -1,27 +1,38 @@
 import { useState } from 'react';
 import { adminRequest, uploadMedia } from '../api/client';
 import { adminMediaUrl } from '../mediaUrl';
+import { useConfirmAction } from '../feedbackContext';
+import { mediaOriginLabel, pickerModeForSlot, selectableInPicker } from './mediaPickerPolicy';
 
 const human = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 const publicMedia = (asset) => ({ id: asset.id, url: asset.url, alt: asset.alt, width: asset.width, height: asset.height, focalPoint: asset.focalPoint });
 const ordered = (items) => items.map((item, index) => item && typeof item === 'object' && 'order' in item ? { ...item, order: index } : item);
 
 function MediaField({ label, value, path, onChange, error, nullable }) {
+  const confirmAction = useConfirmAction();
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState([]);
   const [total, setTotal] = useState(0);
+  const [loaded, setLoaded] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState('');
   const [progress, setProgress] = useState(0);
+  const defaultMode = pickerModeForSlot(label, path);
+  const [mode, setMode] = useState(defaultMode);
 
-  const load = async (offset = 0, term = query) => {
+  const load = async (offset = 0, term = query, category = mode) => {
     setBusy(true); setMessage('');
     try {
-      const result = await adminRequest(`/media?limit=50&offset=${offset}&q=${encodeURIComponent(term)}`);
-      setAssets((previous) => offset ? [...previous, ...(result.data || [])] : result.data || []);
+      const kind = category === 'logo' ? 'public_logo' : category === 'ordinary' ? 'public_image' : 'all';
+      const purpose = category === 'background' ? 'background' : 'all';
+      const result = await adminRequest(`/media?limit=50&offset=${offset}&q=${encodeURIComponent(term)}&kind=${kind}&purpose=${purpose}&status=active`);
+      const fetched = result.data || [];
+      const selectable = fetched.filter((asset) => selectableInPicker(asset, category));
+      setAssets((previous) => offset ? [...previous, ...selectable] : selectable);
+      setLoaded(offset + fetched.length);
       setTotal(result.meta?.total ?? result.data?.length ?? 0);
     } catch (cause) { setMessage(cause.message); }
     finally { setBusy(false); }
@@ -43,17 +54,18 @@ function MediaField({ label, value, path, onChange, error, nullable }) {
     {value?.url ? <img className="admin-media-preview" src={adminMediaUrl(value.url)} alt={value.alt || ''} /> : <p>No image selected.</p>}
     {value?.id && <p className="admin-image-caption">{value.alt || 'No alternative text'} · {value.width ?? '?'} × {value.height ?? '?'}</p>}
     <button type="button" onClick={show}>{value?.id ? 'Replace image' : 'Select image'}</button>
-    {nullable && value?.id && <button type="button" onClick={() => onChange(path, null)}>Remove image reference</button>}
+    {nullable && value?.id && <button type="button" onClick={() => confirmAction({ title: `Remove ${human(label)} image?`, description: 'This removes only the draft image reference. The media record, stored image, current publication, and history remain intact until separately published or managed.', confirmLabel: 'Remove reference', destructive: true, action: async () => onChange(path, null) })}>Remove image reference</button>}
     {error && <p className="admin-field-error" role="alert">{error}</p>}
     {open && <div className="admin-image-picker" role="region" aria-label={`${human(label)} image selection`}>
       <div className="admin-toolbar"><h3>Media library</h3><button type="button" onClick={() => setOpen(false)}>Close selection</button></div>
       {busy && <p role="status">Loading or uploading… {progress ? `${progress}%` : ''}</p>}
       {message && <p role="alert">{message}</p>}
       <label htmlFor={`image-search-${path.join('-')}`}>Search media library</label><input id={`image-search-${path.join('-')}`} type="search" value={query} onChange={(event) => { setQuery(event.target.value); load(0, event.target.value); }} />
+      <label htmlFor={`image-kind-${path.join('-')}`}>Image category</label><select id={`image-kind-${path.join('-')}`} value={mode} onChange={(event) => { setMode(event.target.value); load(0, query, event.target.value); }}><option value="ordinary">Content images</option><option value="logo">Logos and icons</option><option value="background">Backgrounds and decorative</option><option value="all">Show all originals</option></select>
       <div className="admin-picker-grid">{assets.map((asset) => <button type="button" key={asset.id} className="admin-picker-item" onClick={() => { onChange(path, publicMedia(asset)); setOpen(false); }}>
-        {asset.url ? <img src={adminMediaUrl(asset.url)} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span>
+        {asset.url ? <img src={adminMediaUrl(asset.url)} alt="" loading="lazy" /> : <span>Preview unavailable</span>}<span>{asset.originalFilename || asset.alt || asset.id}</span><span>{asset.width && asset.height ? `${asset.width} × ${asset.height}` : 'Size unavailable'} · {mediaOriginLabel(asset)}</span>
       </button>)}</div>
-      {assets.length < total && <button type="button" disabled={busy} onClick={() => load(assets.length)}>Load more images</button>}
+      {loaded < total && <button type="button" disabled={busy} onClick={() => load(loaded)}>Load more images</button>}
       <form className="admin-upload" onSubmit={upload}><h3>Upload a replacement</h3>
         <label htmlFor={`image-upload-${path.join('-')}`}>Image file</label><input id={`image-upload-${path.join('-')}`} type="file" accept="image/png,image/jpeg,image/webp" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
         <label htmlFor={`image-alt-${path.join('-')}`}>Alternative text</label><input id={`image-alt-${path.join('-')}`} value={alt} onChange={(event) => setAlt(event.target.value)} maxLength={500} />
@@ -64,6 +76,7 @@ function MediaField({ label, value, path, onChange, error, nullable }) {
 }
 
 function TypedField({ descriptor, value, path, onChange, errors }) {
+  const confirmAction = useConfirmAction();
   const id = `admin-${path.join('-')}`;
   const label = descriptor.label || human(path.at(-1));
   const error = errors[path.join('.')]?.join(' ') || errors[path.at(-1)]?.join(' ');
@@ -81,7 +94,7 @@ function TypedField({ descriptor, value, path, onChange, errors }) {
       {items.map((item, index) => <fieldset key={item?.id || index} className="admin-array-item"><legend>{human(descriptor.item.label || label)} {index + 1}</legend>
         <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => { const next = [...items]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; set(next); }}>Move up</button>
           <button type="button" disabled={index === items.length - 1} onClick={() => { const next = [...items]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; set(next); }}>Move down</button>
-          {descriptor.removable && <button type="button" onClick={() => set(items.filter((_, position) => position !== index))}>Remove</button>}</div>
+          {descriptor.removable && <button type="button" onClick={() => confirmAction({ title: `Remove ${human(descriptor.item.label || label)} ${index + 1}?`, description: 'This removes the item from the draft. Published content remains unchanged until you save and publish.', confirmLabel: 'Remove from draft', destructive: true, action: async () => set(items.filter((_, position) => position !== index)) })}>Remove</button>}</div>
         <TypedField descriptor={descriptor.item} value={item} path={[...path, index]} onChange={onChange} errors={errors} />
       </fieldset>)}
       {descriptor.create && <button type="button" onClick={() => set([...items, descriptor.create()])}>Add {human(descriptor.item.label || label).toLowerCase()}</button>}

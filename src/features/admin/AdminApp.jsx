@@ -8,6 +8,8 @@ import DraftPreview from './editor/DraftPreview';
 import { adminMediaUrl } from './mediaUrl';
 import { editorSchema, newResource } from './editor/schemas';
 import { withFormCopy } from './editor/formCopyDefaults';
+import { AdminFeedbackProvider } from './AdminFeedback';
+import { useAdminToast, useConfirmAction } from './feedbackContext';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -35,10 +37,26 @@ const identifier = (value) => String(value).split(/([_@.-])/).map((piece, index)
 const PermissionContext = createContext([]);
 const pathPart = (value) => encodeURIComponent(value);
 const rows = (value) => Array.isArray(value) ? value : value?.results || value?.items || [];
+const editorPlacement = (endpoint) => {
+  const parts = endpoint.split('/').filter(Boolean);
+  if (parts[0] === 'pages' && parts[2] === 'sections') return `${label(parts[1])} page · ${label(parts[3])} section`;
+  if (parts[0] === 'pages') return `${label(parts[1])} page · page title and metadata`;
+  if (parts[0] === 'hero-slides') return 'Home page · hero carousel image';
+  if (parts[0] === 'services') return 'Services page and service detail';
+  if (parts[0] === 'projects') return 'Projects page and project detail';
+  if (parts[0] === 'partners') return 'Home page · partners';
+  if (parts[0] === 'industries') return 'Home page · industries';
+  if (parts[0] === 'testimonials') return 'Home page · testimonials';
+  return 'Media library asset';
+};
 
 function Notice({ state, children, retry, retryLabel = 'Retry' }) {
+  const notify = useAdminToast();
+  const displayState = state === 'success' && typeof children === 'string' && children.endsWith('…') ? 'pending' : state;
+  useEffect(() => { if (displayState === 'success' && typeof children === 'string') notify?.(children); }, [displayState, children, notify]);
   if (!children) return null;
-  return <div className={`admin-notice admin-notice-${state}`} role={state === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
+  if (displayState === 'success' && notify) return null;
+  return <div className={`admin-notice admin-notice-${displayState}`} role={displayState === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
 }
 
 function useRemote(path, enabled = true) {
@@ -250,6 +268,7 @@ function useHeroSlideDetails(resource, data) {
 }
 
 function ResourceList({ resource, title }) {
+  const confirmAction = useConfirmAction();
   const [remote, reload] = useRemote(`/${resource}`);
   const [action, setAction] = useState('');
   const [actionError, setActionError] = useState(false);
@@ -274,27 +293,28 @@ function ResourceList({ resource, title }) {
     } catch (error) { setAction(error.message); setActionError(true); }
   };
   const archiveSlide = async (item, index) => {
-    if (!window.confirm(`Archive slide ${index + 1} from the draft? The public website keeps its current slides until you publish the collection.`)) return;
-    setAction('Archiving slide…'); setActionError(false);
-    try {
+    const imageLabel = item.image?.alt?.trim() || slideDetails.filenames[item.image?.id] || `Slide ${index + 1}`;
+    confirmAction({ title: `Archive slide ${index + 1}?`, description: `${imageLabel} will leave the draft. The public website keeps its current slides until you publish the collection.`, confirmLabel: 'Archive slide', destructive: true, action: async () => {
+      setAction('Archiving slide…'); setActionError(false);
+      try {
       const current = await adminRequest(`/hero-slides/${pathPart(item.id)}`);
       if (!current.etag) throw new Error('The server did not provide a slide ETag. Reload before archiving.');
       await adminRequest(`/hero-slides/${pathPart(item.id)}`, { method: 'DELETE', etag: current.etag });
       await reload(); setAction('Slide archived in the draft. Publish the collection to update the website.');
-    } catch (error) { setAction(error.message); setActionError(true); }
+      } catch (error) { setAction(error.message); setActionError(true); throw error; }
+    } });
   };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p>{resource === 'hero-slides' && <p>Slide images and their order are published here. The heading, description, and button are shared across slides and are edited in the Home hero section.</p>}</div>
     {resource !== 'media' && <div className="admin-toolbar"><Link className="admin-action-link" to={`/${resource}/new`}>Add {singularResource(title)}</Link></div>}
-    {(isCollection || isDomainList) && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={async () => {
-      if (!window.confirm(`Publish the current ${title.toLowerCase()} collection?`)) return;
+    {(isCollection || isDomainList) && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={() => confirmAction({ title: `Publish ${title.toLowerCase()}?`, description: isDomainList ? 'The saved list order will become visible on the public website.' : 'The saved collection draft will become visible on the public website.', confirmLabel: isDomainList ? 'Publish order' : 'Publish collection', action: async () => {
       setAction('Publishing…'); setActionError(false);
       try {
         if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before publishing.');
         await adminRequest(`/${resource}/${isDomainList ? 'publish-order' : 'publish'}`, { method: 'POST', etag: remote.etag }); await reload(); setAction(isDomainList ? 'List order published.' : 'Collection published.');
       }
-      catch (error) { setAction(error.message); setActionError(true); }
-    }}>{isDomainList ? 'Publish list order' : 'Publish collection'}</button>}</div>}
-    {(isCollection || isDomainList) && action && <Notice state={actionError ? 'error' : 'success'}>{action}</Notice>}
+      catch (error) { setAction(error.message); setActionError(true); throw error; }
+    } })}>{isDomainList ? 'Publish list order' : 'Publish collection'}</button>}</div>}
+    {(isCollection || isDomainList) && action && <Notice state={actionError ? 'error' : action.endsWith('…') ? 'pending' : 'success'}>{action}</Notice>}
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
@@ -367,8 +387,10 @@ function withGalleryAlt(endpoint, data) {
 }
 
 function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload, embedded = false, schemaOverride, onSaved }) {
+  const confirmAction = useConfirmAction();
   const permissions = useContext(PermissionContext);
   const navigate = useNavigate();
+  const leaveWithoutPrompt = useRef(false);
   const allowPublish = canPublish && permissions.includes('content.publish');
   const aggregateLabel = publishEndpoint === endpoint ? '' : publishEndpoint.startsWith('/pages/') ? ' page' : ' collection';
   const [ownedRemote, ownedReload] = useRemote(endpoint, !externalRemote);
@@ -389,17 +411,18 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
   useEffect(() => {
-    const onBeforeUnload = (event) => { if (dirty) event.preventDefault(); };
+    const onBeforeUnload = (event) => { if (dirty && !leaveWithoutPrompt.current) event.preventDefault(); };
     const onLinkClick = (event) => {
       const link = event.target.closest('a[href]');
-      if (dirty && link && new URL(link.href).origin === window.location.origin && !window.confirm('Discard unsaved changes?')) {
+      if (dirty && link && link.target !== '_blank' && new URL(link.href).origin === window.location.origin) {
         event.preventDefault(); event.stopPropagation();
+        confirmAction({ title: 'Discard unsaved changes?', description: `Changes to ${title} have not been saved. Leaving this editor will discard them.`, confirmLabel: 'Discard and leave', destructive: true, action: async () => { leaveWithoutPrompt.current = true; window.location.assign(link.href); } });
       }
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onLinkClick, true);
     return () => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('click', onLinkClick, true); };
-  }, [dirty]);
+  }, [dirty, confirmAction, title]);
 
   const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous || current, path, value)); };
   const changeMediaPoint = (axis, raw) => {
@@ -427,39 +450,43 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
       const result = await adminRequest(`${publishEndpoint}${suffix}`, { method: 'POST', etag: aggregate.etag });
       await reload(); setDraft(null);
       setNotice({ state: 'success', message: `${titleText} complete${result.data?.releaseId ? ` — release ${result.data.releaseId}` : ''}.` });
-    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
+    } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); throw error; }
   };
   const remove = async () => {
-    if (!window.confirm(`Archive ${title}? Referenced published content will remain protected.`)) return;
-    setNotice({ state: 'pending', message: 'Removing record…' });
-    try {
+    confirmAction({ title: `Archive ${displayTitle}?`, description: 'The record leaves the draft. Referenced published content and retained releases remain protected by Django.', confirmLabel: 'Archive record', destructive: true, action: async () => {
+      setNotice({ state: 'pending', message: 'Archiving record…' });
+      try {
       if (!remote.etag) throw new Error('The server did not provide an item ETag. Reload before removing.');
       await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
       navigate(`/${endpoint.split('/')[1]}`, { replace: true });
-    } catch (error) { setNotice({ state: 'error', message: error.message }); }
+      } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status }); throw error; }
+    } });
   };
   if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   if (!current || typeof current !== 'object') return <div className="admin-panel">No editable record is available.</div>;
-  return <><div className={embedded ? 'admin-embedded-heading' : 'admin-page-heading'}><p className="admin-eyebrow">Draft editor</p>{embedded ? <h2>{title}</h2> : <h1>{title}</h1>}<p>{current.publicationStatus || current.status || 'Draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
+  const displayTitle = endpoint.startsWith('/hero-slides/') ? `Hero slide image · ${current.image?.alt || 'Unlabeled image'}`
+    : endpoint.startsWith('/media/') ? current.originalFilename || 'Media details' : title;
+  return <><div className={embedded ? 'admin-embedded-heading' : 'admin-page-heading'}><p className="admin-eyebrow">{editableFields ? 'Media metadata' : 'Draft editor'}</p>{embedded ? <h2>{displayTitle}</h2> : <h1>{displayTitle}</h1>}<p>{editorPlacement(endpoint)} · {current.archived ? 'Archived' : editableFields ? 'Active media' : current.visible === false ? 'Unpublished draft' : 'Editing draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
     {approvedCopyPending && <p className="admin-notice" role="status">This older form draft needs the approved field copy saved before publication.</p>}
     <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
       {canPublish && <button type="button" disabled={canSave} onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview{aggregateLabel}</button>}
       {allowPublish && <>
-      <button type="button" disabled={canSave} onClick={() => { if (window.confirm(`Publish the saved ${aggregateLabel.trim() || 'draft'}?`)) runAction('/publish', 'Publish'); }}>Publish{aggregateLabel}</button>
+      <button type="button" disabled={canSave} onClick={() => confirmAction({ title: `Publish ${displayTitle}?`, description: `The saved ${aggregateLabel.trim() || 'draft'} will become visible on the public website.`, confirmLabel: 'Publish', action: () => runAction('/publish', 'Publish') })}>Publish{aggregateLabel}</button>
       <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/revisions`); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button></>}
       {canDelete && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={remove}>{editableFields ? 'Delete media' : 'Archive record'}</button>}
     </div><Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); setFieldErrors({}); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice>
     <div className="admin-panel admin-editor">{editableFields ? <>
       {current.url && <img className="admin-media-preview" src={adminMediaUrl(current.url)} alt={current.alt || 'Selected media preview'} />}
-      <p>{current.originalFilename} · {current.width} × {current.height}</p>
+      <p>{current.originalFilename} · {current.width && current.height ? `${current.width} × ${current.height}` : 'Dimensions unavailable'} · {current.mime || 'Type unavailable'}{current.bytes ? ` · ${(current.bytes / 1024).toFixed(0)} KB` : ''}</p>
+      <p className="admin-muted">{current.origin === 'bundled' ? 'Original bundled asset' : current.origin === 'uploaded' ? 'Uploaded content' : 'External asset'} · {current.purposes?.map(label).join(', ') || 'Unclassified'}</p>
       <div className="admin-fields"><label htmlFor="media-detail-alt">Alternative text</label><input id="media-detail-alt" maxLength={500} value={current.alt || ''} onChange={(event) => change(['alt'], event.target.value)} />
         <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
           <label htmlFor="media-focal-y">Vertical, 0 to 1</label><input id="media-focal-y" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.y ?? ''} onChange={(event) => changeMediaPoint('y', event.target.value)} /></fieldset>
         {!validMediaPoint && <p role="alert">Enter both focal coordinates between 0 and 1, or clear both.</p>}</div>
     </> : <TypedFields schema={schema} value={current} onChange={change} errors={fieldErrors} />}</div>
     {preview && <section className="admin-panel"><h2>Private preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
-    {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => { if (window.confirm('Restore this revision to a new draft?')) runAction(`/restore/${pathPart(revision.id)}`, 'Restore'); }}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
+    {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => confirmAction({ title: 'Restore this revision?', description: `Revision ${revision.createdAt || revision.revisionNumber || revision.id} will be copied to a new draft. The public website will not change until you publish.`, confirmLabel: 'Restore to draft', action: () => runAction(`/restore/${pathPart(revision.id)}`, 'Restore') })}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
   </>;
 }
 
@@ -496,6 +523,7 @@ function MediaLibrary() {
   const [alt, setAlt] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
+  const [uploadError, setUploadError] = useState(false);
   const [libraryNotice, setLibraryNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -503,34 +531,37 @@ function MediaLibrary() {
   const [kind, setKind] = useState('all');
   const [status, setStatus] = useState('active');
   const [usageFilter, setUsageFilter] = useState('all');
+  const [origin, setOrigin] = useState('all');
+  const [purpose, setPurpose] = useState('all');
   const [selected, setSelected] = useState(null);
   const [mediaVersion, setMediaVersion] = useState(0);
   const [usageVersion, setUsageVersion] = useState(0);
-  const [remote, reload] = useRemote(`/media?limit=${pageSize}&offset=${offset}&q=${encodeURIComponent(search)}&kind=${kind}&status=${status}&usage=${usageFilter}`);
+  const [remote, reload] = useRemote(`/media?limit=${pageSize}&offset=${offset}&q=${encodeURIComponent(search)}&kind=${kind}&status=${status}&usage=${usageFilter}&origin=${origin}&purpose=${purpose}`);
   const items = rows(remote.data);
   const send = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
     if (!file) return;
-    setBusy(true); setMessage('Uploading…'); setProgress(0);
+    setBusy(true); setMessage('Uploading…'); setUploadError(false); setProgress(0);
     try { await uploadMedia(file, alt.trim(), setProgress); setMessage('Media uploaded.'); setFile(null); setAlt(''); formElement.reset(); await reload(); }
-    catch (error) { setMessage(error.message); }
+    catch (error) { setMessage(error.message); setUploadError(true); }
     finally { setBusy(false); }
   };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div><Notice state="success">{libraryNotice}</Notice>
     <details className="admin-panel admin-upload-disclosure"><summary className="admin-action-link">Upload media</summary><form className="admin-upload" onSubmit={send}><label htmlFor="media-file">Image file</label><input id="media-file" type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <label htmlFor="media-alt">Alternative text</label><input id="media-alt" required value={alt} onChange={(event) => setAlt(event.target.value)} />
-      <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><p role="status">{message}</p></form></details>
+      <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><Notice state={uploadError ? 'error' : busy ? 'pending' : 'success'}>{message}</Notice></form></details>
     {remote.state === 'loading' && <div className="admin-panel" role="status">Loading media…</div>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Public images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="unused">Unused uploads</option></select></label></div>
-      {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : item.state}{item.archived ? ' · Archived' : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
+    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Content images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Source<select value={origin} onChange={(event) => { setOrigin(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All sources</option><option value="uploaded">Uploaded</option><option value="bundled">Original bundled</option><option value="external">External</option></select></label><label>Purpose<select value={purpose} onChange={(event) => { setPurpose(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All purposes</option><option value="content">Page and section images</option><option value="hero">Hero images</option><option value="project_gallery">Project and gallery</option><option value="background">Backgrounds and overlays</option><option value="branding">Branding</option><option value="system">System assets</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="in_use">In use</option><option value="unused">Unused uploads</option></select></label></div>
+      {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : 'Dimensions unavailable'} · {item.mime || 'Type unavailable'}</span><span>{item.origin === 'bundled' ? 'Original bundled' : item.origin === 'uploaded' ? 'Uploaded' : 'External'} · {item.purposes?.map(label).join(', ') || 'Unclassified'}{item.archived ? ' · Archived' : ''}</span><span>{item.usageSummary?.totalCount ? `${item.usageSummary.totalCount} references` : 'No references'}{item.bytes ? ` · ${(item.bytes / 1024).toFixed(0)} KB` : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
       <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
       <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); setLibraryNotice('Media metadata saved.'); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={(action) => { setLibraryNotice(`${action} complete. Stored image bytes were retained.`); setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
   </>;
 }
 
 function MediaManagement({ mediaId, onChanged }) {
+  const confirmAction = useConfirmAction();
   const permissions = useContext(PermissionContext);
   const [media, reloadMedia] = useRemote(`/media/${mediaId}`);
   const [usage, reloadUsage] = useRemote(`/media/${mediaId}/usage`);
@@ -538,15 +569,16 @@ function MediaManagement({ mediaId, onChanged }) {
   const [busy, setBusy] = useState(false);
   const manage = async (restore) => {
     const verb = restore ? 'Restore' : 'Archive';
-    if (!window.confirm(restore ? 'Restore this uploaded image to the active library?' : 'Archive this unused upload? The stored image bytes will be retained.')) return;
-    setBusy(true); setNotice({ state: '', text: '' });
-    try {
+    confirmAction({ title: `${verb} ${media.data?.originalFilename || 'image'}?`, description: restore ? 'The retained image will return to the active media library.' : 'This unused upload will leave the active library. Its stored bytes and historical media ID remain protected.', confirmLabel: `${verb} image`, destructive: !restore, action: async () => {
+      setBusy(true); setNotice({ state: 'pending', text: `${verb} in progress…` });
+      try {
       if (!media.etag) throw new Error('The media ETag is unavailable. Reload before changing it.');
       await adminRequest(`/media/${mediaId}${restore ? '/restore' : ''}`, { method: restore ? 'POST' : 'DELETE', etag: media.etag });
       await Promise.all([reloadMedia(), reloadUsage(), onChanged?.(verb)]);
-      setNotice({ state: 'success', text: `${verb} complete. Stored image bytes were retained.` });
-    } catch (error) { setNotice({ state: 'error', text: error.message, status: error.status }); }
-    finally { setBusy(false); }
+      setNotice({ state: '', text: '' });
+      } catch (error) { setNotice({ state: 'error', text: error.message, status: error.status }); throw error; }
+      finally { setBusy(false); }
+    } });
   };
   return <section className="admin-panel admin-media-usage"><h2>Where this image is used</h2>
     {usage.state === 'loading' && <p role="status">Checking image references…</p>}
@@ -554,6 +586,8 @@ function MediaManagement({ mediaId, onChanged }) {
     {usage.state === 'ready' && <><p>{usage.data.count ? `${usage.data.count} draft or retained publication/revision references` : 'No draft or retained publication/revision references.'}</p>
       {usage.data.references.length > 0 && <ul>{usage.data.references.map((reference, index) => <li key={`${reference.location}-${index}`}><strong>{label(reference.scope)}</strong> · {reference.location}</li>)}</ul>}
       <p className="admin-muted">{usage.data.storagePolicy}</p></>}
+    {media.state === 'ready' && media.data.purposes?.includes('system') && <p className="admin-muted">This asset also has a hardcoded system or CSS use. That use has no CMS replacement control; editable page image slots must be changed in their page or section editor.</p>}
+    {usage.state === 'ready' && media.state === 'ready' && !media.data.archived && !usage.data.canArchive && <p className="admin-muted">{usage.data.count ? 'Archive is unavailable because this image is referenced by a draft, published release, or retained revision.' : media.data.provider === 'bundled' ? 'Original bundled assets are permanent and cannot be archived.' : 'This media record is not an eligible unused upload.'} Remove a page reference separately in its editor; historical images remain protected.</p>}
     {permissions.includes('staff.manage') && media.state === 'ready' && (media.data.archived
       ? <button type="button" disabled={busy} onClick={() => manage(true)}>Restore archived image</button>
       : <button type="button" disabled={busy || !usage.data?.canArchive} onClick={() => manage(false)}>Archive unused upload</button>)}
@@ -567,6 +601,8 @@ const siteTabs = [
   ['social', 'Social links', ['social']], ['contact', 'Contact info', ['contact']],
 ];
 function SiteWorkspace({ mode }) {
+  const confirmAction = useConfirmAction();
+  const leaveWithoutPrompt = useRef(false);
   const [remote, reload] = useRemote('/site');
   const [draft, setDraft] = useState(null);
   const [tab, setTab] = useState('general');
@@ -579,17 +615,18 @@ function SiteWorkspace({ mode }) {
   const current = draft || remote.data;
   const dirty = Boolean(remote.data && draft && Object.keys(editablePatch(remote.data, draft)).length);
   useEffect(() => {
-    const onUnload = (event) => { if (dirty) event.preventDefault(); };
+    const onUnload = (event) => { if (dirty && !leaveWithoutPrompt.current) event.preventDefault(); };
     const onLink = (event) => {
       const link = event.target.closest('a[href]');
-      if (dirty && link && new URL(link.href).origin === window.location.origin && !window.confirm('Discard unsaved site changes?')) {
+      if (dirty && link && link.target !== '_blank' && new URL(link.href).origin === window.location.origin) {
         event.preventDefault(); event.stopPropagation();
+        confirmAction({ title: 'Discard unsaved site changes?', description: 'Unsaved changes to the footer or settings will be lost if you leave this editor.', confirmLabel: 'Discard and leave', destructive: true, action: async () => { leaveWithoutPrompt.current = true; window.location.assign(link.href); } });
       }
     };
     window.addEventListener('beforeunload', onUnload);
     document.addEventListener('click', onLink, true);
     return () => { window.removeEventListener('beforeunload', onUnload); document.removeEventListener('click', onLink, true); };
-  }, [dirty]);
+  }, [dirty, confirmAction]);
   const change = (path, value) => setDraft((previous) => updatedObject(previous || current, path, value));
   const save = async () => {
     if (!dirty) return;
@@ -601,22 +638,24 @@ function SiteWorkspace({ mode }) {
     } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
   };
   const publish = async () => {
-    if (!window.confirm('Publish the saved site draft?')) return;
-    setNotice({ state: 'pending', message: 'Publishing site changes…' });
-    try {
+    confirmAction({ title: 'Publish site changes?', description: 'The saved footer, navigation, and settings draft will become visible on the public website.', confirmLabel: 'Publish changes', action: async () => {
+      setNotice({ state: 'pending', message: 'Publishing site changes…' });
+      try {
       if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before publishing.');
       const result = await adminRequest('/site/publish', { method: 'POST', etag: remote.etag });
       await reload(); setNotice({ state: 'success', message: `Site changes published in release ${result.data?.releaseId || 'created by server'}.` });
-    } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
+      } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); throw error; }
+    } });
   };
   const restore = async (id) => {
-    if (!window.confirm('Restore this revision to a new draft?')) return;
-    setNotice({ state: 'pending', message: 'Restoring revision…' });
-    try {
+    confirmAction({ title: 'Restore site revision?', description: `Revision ${id} will be copied to a new draft. Published content will stay unchanged until you publish.`, confirmLabel: 'Restore to draft', action: async () => {
+      setNotice({ state: 'pending', message: 'Restoring revision…' });
+      try {
       if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before restoring.');
       await adminRequest(`/site/restore/${pathPart(id)}`, { method: 'POST', etag: remote.etag });
       await reload(); setDraft(null); setNotice({ state: 'success', message: 'Revision restored to a new draft. Publish separately when ready.' });
-    } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); }
+      } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status, fields: error.fields }); throw error; }
+    } });
   };
   const listPath = (group) => group === 'social' ? ['social'] : ['footer', group];
   const list = (group) => group === 'social' ? current?.social || [] : current?.footer?.[group] || [];
@@ -630,8 +669,8 @@ function SiteWorkspace({ mode }) {
     const items = [...list(group)]; [items[index], items[index + direction]] = [items[index + direction], items[index]]; setList(group, items);
   };
   const remove = (group, id) => {
-    if (!window.confirm('Remove this draft link?')) return;
-    setList(group, list(group).filter((item) => item.id !== id)); setSelection([group]);
+    const item = list(group).find((row) => row.id === id);
+    confirmAction({ title: `Remove ${item?.label || 'draft link'}?`, description: 'This removes the link only from the site draft. Save and publish separately to update the public website.', confirmLabel: 'Remove link', destructive: true, action: async () => { setList(group, list(group).filter((row) => row.id !== id)); setSelection([group]); } });
   };
   const groups = [['company', 'Company'], ['quickLinks', 'Quick links'], ['serviceLinks', 'Service links'], ['social', 'Social links'], ['contact', 'Contact']];
   const footerFields = siteSchema.footer.fields;
@@ -867,5 +906,5 @@ export default function AdminApp() {
   if (auth.state === 'loading') return <main className="admin-login-page" role="status">Checking your session…</main>;
   if (auth.state === 'error') return <main className="admin-login-page"><Notice state="error" retry={refresh}>{auth.error}</Notice></main>;
   if (auth.state === 'anonymous') return <LoginScreen onLogin={onLogin} />;
-  return <AdminShell user={auth.user} permissions={auth.permissions} onLogout={onLogout}><Notice state="error">{auth.error}</Notice><AdminRoutes permissions={auth.permissions} /></AdminShell>;
+  return <AdminFeedbackProvider><AdminShell user={auth.user} permissions={auth.permissions} onLogout={onLogout}><Notice state="error">{auth.error}</Notice><AdminRoutes permissions={auth.permissions} /></AdminShell></AdminFeedbackProvider>;
 }
