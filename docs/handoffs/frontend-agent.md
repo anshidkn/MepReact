@@ -1,6 +1,6 @@
 # Frontend Agent handoff prompt
 
-Use [API contract revision v1.0.1](../architecture/api-contract.md), [44-section field registry](../architecture/section-schema.v1.md), [shared integration checklist](../architecture/integration-contract.v1.0.1.md), [build interface](../architecture/build-interface.md), [baseline-v1 fixture and manifest](../content/fixtures/README.md), [architecture](../architecture/architecture.md), and [UI specification](../design/ui-specification.md). Baseline commit: `f29d12c0993b3e86a699c07580329c7c61d13da6`. Wire `meta.apiVersion` stays `1.0.0`.
+Use [API contract revision v1.0.3](../architecture/api-contract.md), [44-section field registry](../architecture/section-schema.v1.md), [shared integration checklist](../architecture/integration-contract.v1.0.1.md), [build interface](../architecture/build-interface.md), [baseline-v1 fixture and manifest](../content/fixtures/README.md), [architecture](../architecture/architecture.md), and [UI specification](../design/ui-specification.md). Baseline commit: `f29d12c0993b3e86a699c07580329c7c61d13da6`. Wire `meta.apiVersion` stays `1.0.0`.
 
 You own `src/**` and frontend-specific tests. Keep the React 19/Vite 7 application at repository root. Preserve all current text, 71 original assets and associations, all 12 service/project slugs, 18 public URLs, branding, and recognizable sections. Do not modify `backend/**` or shared root build files; propose root `package.json`/`vite.config.js` changes to Project Lead. No production push/deploy or real applicant data.
 
