@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { adminRequest, uploadMedia } from '../api/client';
 import { adminMediaUrl } from '../mediaUrl';
-import { useConfirmAction } from '../feedbackContext';
+import { useAdminToast, useConfirmAction } from '../feedbackContext';
 import { mediaOriginLabel, pickerModeForSlot, selectableInPicker } from './mediaPickerPolicy';
 
 const human = (value) => String(value).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
@@ -10,6 +10,7 @@ const ordered = (items) => items.map((item, index) => item && typeof item === 'o
 
 function MediaField({ label, value, path, onChange, error, nullable }) {
   const confirmAction = useConfirmAction();
+  const notify = useAdminToast();
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState([]);
   const [total, setTotal] = useState(0);
@@ -45,6 +46,7 @@ function MediaField({ label, value, path, onChange, error, nullable }) {
     try {
       const asset = await uploadMedia(file, alt.trim(), setProgress);
       onChange(path, publicMedia(asset));
+      notify?.('Image uploaded and selected in the draft. Save and publish separately.');
       setOpen(false); setFile(null); setAlt(''); setMessage('');
     } catch (cause) { setMessage(cause.message); }
     finally { setBusy(false); }

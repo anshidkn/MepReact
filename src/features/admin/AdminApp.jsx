@@ -10,6 +10,7 @@ import { editorSchema, newResource } from './editor/schemas';
 import { withFormCopy } from './editor/formCopyDefaults';
 import { AdminFeedbackProvider } from './AdminFeedback';
 import { useAdminToast, useConfirmAction } from './feedbackContext';
+import { noticePresentation } from './noticePolicy';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -52,10 +53,10 @@ const editorPlacement = (endpoint) => {
 
 function Notice({ state, children, retry, retryLabel = 'Retry' }) {
   const notify = useAdminToast();
-  const displayState = state === 'success' && typeof children === 'string' && children.endsWith('…') ? 'pending' : state;
-  useEffect(() => { if (displayState === 'success' && typeof children === 'string') notify?.(children); }, [displayState, children, notify]);
-  if (!children) return null;
-  if (displayState === 'success' && notify) return null;
+  const { displayState, hasContent, toastMessage } = noticePresentation(state, children);
+  useEffect(() => { if (toastMessage) notify?.(toastMessage); }, [toastMessage, notify]);
+  if (!hasContent) return null;
+  if (toastMessage && notify) return null;
   return <div className={`admin-notice admin-notice-${displayState}`} role={displayState === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
 }
 
