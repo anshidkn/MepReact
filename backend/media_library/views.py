@@ -12,8 +12,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 from accounts.models import AuditEvent
 from accounts.views import parse_json, require_action
 from config.http import failure, success
+from media_library.discovery import media_origin, media_purposes, media_usage_summary
 from media_library.models import MediaAsset
-from media_library.usage import media_usages
+from media_library.usage import media_usages, media_usage_index
 from media_library.storage import (CloudinaryAdapter, MediaDeliveryError, MAX_IMAGE_BYTES,
                                    baseline_mimes, bundled_source, cloudinary_url, inspect_image)
 
@@ -22,7 +23,9 @@ def local_media_allowed():
     return settings.ENVIRONMENT in ("local", "test") and settings.PUBLIC_MEDIA_DRIVER == "local"
 
 
-def media_data(request, media):
+def media_data(request, media, references=None):
+    if references is None:
+        references = media_usages(media)
     url = None
     if media.provider == "local" and local_media_allowed():
         url = request.build_absolute_uri(f"/media/{media.id}")
@@ -46,6 +49,9 @@ def media_data(request, media):
         "state": media.state, "originalFilename": media.original_filename,
         "provider": media.provider, "archived": media.archived_at is not None,
         "archivedAt": media.archived_at.isoformat() if media.archived_at else None,
+        "mime": media.mime, "bytes": media.bytes, "origin": media_origin(media),
+        "purposes": media_purposes(media, references),
+        "usageSummary": media_usage_summary(media, references),
     }
 
 
@@ -82,8 +88,15 @@ def media_collection(request):
         status = request.GET.get("status", "active")
         kind = request.GET.get("kind", "all")
         usage = request.GET.get("usage", "all")
+        origin = request.GET.get("origin", "all")
+        purpose = request.GET.get("purpose", "all")
         query = request.GET.get("q", "").strip()
-        if status not in ("active", "archived", "all") or kind not in ("all", *[item[0] for item in MediaAsset.KIND]) or usage not in ("all", "unused") or len(query) > 100:
+        if (status not in ("active", "archived", "all")
+                or kind not in ("all", *[item[0] for item in MediaAsset.KIND])
+                or usage not in ("all", "unused", "in_use")
+                or origin not in ("all", "uploaded", "bundled", "external")
+                or purpose not in ("all", "content", "hero", "project_gallery", "background", "branding", "system")
+                or len(query) > 100):
             return failure("validation_error", 400, "Check the highlighted fields.", {"filters": ["Invalid media filter."]})
         rows = MediaAsset.objects.order_by("-uploaded_at", "id")
         if status == "active":
@@ -94,11 +107,24 @@ def media_collection(request):
             rows = rows.filter(kind=kind)
         if query:
             rows = rows.filter(Q(original_filename__icontains=query) | Q(alt__icontains=query))
-        if usage == "unused":
-            rows = [item for item in rows.filter(provider__in=("local", "cloudinary"), source_path__isnull=True, uploaded_by__isnull=False)
-                    if not media_usages(item)]
-            return success([media_data(request, item) for item in rows[offset:offset + limit]], total=len(rows), limit=limit, offset=offset)
-        return success([media_data(request, item) for item in rows[offset:offset + limit]], total=rows.count(), limit=limit, offset=offset)
+        candidates = list(rows)
+        references = media_usage_index([item.id for item in candidates])
+        matched = []
+        for item in candidates:
+            item_references = references[str(item.id)]
+            item_origin = media_origin(item)
+            if origin != "all" and item_origin != origin:
+                continue
+            if purpose != "all" and purpose not in media_purposes(item, item_references):
+                continue
+            summary = media_usage_summary(item, item_references)
+            if usage == "unused" and not summary["canArchive"]:
+                continue
+            if usage == "in_use" and not summary["currentCount"]:
+                continue
+            matched.append(item)
+        return success([media_data(request, item, references[str(item.id)]) for item in matched[offset:offset + limit]],
+                       total=len(matched), limit=limit, offset=offset)
     if settings.PUBLIC_MEDIA_DRIVER not in ("local", "cloudinary") or (settings.PUBLIC_MEDIA_DRIVER == "local" and not local_media_allowed()):
         return failure("temporarily_unavailable", 503, "Public image upload is unavailable.")
     uploaded = request.FILES.get("file")
@@ -205,6 +231,8 @@ def media_detail(request, media_id):
             return failure("forbidden", 403, "Original and external media cannot be archived.")
         if media.archived_at:
             return failure("conflict", 409, "Media is already archived.")
+        if media.state != "ready":
+            return failure("conflict", 409, "Media must be ready before it can be archived.")
         if media_usages(media):
             return failure("conflict", 409, "Media is used by a draft or retained publication/revision. Remove references before archiving.")
         media.archived_at = timezone.now()
@@ -228,8 +256,7 @@ def media_usage(request, media_id):
         return failure("not_found", 404, "Media not found.")
     usages = media_usages(media)
     return success({"references": usages, "count": len(usages),
-                    "canArchive": not usages and not media.archived_at and media.provider in ("local", "cloudinary")
-                    and not media.source_path and bool(media.uploaded_by_id),
+                    "canArchive": media_usage_summary(media, usages)["canArchive"],
                     "storagePolicy": "Archive retains the original bytes and all historical media IDs."})
 
 

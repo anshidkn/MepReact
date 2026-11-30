@@ -99,6 +99,32 @@ class MediaUploadTests(TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertTrue(MediaAsset.objects.filter(pk=media.id).exists())
 
+    def test_computed_upload_facets_and_filters_follow_current_usage(self):
+        self.client.force_login(self.editor)
+        first = self.upload(synthetic_png()).json()["data"]
+        second = self.upload(synthetic_png()).json()["data"]
+        self.assertEqual(first["origin"], "uploaded")
+        self.assertEqual(first["mime"], "image/png")
+        self.assertEqual(first["bytes"], len(synthetic_png()))
+        self.assertEqual(first["purposes"], ["content"])
+        self.assertTrue(first["usageSummary"]["canArchive"])
+        base = "/api/v1/admin/media?origin=uploaded"
+        self.assertEqual(self.client.get(base).json()["meta"]["total"], 2)
+        page = self.client.get(base + "&limit=1&offset=1").json()
+        self.assertEqual(page["meta"]["total"], 2)
+        self.assertEqual(len(page["data"]), 1)
+        self.assertEqual(self.client.get(base + "&usage=unused").json()["meta"]["total"], 2)
+        self.assertEqual(self.client.get(base + "&usage=in_use").json()["meta"]["total"], 0)
+        HeroSlide.objects.create(source_key="facet-slide", position=0, image_id=first["id"])
+        used = self.client.get(base + "&usage=in_use&purpose=hero").json()
+        self.assertEqual(used["meta"]["total"], 1)
+        self.assertEqual(used["data"][0]["id"], first["id"])
+        self.assertFalse(used["data"][0]["usageSummary"]["canArchive"])
+        self.assertGreater(used["data"][0]["usageSummary"]["currentCount"], 0)
+        self.assertEqual(self.client.get(base + "&usage=unused").json()["data"][0]["id"], second["id"])
+        for query in ("origin=unknown", "purpose=unknown", "usage=unknown"):
+            self.assertEqual(self.client.get("/api/v1/admin/media?" + query).status_code, 400)
+
     def test_historical_revision_blocks_archive_even_without_current_fk(self):
         self.client.force_login(self.editor)
         created = self.upload(synthetic_png())
@@ -109,6 +135,12 @@ class MediaUploadTests(TestCase):
         self.editor.groups.add(Group.objects.get(name="site_admin"))
         usage = self.client.get(f"/api/v1/admin/media/{media_id}/usage").json()["data"]
         self.assertTrue(any(row["scope"] == "revision" for row in usage["references"]))
+        detail = self.client.get(f"/api/v1/admin/media/{media_id}").json()["data"]
+        self.assertEqual(detail["usageSummary"]["currentCount"], 0)
+        self.assertEqual(detail["usageSummary"]["retainedCount"], 1)
+        self.assertFalse(detail["usageSummary"]["canArchive"])
+        self.assertEqual(self.client.get("/api/v1/admin/media?usage=in_use").json()["meta"]["total"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/media?usage=unused").json()["meta"]["total"], 0)
         self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media_id}", HTTP_IF_MATCH=created["ETag"]).status_code, 409)
 
     def test_server_search_unused_and_stale_media_etag(self):
@@ -191,6 +223,31 @@ class DurableMediaTests(TestCase):
             args.update({"apply": True, "approved_nonproduction": True})
         return call_command("migrate_public_media", **args, verbosity=0)
 
+    def test_baseline_css_background_is_discoverable_without_reclassifying_seed(self):
+        self.client.force_login(self.actor)
+        shade = MediaAsset.objects.get(source_path="src/assets/silver_shade.png")
+        self.assertEqual(shade.kind, "public_image")
+        response = self.client.get("/api/v1/admin/media?origin=bundled&purpose=background&q=silver_shade")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["meta"]["total"], 1)
+        item = response.json()["data"][0]
+        self.assertEqual(item["id"], str(shade.id))
+        self.assertEqual(item["origin"], "bundled")
+        self.assertEqual(item["kind"], "public_image")
+        self.assertIn("background", item["purposes"])
+        self.assertIn("system", item["purposes"])
+        self.assertNotIn("content", item["purposes"])
+        self.assertGreater(item["usageSummary"]["currentCount"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/media?purpose=content&q=silver_shade").json()["meta"]["total"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/media?purpose=system&q=silver_shade").json()["meta"]["total"], 1)
+        self.assertEqual(self.client.get("/api/v1/admin/media?usage=in_use&q=silver_shade").json()["meta"]["total"], 1)
+        self.assertEqual(self.client.get("/api/v1/admin/media?purpose=hero&origin=bundled").json()["meta"]["total"], 3)
+        gallery = self.client.get("/api/v1/admin/media?purpose=project_gallery&q=project_gallery1").json()
+        self.assertEqual(gallery["meta"]["total"], 1)
+        self.assertEqual(gallery["data"][0]["originalFilename"], "project_gallery1.png")
+        brand = self.client.get("/api/v1/admin/media?purpose=branding&q=amemco").json()
+        self.assertGreaterEqual(brand["meta"]["total"], 1)
+
     def test_inventory_migration_idempotency_and_pinned_urls(self):
         before = {str(item.id): (item.source_path, item.sha256, item.original_filename, item.width, item.height)
                   for item in MediaAsset.objects.filter(provider="bundled")}
@@ -206,6 +263,8 @@ class DurableMediaTests(TestCase):
             self.migrate(apply=True)
             self.migrate(apply=True)
         self.assertEqual(MediaAsset.objects.filter(provider="cloudinary", source_path__isnull=False).count(), 71)
+        self.client.force_login(self.actor)
+        self.assertEqual(self.client.get("/api/v1/admin/media?origin=bundled&q=silver_shade").json()["meta"]["total"], 1)
         mislabeled = MediaAsset.objects.get(source_path="src/assets/industry_slide_image2.jpg")
         self.assertEqual(mislabeled.original_filename, "industry_slide_image2.jpg")
         self.assertEqual(mislabeled.mime, "image/png")
