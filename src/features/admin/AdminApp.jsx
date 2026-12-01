@@ -10,7 +10,7 @@ import { editorSchema, newResource } from './editor/schemas';
 import { withFormCopy } from './editor/formCopyDefaults';
 import { AdminFeedbackProvider } from './AdminFeedback';
 import { useAdminToast, useConfirmAction } from './feedbackContext';
-import { noticePresentation, recordSaveCopy } from './noticePolicy';
+import { mediaActionMessage, noticePresentation, recordArchiveMessage, recordSaveCopy } from './noticePolicy';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -391,6 +391,7 @@ function withGalleryAlt(endpoint, data) {
 
 function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish = true, editableFields, canDelete = false, externalRemote, externalReload, embedded = false, schemaOverride, onSaved }) {
   const confirmAction = useConfirmAction();
+  const notify = useAdminToast();
   const permissions = useContext(PermissionContext);
   const navigate = useNavigate();
   const leaveWithoutPrompt = useRef(false);
@@ -461,7 +462,8 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
       setNotice({ state: 'pending', message: 'Archiving record…' });
       try {
       if (!remote.etag) throw new Error('The server did not provide an item ETag. Reload before removing.');
-      await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
+      const result = await adminRequest(endpoint, { method: 'DELETE', etag: remote.etag });
+      notify?.(recordArchiveMessage(result, displayTitle));
       navigate(`/${endpoint.split('/')[1]}`, { replace: true });
       } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status }); throw error; }
     } });
@@ -528,7 +530,6 @@ function MediaLibrary() {
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [uploadError, setUploadError] = useState(false);
-  const [libraryNotice, setLibraryNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState('');
@@ -551,7 +552,7 @@ function MediaLibrary() {
     catch (error) { setMessage(error.message); setUploadError(true); }
     finally { setBusy(false); }
   };
-  return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div><Notice state="success">{libraryNotice}</Notice>
+  return <><div className="admin-page-heading"><p className="admin-eyebrow">Assets</p><h1>Media Library</h1><p>Browse and manage original MEP images and logos.</p></div>
     <details className="admin-panel admin-upload-disclosure"><summary className="admin-action-link">Upload media</summary><form className="admin-upload" onSubmit={send}><label htmlFor="media-file">Image file</label><input id="media-file" type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <label htmlFor="media-alt">Alternative text</label><input id="media-alt" required value={alt} onChange={(event) => setAlt(event.target.value)} />
       <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><Notice state={uploadError ? 'error' : busy ? 'pending' : 'success'}>{message}</Notice></form></details>
@@ -560,12 +561,13 @@ function MediaLibrary() {
     {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Content images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Source<select value={origin} onChange={(event) => { setOrigin(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All sources</option><option value="uploaded">Uploaded</option><option value="bundled">Original bundled</option><option value="external">External</option></select></label><label>Purpose<select value={purpose} onChange={(event) => { setPurpose(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All purposes</option><option value="content">Page and section images</option><option value="hero">Hero images</option><option value="project_gallery">Project and gallery</option><option value="background">Backgrounds and overlays</option><option value="branding">Branding</option><option value="system">System assets</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="in_use">In use</option><option value="unused">Unused uploads</option></select></label></div>
       {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : 'Dimensions unavailable'} · {item.mime || 'Type unavailable'}</span><span>{item.origin === 'bundled' ? 'Original bundled' : item.origin === 'uploaded' ? 'Uploaded' : 'External'} · {item.purposes?.map(label).join(', ') || 'Unclassified'}{item.archived ? ' · Archived' : ''}</span><span>{item.usageSummary?.totalCount ? `${item.usageSummary.totalCount} references` : 'No references'}{item.bytes ? ` · ${(item.bytes / 1024).toFixed(0)} KB` : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
       <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
-      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={(action) => { setLibraryNotice(`${action} complete. Stored image bytes were retained.`); setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
+      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={() => { setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
   </>;
 }
 
 function MediaManagement({ mediaId, onChanged }) {
   const confirmAction = useConfirmAction();
+  const notify = useAdminToast();
   const permissions = useContext(PermissionContext);
   const [media, reloadMedia] = useRemote(`/media/${mediaId}`);
   const [usage, reloadUsage] = useRemote(`/media/${mediaId}/usage`);
@@ -577,8 +579,11 @@ function MediaManagement({ mediaId, onChanged }) {
       setBusy(true); setNotice({ state: 'pending', text: `${verb} in progress…` });
       try {
       if (!media.etag) throw new Error('The media ETag is unavailable. Reload before changing it.');
-      await adminRequest(`/media/${mediaId}${restore ? '/restore' : ''}`, { method: restore ? 'POST' : 'DELETE', etag: media.etag });
-      await Promise.all([reloadMedia(), reloadUsage(), onChanged?.(verb)]);
+      const result = await adminRequest(`/media/${mediaId}${restore ? '/restore' : ''}`, { method: restore ? 'POST' : 'DELETE', etag: media.etag });
+      const successMessage = mediaActionMessage(result, restore, media.data?.originalFilename || 'Image');
+      await Promise.all([reloadMedia(), reloadUsage()]);
+      notify?.(successMessage);
+      onChanged?.();
       setNotice({ state: '', text: '' });
       } catch (error) { setNotice({ state: 'error', text: error.message, status: error.status }); throw error; }
       finally { setBusy(false); }
