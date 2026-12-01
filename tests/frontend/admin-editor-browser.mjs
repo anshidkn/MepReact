@@ -7,7 +7,7 @@ import hero from '../../docs/architecture/examples/home-hero.section.json' with 
 import contactForm from '../../docs/architecture/examples/contact-form.section.json' with { type: 'json' };
 
 const { chromium } = createRequire(path.resolve('../mep-browser-audit/package.json'))('playwright');
-const origin = 'http://127.0.0.1:5174';
+const origin = new URL(process.env.ADMIN_TEST_URL || 'http://127.0.0.1:5174').origin;
 const output = process.env.ADMIN_SCREENSHOT_DIR || path.join(os.tmpdir(), 'mep-admin-editor-audit');
 await mkdir(output, { recursive: true });
 const syntheticPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/SAAAAABJRU5ErkJggg==', 'base64');
@@ -139,7 +139,7 @@ await page.route('**/api/v1/admin/**', (route) => {
     assert.match(request.headers()['content-type'], /multipart\/form-data/);
     return respond(uploadedImage, null, {}, 201);
   }
-  if (apiPath === '/media' && method === 'GET') return respond([{ ...image, originalFilename: 'replacement.webp' }], null, { total: 1, limit: 50, offset: 0 });
+  if (apiPath === '/media' && method === 'GET') return respond([{ ...image, state: 'ready', archived: false, originalFilename: 'replacement.webp' }], null, { total: 1, limit: 50, offset: 0 });
   if (apiPath === `/media/${oldImage.id}` && method === 'GET') return respond({ ...oldImage, originalFilename: 'original-hero.webp' });
   return fail(404, 'not_found', `${apiPath} has no mock`);
 });
@@ -161,6 +161,7 @@ try {
   await page.locator('.admin-draft-preview').getByText('Body: Revised hero copy').waitFor();
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Publish', exact: true }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release' }).waitFor();
   await page.getByRole('link', { name: 'Home hero' }).click();
   await page.getByText('original-hero.webp').first().waitFor();
@@ -176,13 +177,15 @@ try {
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
   await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Publish', exact: true }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release-2' }).waitFor();
   await page.goto(`${origin}/manage/projects/synthetic-project`);
   await page.getByRole('heading', { name: 'Projects · synthetic-project' }).waitFor();
   await page.getByRole('button', { name: 'Add gallery image' }).click();
   await page.getByRole('button', { name: 'Select image' }).click();
   await page.getByRole('button', { name: /replacement.webp/ }).click();
-  await page.getByRole('button', { name: 'Remove' }).first().click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).first().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove from draft' }).click();
   await page.getByRole('button', { name: 'Move up' }).last().click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
@@ -201,8 +204,10 @@ try {
   await page.getByRole('button', { name: 'Upload and select' }).click();
   await page.getByRole('button', { name: 'Replace image' }).waitFor();
   await page.getByRole('button', { name: 'Create draft' }).click();
-  await page.getByRole('heading', { name: new RegExp(createdSlideId) }).waitFor();
+  await page.waitForURL(`**/manage/hero-slides/${createdSlideId}`);
+  await page.getByRole('heading', { name: 'Hero slide image · Uploaded image' }).waitFor();
   await page.getByRole('button', { name: 'Archive record' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Archive record' }).click();
   await page.getByRole('heading', { name: 'Hero slides' }).waitFor();
   await page.goto(`${origin}/manage/pages/contact/sections/send_message`);
   await page.getByText('This older form draft needs the approved field copy saved before publication.').waitFor();

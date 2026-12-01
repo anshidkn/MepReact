@@ -27,10 +27,11 @@ export function AdminFeedbackProvider({ children }) {
 
   const close = useCallback(() => {
     if (busy) return;
+    dialog?.onCancel?.();
     setDialog(null);
     setDialogError('');
     requestAnimationFrame(() => previousFocus.current?.focus?.());
-  }, [busy]);
+  }, [busy, dialog]);
 
   const accept = async () => {
     if (!dialog || busy) return;

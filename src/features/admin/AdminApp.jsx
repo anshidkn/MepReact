@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import logo from '../../assets/variants/amemcogray-156.webp';
 import sidebarLogo from '../../assets/variants/amemcowhite-156.webp';
@@ -11,6 +11,8 @@ import { withFormCopy } from './editor/formCopyDefaults';
 import { AdminFeedbackProvider } from './AdminFeedback';
 import { useAdminToast, useConfirmAction } from './feedbackContext';
 import { mediaActionMessage, noticePresentation, recordArchiveMessage, recordSaveCopy } from './noticePolicy';
+import DraftGuard from './DraftGuard';
+import { useGuardedSelection, useUnsavedChanges } from './unsavedChanges';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -60,19 +62,39 @@ function Notice({ state, children, retry, retryLabel = 'Retry' }) {
   return <div className={`admin-notice admin-notice-${displayState}`} role={displayState === 'error' ? 'alert' : 'status'}>{children}{retry && <button type="button" onClick={retry}>{retryLabel}</button>}</div>;
 }
 
+const loadingRemote = { state: 'loading', data: null, etag: null, meta: null, error: '' };
+
 function useRemote(path, enabled = true) {
-  const [remote, setRemote] = useState({ state: 'loading', data: null, etag: null, meta: null, error: '' });
+  const [remote, setRemote] = useState(loadingRemote);
+  const scope = useMemo(() => ({ path }), [path]);
+  const activeScope = useRef(null);
+  const inFlight = useRef(null);
   const load = useCallback(async () => {
-    setRemote((previous) => ({ ...previous, state: 'loading', error: '' }));
+    if (activeScope.current !== scope) return;
+    inFlight.current?.abort();
+    const request = new AbortController();
+    inFlight.current = request;
+    setRemote((previous) => ({ ...(previous.scope === scope ? previous : loadingRemote), scope, state: 'loading', error: '' }));
     try {
-      const result = await adminRequest(path);
-      setRemote({ state: 'ready', data: result.data, etag: result.etag, meta: result.meta, error: '' });
+      const result = await adminRequest(scope.path, { signal: request.signal });
+      if (!request.signal.aborted) setRemote({ ...result, scope, state: 'ready', error: '' });
     } catch (error) {
-      setRemote({ state: 'error', data: null, etag: null, meta: null, error: error.message });
+      if (!request.signal.aborted) setRemote({ ...loadingRemote, scope, state: 'error', error: error.message });
     }
-  }, [path]);
-  useEffect(() => { if (enabled) Promise.resolve().then(load); }, [enabled, load]);
-  return [remote, load, setRemote];
+  }, [scope]);
+  useEffect(() => {
+    activeScope.current = enabled ? scope : null;
+    let disposed = false;
+    if (enabled) queueMicrotask(() => { if (!disposed) void load(); });
+    return () => { disposed = true; activeScope.current = null; inFlight.current?.abort(); };
+  }, [enabled, scope, load]);
+  return [enabled && remote.scope === scope ? remote : loadingRemote, load];
+}
+
+function AdminSkeleton({ children, layout = 'editor' }) {
+  return <div className={`admin-panel admin-skeleton admin-skeleton-${layout}`} role="status">
+    <span className="admin-sr-only">{children}</span><div aria-hidden="true"><i /><i /><i /><i /></div>
+  </div>;
 }
 
 function LoginScreen({ onLogin }) {
@@ -81,6 +103,7 @@ function LoginScreen({ onLogin }) {
   const [pending, setPending] = useState(false);
   const submit = async (event) => {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setMessage('');
     try {
@@ -102,6 +125,7 @@ function LoginScreen({ onLogin }) {
 }
 
 function AdminShell({ user, permissions, onLogout, children }) {
+  const guard = useGuardedSelection();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef(null);
   const sidebar = useRef(null);
@@ -133,7 +157,7 @@ function AdminShell({ user, permissions, onLogout, children }) {
     <div className="admin-main-column"><header className="admin-topbar">
       <button ref={menuButton} type="button" className="admin-menu-toggle" aria-label={menuIsOpen ? 'Close navigation' : 'Open navigation'} aria-controls="admin-navigation" aria-expanded={menuIsOpen} onClick={() => setMenuOpen((open) => !open)}>☰</button>
       <span className="admin-topbar-title"><span aria-hidden="true">◎</span> MEP Website Admin <small>CMS</small></span><a className="admin-view-site" href={publicWebsiteUrl} target="_blank" rel="noreferrer">View website ↗</a><span className="admin-user">{user?.displayName || 'Staff'}</span>
-      <button type="button" className="admin-quiet" onClick={onLogout}>Log out</button>
+      <button type="button" className="admin-quiet" onClick={() => guard(onLogout)}>Log out</button>
     </header><main id="admin-main" tabIndex="-1" className="admin-content">{children}</main></div>
   </div>;
 }
@@ -141,8 +165,8 @@ function AdminShell({ user, permissions, onLogout, children }) {
 function Overview() {
   const permissions = useContext(PermissionContext);
   const [remote, reload] = useRemote('/overview');
-  const [media] = useRemote('/media?limit=1&offset=0', permissions.includes('content.edit'));
-  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading overview…</div>;
+  const [media, reloadMedia] = useRemote('/media?limit=1&offset=0', permissions.includes('content.edit'));
+  if (remote.state === 'loading' || (remote.state === 'ready' && permissions.includes('content.edit') && media.state === 'loading')) return <AdminSkeleton layout="dashboard">Loading overview…</AdminSkeleton>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   const content = remote.data?.content || {};
   const numbers = [
@@ -155,59 +179,61 @@ function Overview() {
   ].filter(([, value]) => typeof value === 'number' && permissions.includes('content.edit'));
   const events = rows(remote.data?.recentAuditEvents || remote.data?.recentEvents);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Workspace</p><h1>Dashboard Overview</h1><p>Manage MEP website content, review activity, and take quick actions.</p></div>
+    {permissions.includes('content.edit') && media.state === 'error' && <Notice state="error" retry={reloadMedia}>{media.error}</Notice>}
     {numbers.length ? <div className="admin-stats">{numbers.map(([key, value, href]) => <Link className="admin-stat" to={href} key={key}><span>{key}</span><strong>{value}</strong><small>View records →</small></Link>)}</div> : <div className="admin-panel">No overview counts are available for this account.</div>}
     <div className="admin-workspace admin-dashboard-panels"><section className="admin-panel"><div className="admin-panel-heading"><h2>Recent activity</h2>{hasPermission(permissions, ['audit.read', 'audit.content.read']) && <Link to="/audit-events">View all</Link>}</div>{events.length ? <ul className="admin-activity">{events.map((event, index) => <li key={event.id || index}><strong>{label(event.action || 'Activity')}</strong><span>{event.createdAt ? new Date(event.createdAt).toLocaleString() : ''}</span></li>)}</ul> : <p>No recent activity is available for this account.</p>}</section>
       <section className="admin-panel"><h2>Quick actions</h2><div className="admin-quick-actions">{permissions.includes('content.edit') && <><Link to="/pages">▣ Manage pages</Link><Link to="/sections">▤ Edit sections</Link><Link to="/media">▧ Upload media</Link></>}{permissions.includes('submissions.review') && <Link to="/submissions/contact">✉ Review messages</Link>}<a href={publicWebsiteUrl} target="_blank" rel="noreferrer">↗ View website</a></div></section></div>
   </>;
 }
 
+function useSectionLists() {
+  const [groups, setGroups] = useState({});
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const request = new AbortController();
+    Promise.allSettled(pageKeys.map((key) => adminRequest(`/pages/${key}/sections`, { signal: request.signal }))).then((results) => {
+      if (request.signal.aborted) return;
+      const groups = {};
+      const failures = [];
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') groups[pageKeys[index]] = rows(result.value.data);
+        else failures.push(result.reason);
+      });
+      setGroups(groups);
+      setError(failures.length ? `${failures.length} section lists could not be loaded. ${failures[0].message}` : '');
+    });
+    return () => request.abort();
+  }, [attempt]);
+  return { groups, error, retry: () => { setError(''); setAttempt((value) => value + 1); } };
+}
+
 function PageDirectory() {
+  const guard = useGuardedSelection();
   const [selected, setSelected] = useState('home');
   const [expanded, setExpanded] = useState(['home']);
-  const [sections, setSections] = useState({});
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    Promise.allSettled(pageKeys.map((key) => adminRequest(`/pages/${key}/sections`))).then((results) => {
-      if (!active) return;
-      setSections(Object.fromEntries(results.map((result, index) => [pageKeys[index], result.status === 'fulfilled' ? rows(result.value.data) : []])));
-      const failures = results.filter((result) => result.status === 'rejected');
-      if (failures.length) setError(`${failures.length} section lists could not be loaded. ${failures[0].reason.message}`);
-    });
-    return () => { active = false; };
-  }, []);
+  const { groups: sections, error, retry } = useSectionLists();
   const toggle = (key) => setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content management</p><h1>Pages Management</h1><p>Organize the eight supported page templates and their sections.</p></div>
     <div className="admin-toolbar"><button type="button" onClick={() => setExpanded(pageKeys)}>Expand all</button><button type="button" onClick={() => setExpanded([])}>Collapse all</button><span className="admin-muted">The baseline page and section set is fixed by the CMS contract.</span></div>
-    <Notice state="error">{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Page tree"><h2>Pages — page tree</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}>
-      <div className={`admin-tree-row ${selected === key ? 'is-selected' : ''}`}><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><button type="button" className="admin-tree-select" onClick={() => setSelected(key)}>▣ {label(key)}</button><span className="admin-status">{sections[key]?.length ?? '…'} sections</span><Link to={`/pages/${key}`} aria-label={`Open ${label(key)} page editor`}>↗</Link></div>
-      {expanded.includes(key) && <ul>{sections[key]?.map((section) => <li key={section.key}><Link className="admin-tree-child" to={`/pages/${key}/sections/${section.key}`}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></Link></li>)}</ul>}
+    <Notice state="error" retry={retry}>{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Page tree"><h2>Pages — page tree</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}>
+      <div className={`admin-tree-row ${selected === key ? 'is-selected' : ''}`}><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><button type="button" className="admin-tree-select" onClick={() => { if (selected !== key) guard(() => setSelected(key)); }}>▣ {label(key)}</button><span className="admin-status">{sections[key]?.length ?? '…'} sections</span><Link to={`/pages/${key}`} aria-label={`Open ${label(key)} page editor`}>↗</Link></div>
+      {expanded.includes(key) && <ul>{!sections[key] && !error && <li><AdminSkeleton layout="list">Loading sections…</AdminSkeleton></li>}{sections[key]?.map((section) => <li key={section.key}><Link className="admin-tree-child" to={`/pages/${key}/sections/${section.key}`}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></Link></li>)}</ul>}
     </li>)}</ul></section><section className="admin-workspace-editor" aria-label="Selected page editor"><RecordEditor key={selected} endpoint={`/pages/${selected}`} title={`${label(selected)} page`} embedded /><Link className="admin-secondary-link" to={`/pages/${selected}`}>Manage section order and full page →</Link></section></div>
   </>;
 }
 
 function SectionDirectory() {
+  const guard = useGuardedSelection();
   const [selected, setSelected] = useState(null);
-  const [grouped, setGrouped] = useState({});
   const [expanded, setExpanded] = useState(['home']);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    Promise.allSettled(pageKeys.map((key) => adminRequest(`/pages/${key}/sections`))).then((results) => {
-      if (!active) return;
-      const next = Object.fromEntries(results.map((result, index) => [pageKeys[index], result.status === 'fulfilled' ? rows(result.value.data) : []]));
-      setGrouped(next);
-      setSelected((current) => current || (next.home?.[0] ? ['home', next.home[0].key] : null));
-      const failures = results.filter((result) => result.status === 'rejected');
-      if (failures.length) setError(`${failures.length} section lists could not be loaded. ${failures[0].reason.message}`);
-    });
-    return () => { active = false; };
-  }, []);
+  const { groups: grouped, error, retry } = useSectionLists();
+  const active = selected || (grouped.home?.length ? ['home', grouped.home[0].key] : null);
   const toggle = (key) => setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content management</p><h1>Sections Management</h1><p>Edit the 44 supported section instances with typed fields and media controls.</p></div>
     <div className="admin-toolbar"><button type="button" onClick={() => setExpanded(pageKeys)}>Expand all</button><button type="button" onClick={() => setExpanded([])}>Collapse all</button><span className="admin-muted">Sections publish with their parent page.</span></div>
-    <Notice state="error">{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Section tree"><h2>Reusable sections</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}><div className="admin-tree-row"><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><strong>▣ {label(key)}</strong><span className="admin-status">{grouped[key]?.length ?? '…'}</span></div>{expanded.includes(key) && <ul>{grouped[key]?.map((section) => <li key={section.key}><button type="button" className={`admin-tree-child ${selected?.[0] === key && selected?.[1] === section.key ? 'is-selected' : ''}`} onClick={() => setSelected([key, section.key])}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></button></li>)}</ul>}</li>)}</ul></section>
-      <section className="admin-workspace-editor" aria-label="Selected section editor">{selected ? <><RecordEditor key={selected.join('.')} endpoint={`/pages/${selected[0]}/sections/${selected[1]}`} publishEndpoint={`/pages/${selected[0]}`} title={`${label(selected[0])} · ${label(selected[1])}`} embedded /><Link className="admin-secondary-link" to={`/pages/${selected[0]}`}>Manage section order →</Link></> : <div className="admin-panel">Choose a section to edit.</div>}</section></div>
+    <Notice state="error" retry={retry}>{error}</Notice><div className="admin-workspace"><section className="admin-panel admin-tree-panel" aria-label="Section tree"><h2>Reusable sections</h2><ul className="admin-tree">{pageKeys.map((key) => <li key={key}><div className="admin-tree-row"><button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(key) ? 'Collapse' : 'Expand'} ${label(key)}`} aria-expanded={expanded.includes(key)} onClick={() => toggle(key)}>{expanded.includes(key) ? '⌄' : '›'}</button><strong>▣ {label(key)}</strong><span className="admin-status">{grouped[key]?.length ?? '…'}</span></div>{expanded.includes(key) && <ul>{!grouped[key] && !error && <li><AdminSkeleton layout="list">Loading sections…</AdminSkeleton></li>}{grouped[key]?.map((section) => <li key={section.key}><button type="button" className={`admin-tree-child ${active?.[0] === key && active?.[1] === section.key ? 'is-selected' : ''}`} onClick={() => { if (active?.[0] !== key || active?.[1] !== section.key) guard(() => setSelected([key, section.key])); }}>▤ {label(section.key)} <span>{section.enabled ? 'Enabled' : 'Disabled'}</span></button></li>)}</ul>}</li>)}</ul></section>
+      <section className="admin-workspace-editor" aria-label="Selected section editor">{active ? <><RecordEditor key={active.join('.')} endpoint={`/pages/${active[0]}/sections/${active[1]}`} publishEndpoint={`/pages/${active[0]}`} title={`${label(active[0])} · ${label(active[1])}`} embedded /><Link className="admin-secondary-link" to={`/pages/${active[0]}`}>Manage section order →</Link></> : !Object.keys(grouped).length && !error ? <AdminSkeleton>Loading selected section…</AdminSkeleton> : <div className="admin-panel">Choose a section to edit.</div>}</section></div>
   </>;
 }
 
@@ -230,7 +256,7 @@ function slideImageSignature(image) {
 }
 
 function useHeroSlideDetails(resource, data) {
-  const [details, setDetails] = useState({ filenames: {}, publication: 'loading', published: [] });
+  const [details, setDetails] = useState({ records: null, filenames: {}, publication: 'loading', published: [] });
   useEffect(() => {
     if (resource !== 'hero-slides' || !Array.isArray(data)) return undefined;
     let active = true;
@@ -259,13 +285,13 @@ function useHeroSlideDetails(resource, data) {
       loadPublished(),
     ]).then(([media, published]) => {
       if (!active) return;
-      setDetails({ filenames: media.status === 'fulfilled' ? Object.fromEntries(media.value) : {},
+      setDetails({ records: data, filenames: media.status === 'fulfilled' ? Object.fromEntries(media.value) : {},
         publication: published.status === 'fulfilled' ? 'ready' : 'unavailable',
         published: published.status === 'fulfilled' ? published.value : [] });
     });
     return () => { active = false; };
   }, [resource, data]);
-  return details;
+  return details.records === data ? details : { filenames: {}, publication: 'loading', published: [] };
 }
 
 function ResourceList({ resource, title }) {
@@ -275,6 +301,7 @@ function ResourceList({ resource, title }) {
   const [actionError, setActionError] = useState(false);
   const [orderDraft, setOrderDraft] = useState(null);
   const permissions = useContext(PermissionContext);
+  useUnsavedChanges(Boolean(orderDraft));
   const items = orderDraft || rows(remote.data);
   const isCollection = ['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource);
   const isDomainList = ['services', 'projects'].includes(resource);
@@ -284,7 +311,9 @@ function ResourceList({ resource, title }) {
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
     setOrderDraft(next);
   };
+  const ordering = action === 'Saving order…';
   const saveOrder = async () => {
+    if (ordering || !orderDraft) return;
     setAction('Saving order…'); setActionError(false);
     try {
       if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before ordering.');
@@ -307,7 +336,7 @@ function ResourceList({ resource, title }) {
   };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Content library</p><h1>{title}</h1><p>{items.length ? `${items.length} records available` : 'Records from the MEP API'}</p>{resource === 'hero-slides' && <p>Slide images and their order are published here. The heading, description, and button are shared across slides and are edited in the Home hero section.</p>}</div>
     {resource !== 'media' && <div className="admin-toolbar"><Link className="admin-action-link" to={`/${resource}/new`}>Add {singularResource(title)}</Link></div>}
-    {(isCollection || isDomainList) && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" onClick={saveOrder}>Save order</button><button type="button" onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={() => confirmAction({ title: `Publish ${title.toLowerCase()}?`, description: isDomainList ? 'The saved list order will become visible on the public website.' : 'The saved collection draft will become visible on the public website.', confirmLabel: isDomainList ? 'Publish order' : 'Publish collection', action: async () => {
+    {(isCollection || isDomainList) && remote.state === 'ready' && <div className="admin-toolbar">{orderDraft && <><button type="button" disabled={ordering} onClick={saveOrder}>Save order</button><button type="button" disabled={ordering} onClick={() => setOrderDraft(null)}>Cancel reorder</button></>}{permissions.includes('content.publish') && <button type="button" disabled={Boolean(orderDraft)} onClick={() => confirmAction({ title: `Publish ${title.toLowerCase()}?`, description: isDomainList ? 'The saved list order will become visible on the public website.' : 'The saved collection draft will become visible on the public website.', confirmLabel: isDomainList ? 'Publish order' : 'Publish collection', action: async () => {
       setAction('Publishing…'); setActionError(false);
       try {
         if (!remote.etag) throw new Error('The server did not provide a collection ETag. Reload before publishing.');
@@ -316,7 +345,7 @@ function ResourceList({ resource, title }) {
       catch (error) { setAction(error.message); setActionError(true); throw error; }
     } })}>{isDomainList ? 'Publish list order' : 'Publish collection'}</button>}</div>}
     {(isCollection || isDomainList) && action && <Notice state={actionError ? 'error' : action.endsWith('…') ? 'pending' : 'success'}>{action}</Notice>}
-    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>}
+    {remote.state === 'loading' && <AdminSkeleton>Loading {title.toLowerCase()}…</AdminSkeleton>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {remote.state === 'ready' && (items.length ? <div className="admin-card-grid">{items.map((item, index) => {
       const id = item.slug || item.id;
@@ -331,11 +360,11 @@ function ResourceList({ resource, title }) {
          return <div className="admin-list-card admin-hero-slide-card" key={id}>
            <HeroSlideThumbnail image={item.image} />
            <div className="admin-hero-slide-info"><strong>Slide {index + 1}</strong><span className="admin-hero-slide-label">{imageLabel}</span><span className="admin-hero-slide-status">{publication}</span></div>
-           <div className="admin-item-actions"><Link to={`/${resource}/${pathPart(id)}`} aria-label={`Edit slide ${index + 1} image: ${imageLabel}`}>Edit image</Link><button type="button" aria-label={`Move slide ${index + 1} up: ${imageLabel}`} disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" aria-label={`Move slide ${index + 1} down: ${imageLabel}`} disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button><button type="button" aria-label={`Archive slide ${index + 1}: ${imageLabel}`} disabled={Boolean(orderDraft) || items.length <= 1} onClick={() => archiveSlide(item, index)}>Archive</button></div>
+           <div className="admin-item-actions"><Link to={`/${resource}/${pathPart(id)}`} aria-label={`Edit slide ${index + 1} image: ${imageLabel}`}>Edit image</Link><button type="button" aria-label={`Move slide ${index + 1} up: ${imageLabel}`} disabled={ordering || index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" aria-label={`Move slide ${index + 1} down: ${imageLabel}`} disabled={ordering || index === items.length - 1} onClick={() => move(index, 1)}>Move down</button><button type="button" aria-label={`Archive slide ${index + 1}: ${imageLabel}`} disabled={Boolean(orderDraft) || items.length <= 1} onClick={() => archiveSlide(item, index)}>Archive</button></div>
          </div>;
        }
        return <div className="admin-list-card" key={id}><Link to={`/${resource}/${pathPart(id)}`}><strong>{name}</strong></Link><span>{item.status || item.state || item.category || label(resource)} →</span>
-        {(isCollection || isDomainList) && <div className="admin-item-actions"><button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
+        {(isCollection || isDomainList) && <div className="admin-item-actions"><button type="button" disabled={ordering || index === 0} onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={ordering || index === items.length - 1} onClick={() => move(index, 1)}>Move down</button></div>}</div>;
     })}</div> : <div className="admin-panel">No records are available.</div>)}
   </>;
 }
@@ -349,9 +378,12 @@ function ResourceCreate({ resource, title }) {
   const [error, setError] = useState('');
   const [errorStatus, setErrorStatus] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [changed, setChanged] = useState(false);
+  const clearDirty = useUnsavedChanges(changed);
   const schema = editorSchema(`/${resource}/new`);
-  const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous, path, value)); };
+  const change = (path, value) => { setChanged(true); setFieldErrors({}); setDraft((previous) => updatedObject(previous, path, value)); };
   const save = async () => {
+    if (pending || collection.state !== 'ready') return;
     setPending(true); setError('');
     try {
       if (!collection.etag) throw new Error('The server did not provide a collection ETag. Reload before creating.');
@@ -359,6 +391,7 @@ function ResourceCreate({ resource, title }) {
       const id = result.data?.slug || result.data?.id;
       if (!id) throw new Error('The server created a record without returning its identifier. Reload the collection.');
       notify?.(`${label(singularResource(title))} draft created. ${['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource) ? 'Publish the collection separately.' : 'Publish this record separately.'}`);
+      clearDirty();
       navigate(`/${resource}/${pathPart(id)}`, { replace: true });
     } catch (cause) { setError(cause.message); setErrorStatus(cause.status || 0); setFieldErrors(cause.fields || {}); }
     finally { setPending(false); }
@@ -366,7 +399,7 @@ function ResourceCreate({ resource, title }) {
   if (!draft || !schema) return <div className="admin-panel" role="alert">This resource cannot be created here.</div>;
   return <><div className="admin-page-heading"><p className="admin-eyebrow">New draft</p><h1>Add {singularResource(title)}</h1></div>
     {collection.state === 'error' && <Notice state="error" retry={reloadCollection}>{collection.error}</Notice>}
-    <Notice state="error" retry={errorStatus === 409 ? reloadCollection : undefined} retryLabel="Reload collection version">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor"><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
+    <Notice state="error" retry={errorStatus === 409 ? reloadCollection : undefined} retryLabel="Reload collection version">{error}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice><div className="admin-panel admin-editor" inert={pending}><TypedFields schema={resource === 'services' || resource === 'projects' ? { slug: { kind: 'text', label: 'Slug' }, ...schema } : schema} value={draft} onChange={change} errors={fieldErrors} /></div>
     <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={pending || collection.state !== 'ready' || !collection.etag} onClick={save}>{pending ? 'Creating…' : 'Create draft'}</button><Link to={`/${resource}`}>Cancel</Link></div>
   </>;
 }
@@ -394,7 +427,6 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const notify = useAdminToast();
   const permissions = useContext(PermissionContext);
   const navigate = useNavigate();
-  const leaveWithoutPrompt = useRef(false);
   const allowPublish = canPublish && permissions.includes('content.publish');
   const aggregateLabel = publishEndpoint === endpoint ? '' : publishEndpoint.startsWith('/pages/') ? ' page' : ' collection';
   const [ownedRemote, ownedReload] = useRemote(endpoint, !externalRemote);
@@ -415,19 +447,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const saveCopy = recordSaveCopy(Boolean(editableFields));
   const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
-  useEffect(() => {
-    const onBeforeUnload = (event) => { if (dirty && !leaveWithoutPrompt.current) event.preventDefault(); };
-    const onLinkClick = (event) => {
-      const link = event.target.closest('a[href]');
-      if (dirty && link && link.target !== '_blank' && new URL(link.href).origin === window.location.origin) {
-        event.preventDefault(); event.stopPropagation();
-        confirmAction({ title: 'Discard unsaved changes?', description: `Changes to ${title} have not been saved. Leaving this editor will discard them.`, confirmLabel: 'Discard and leave', destructive: true, action: async () => { leaveWithoutPrompt.current = true; window.location.assign(link.href); } });
-      }
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('click', onLinkClick, true);
-    return () => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('click', onLinkClick, true); };
-  }, [dirty, confirmAction, title]);
+  useUnsavedChanges(dirty);
 
   const change = (path, value) => { setFieldErrors({}); setDraft((previous) => updatedObject(previous || current, path, value)); };
   const changeMediaPoint = (axis, raw) => {
@@ -436,7 +456,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   };
   const save = async () => {
     const patch = editablePatch(original, current);
-    if (!Object.keys(patch).length || !validMediaPoint) return;
+    if (!Object.keys(patch).length || !validMediaPoint || notice.state === 'pending' || remote.state !== 'ready') return;
     setNotice({ state: 'pending', message: saveCopy.pending });
     try {
       if (!remote.etag && !editableFields) throw new Error('The server did not provide a draft ETag. Reload before saving.');
@@ -468,7 +488,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
       } catch (error) { setNotice({ state: 'error', message: error.message, status: error.status }); throw error; }
     } });
   };
-  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading {title.toLowerCase()}…</div>;
+  if (remote.state === 'loading') return <AdminSkeleton>Loading {title.toLowerCase()}…</AdminSkeleton>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   if (!current || typeof current !== 'object') return <div className="admin-panel">No editable record is available.</div>;
   const displayTitle = endpoint.startsWith('/hero-slides/') ? `Hero slide image · ${current.image?.alt || 'Unlabeled image'}`
@@ -476,13 +496,13 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   return <><div className={embedded ? 'admin-embedded-heading' : 'admin-page-heading'}><p className="admin-eyebrow">{editableFields ? 'Media metadata' : 'Draft editor'}</p>{embedded ? <h2>{displayTitle}</h2> : <h1>{displayTitle}</h1>}<p>{editorPlacement(endpoint)} · {current.archived ? 'Archived' : editableFields ? 'Active media' : current.visible === false ? 'Unpublished draft' : 'Editing draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
     {approvedCopyPending && <p className="admin-notice" role="status">This older form draft needs the approved field copy saved before publication.</p>}
     <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>{saveCopy.action}</button>
-      {canPublish && <button type="button" disabled={canSave} onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview{aggregateLabel}</button>}
+      {canPublish && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview{aggregateLabel}</button>}
       {allowPublish && <>
-      <button type="button" disabled={canSave} onClick={() => confirmAction({ title: `Publish ${displayTitle}?`, description: `The saved ${aggregateLabel.trim() || 'draft'} will become visible on the public website.`, confirmLabel: 'Publish', action: () => runAction('/publish', 'Publish') })}>Publish{aggregateLabel}</button>
+      <button type="button" disabled={canSave || notice.state === 'pending'} onClick={() => confirmAction({ title: `Publish ${displayTitle}?`, description: `The saved ${aggregateLabel.trim() || 'draft'} will become visible on the public website.`, confirmLabel: 'Publish', action: () => runAction('/publish', 'Publish') })}>Publish{aggregateLabel}</button>
       <button type="button" onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/revisions`); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button></>}
       {canDelete && <button type="button" disabled={canSave || notice.state === 'pending'} onClick={remove}>{editableFields ? 'Delete media' : 'Archive record'}</button>}
     </div><Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); setFieldErrors({}); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{Object.entries(fieldErrors).length > 0 && <ul>{Object.entries(fieldErrors).map(([key, messages]) => <li key={key}>{label(key)}: {Array.isArray(messages) ? messages.join(' ') : String(messages)}</li>)}</ul>}</Notice>
-    <div className="admin-panel admin-editor">{editableFields ? <>
+    <fieldset className="admin-panel admin-editor" disabled={notice.state === 'pending'}>{editableFields ? <>
       {current.url && <img className="admin-media-preview" src={adminMediaUrl(current.url)} alt={current.alt || 'Selected media preview'} />}
       <p>{current.originalFilename} · {current.width && current.height ? `${current.width} × ${current.height}` : 'Dimensions unavailable'} · {current.mime || 'Type unavailable'}{current.bytes ? ` · ${(current.bytes / 1024).toFixed(0)} KB` : ''}</p>
       <p className="admin-muted">{current.origin === 'bundled' ? 'Original bundled asset' : current.origin === 'uploaded' ? 'Uploaded content' : 'External asset'} · {current.purposes?.map(label).join(', ') || 'Unclassified'}</p>
@@ -490,9 +510,9 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
         <fieldset><legend>Focal point (optional)</legend><label htmlFor="media-focal-x">Horizontal, 0 to 1</label><input id="media-focal-x" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.x ?? ''} onChange={(event) => changeMediaPoint('x', event.target.value)} />
           <label htmlFor="media-focal-y">Vertical, 0 to 1</label><input id="media-focal-y" type="number" min="0" max="1" step="0.01" value={current.focalPoint?.y ?? ''} onChange={(event) => changeMediaPoint('y', event.target.value)} /></fieldset>
         {!validMediaPoint && <p role="alert">Enter both focal coordinates between 0 and 1, or clear both.</p>}</div>
-    </> : <TypedFields schema={schema} value={current} onChange={change} errors={fieldErrors} />}</div>
+    </> : <TypedFields schema={schema} value={current} onChange={change} errors={fieldErrors} />}</fieldset>
     {preview && <section className="admin-panel"><h2>Private preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
-    {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" onClick={() => confirmAction({ title: 'Restore this revision?', description: `Revision ${revision.createdAt || revision.revisionNumber || revision.id} will be copied to a new draft. The public website will not change until you publish.`, confirmLabel: 'Restore to draft', action: () => runAction(`/restore/${pathPart(revision.id)}`, 'Restore') })}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
+    {revisions && <section className="admin-panel"><h2>Revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}><span>{revision.createdAt || revision.revisionNumber || revision.id}</span> <button type="button" disabled={dirty || notice.state === 'pending'} onClick={() => confirmAction({ title: 'Restore this revision?', description: `Revision ${revision.createdAt || revision.revisionNumber || revision.id} will be copied to a new draft. The public website will not change until you publish.`, confirmLabel: 'Restore to draft', action: () => runAction(`/restore/${pathPart(revision.id)}`, 'Restore') })}>Restore to draft</button></li>)}</ul> : <p>No revisions are available.</p>}</section>}
   </>;
 }
 
@@ -503,7 +523,9 @@ function PageEditor() {
   const [orderMessage, setOrderMessage] = useState('');
   const [orderError, setOrderError] = useState(false);
   const sections = rows(remote.data);
+  const ordering = orderMessage === 'Saving section order…';
   const moveSection = async (index, direction) => {
+    if (ordering || parent.state !== 'ready' || remote.state !== 'ready') return;
     const next = [...sections];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
     setOrderMessage('Saving section order…'); setOrderError(false);
@@ -515,15 +537,16 @@ function PageEditor() {
   };
   return <><RecordEditor key={pageKey} endpoint={`/pages/${pageKey}`} title={`${label(pageKey)} page`} externalRemote={parent} externalReload={reloadParent} />
     <section className="admin-panel"><h2>Sections</h2>
-      {remote.state === 'loading' && <p role="status">Loading sections…</p>}
+      {remote.state === 'loading' && <AdminSkeleton layout="list">Loading sections…</AdminSkeleton>}
       {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-      {remote.state === 'ready' && (sections.length ? <div className="admin-card-grid">{sections.map((section, index) => <div className="admin-list-card" key={section.key}><Link to={`/pages/${pageKey}/sections/${section.key}`}><strong>{label(section.key)}</strong></Link><span>{section.enabled ? 'Enabled' : 'Disabled'} · {section.type}</span><div className="admin-item-actions"><button type="button" disabled={parent.state !== 'ready' || index === 0} onClick={() => moveSection(index, -1)}>Move up</button><button type="button" disabled={parent.state !== 'ready' || index === sections.length - 1} onClick={() => moveSection(index, 1)}>Move down</button></div></div>)}</div> : <p>No sections are available.</p>)}
+      {remote.state === 'ready' && (sections.length ? <div className="admin-card-grid">{sections.map((section, index) => <div className="admin-list-card" key={section.key}><Link to={`/pages/${pageKey}/sections/${section.key}`}><strong>{label(section.key)}</strong></Link><span>{section.enabled ? 'Enabled' : 'Disabled'} · {section.type}</span><div className="admin-item-actions"><button type="button" disabled={ordering || parent.state !== 'ready' || index === 0} onClick={() => moveSection(index, -1)}>Move up</button><button type="button" disabled={ordering || parent.state !== 'ready' || index === sections.length - 1} onClick={() => moveSection(index, 1)}>Move down</button></div></div>)}</div> : <p>No sections are available.</p>)}
       <Notice state={orderError ? 'error' : 'success'}>{orderMessage}</Notice>
     </section>
   </>;
 }
 
 function MediaLibrary() {
+  const guard = useGuardedSelection();
   const pageSize = 12;
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState('');
@@ -543,10 +566,13 @@ function MediaLibrary() {
   const [usageVersion, setUsageVersion] = useState(0);
   const [remote, reload] = useRemote(`/media?limit=${pageSize}&offset=${offset}&q=${encodeURIComponent(search)}&kind=${kind}&status=${status}&usage=${usageFilter}&origin=${origin}&purpose=${purpose}`);
   const items = rows(remote.data);
+  const changeFilter = (setter, value) => guard(() => { setter(value); setOffset(0); setSelected(null); });
+  const paginate = (value) => guard(() => { setOffset(value); setSelected(null); });
+
   const send = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
-    if (!file) return;
+    if (!file || busy) return;
     setBusy(true); setMessage('Uploading…'); setUploadError(false); setProgress(0);
     try { await uploadMedia(file, alt.trim(), setProgress); setMessage('Media uploaded.'); setFile(null); setAlt(''); formElement.reset(); await reload(); }
     catch (error) { setMessage(error.message); setUploadError(true); }
@@ -556,12 +582,13 @@ function MediaLibrary() {
     <details className="admin-panel admin-upload-disclosure"><summary className="admin-action-link">Upload media</summary><form className="admin-upload" onSubmit={send}><label htmlFor="media-file">Image file</label><input id="media-file" type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <label htmlFor="media-alt">Alternative text</label><input id="media-alt" required value={alt} onChange={(event) => setAlt(event.target.value)} />
       <button type="submit" className="admin-primary" disabled={busy}>{busy ? `Uploading ${progress}%` : 'Upload image'}</button><Notice state={uploadError ? 'error' : busy ? 'pending' : 'success'}>{message}</Notice></form></details>
-    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading media…</div>}
+
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
-    {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Content images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Source<select value={origin} onChange={(event) => { setOrigin(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All sources</option><option value="uploaded">Uploaded</option><option value="bundled">Original bundled</option><option value="external">External</option></select></label><label>Purpose<select value={purpose} onChange={(event) => { setPurpose(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All purposes</option><option value="content">Page and section images</option><option value="hero">Hero images</option><option value="project_gallery">Project and gallery</option><option value="background">Backgrounds and overlays</option><option value="branding">Branding</option><option value="system">System assets</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="in_use">In use</option><option value="unused">Unused uploads</option></select></label></div>
-      {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : 'Dimensions unavailable'} · {item.mime || 'Type unavailable'}</span><span>{item.origin === 'bundled' ? 'Original bundled' : item.origin === 'uploaded' ? 'Uploaded' : 'External'} · {item.purposes?.map(label).join(', ') || 'Unclassified'}{item.archived ? ' · Archived' : ''}</span><span>{item.usageSummary?.totalCount ? `${item.usageSummary.totalCount} references` : 'No references'}{item.bytes ? ` · ${(item.bytes / 1024).toFixed(0)} KB` : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
-      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
-      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={() => { setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
+    <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images {remote.state === 'ready' && <small>{remote.meta?.total ?? items.length} available</small>}</h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => changeFilter(setSearch, event.target.value)} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => changeFilter(setKind, event.target.value)}><option value="all">All types</option><option value="public_image">Content images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Source<select value={origin} onChange={(event) => changeFilter(setOrigin, event.target.value)}><option value="all">All sources</option><option value="uploaded">Uploaded</option><option value="bundled">Original bundled</option><option value="external">External</option></select></label><label>Purpose<select value={purpose} onChange={(event) => changeFilter(setPurpose, event.target.value)}><option value="all">All purposes</option><option value="content">Page and section images</option><option value="hero">Hero images</option><option value="project_gallery">Project and gallery</option><option value="background">Backgrounds and overlays</option><option value="branding">Branding</option><option value="system">System assets</option></select></label><label>Status<select value={status} onChange={(event) => changeFilter(setStatus, event.target.value)}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => changeFilter(setUsageFilter, event.target.value)}><option value="all">All</option><option value="in_use">In use</option><option value="unused">Unused uploads</option></select></label></div>
+      {remote.state === 'loading' && <AdminSkeleton layout="grid">Loading media…</AdminSkeleton>}
+      {remote.state === 'ready' && (items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => { if (item.id !== selected) guard(() => setSelected(item.id)); }} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : 'Dimensions unavailable'} · {item.mime || 'Type unavailable'}</span><span>{item.origin === 'bundled' ? 'Original bundled' : item.origin === 'uploaded' ? 'Uploaded' : 'External'} · {item.purposes?.map(label).join(', ') || 'Unclassified'}{item.archived ? ' · Archived' : ''}</span><span>{item.usageSummary?.totalCount ? `${item.usageSummary.totalCount} references` : 'No references'}{item.bytes ? ` · ${(item.bytes / 1024).toFixed(0)} KB` : ''}</span></button>)}</div> : <p>No media matches these filters.</p>)}
+      {remote.state === 'ready' && <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => paginate(offset - pageSize)}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => paginate(offset + pageSize)}>Next</button></div>}</section>
+      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={() => { setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>
   </>;
 }
 
@@ -590,7 +617,7 @@ function MediaManagement({ mediaId, onChanged }) {
     } });
   };
   return <section className="admin-panel admin-media-usage"><h2>Where this image is used</h2>
-    {usage.state === 'loading' && <p role="status">Checking image references…</p>}
+    {usage.state === 'loading' && <AdminSkeleton>Checking image references…</AdminSkeleton>}
     {usage.state === 'error' && <Notice state="error" retry={reloadUsage}>{usage.error}</Notice>}
     {usage.state === 'ready' && <><p>{usage.data.count ? `${usage.data.count} draft or retained publication/revision references` : 'No draft or retained publication/revision references.'}</p>
       {usage.data.references.length > 0 && <ul>{usage.data.references.map((reference, index) => <li key={`${reference.location}-${index}`}><strong>{label(reference.scope)}</strong> · {reference.location}</li>)}</ul>}
@@ -611,7 +638,6 @@ const siteTabs = [
 ];
 function SiteWorkspace({ mode }) {
   const confirmAction = useConfirmAction();
-  const leaveWithoutPrompt = useRef(false);
   const [remote, reload] = useRemote('/site');
   const [draft, setDraft] = useState(null);
   const [tab, setTab] = useState('general');
@@ -623,22 +649,10 @@ function SiteWorkspace({ mode }) {
   const permissions = useContext(PermissionContext);
   const current = draft || remote.data;
   const dirty = Boolean(remote.data && draft && Object.keys(editablePatch(remote.data, draft)).length);
-  useEffect(() => {
-    const onUnload = (event) => { if (dirty && !leaveWithoutPrompt.current) event.preventDefault(); };
-    const onLink = (event) => {
-      const link = event.target.closest('a[href]');
-      if (dirty && link && link.target !== '_blank' && new URL(link.href).origin === window.location.origin) {
-        event.preventDefault(); event.stopPropagation();
-        confirmAction({ title: 'Discard unsaved site changes?', description: 'Unsaved changes to the footer or settings will be lost if you leave this editor.', confirmLabel: 'Discard and leave', destructive: true, action: async () => { leaveWithoutPrompt.current = true; window.location.assign(link.href); } });
-      }
-    };
-    window.addEventListener('beforeunload', onUnload);
-    document.addEventListener('click', onLink, true);
-    return () => { window.removeEventListener('beforeunload', onUnload); document.removeEventListener('click', onLink, true); };
-  }, [dirty, confirmAction]);
+  useUnsavedChanges(dirty);
   const change = (path, value) => setDraft((previous) => updatedObject(previous || current, path, value));
   const save = async () => {
-    if (!dirty) return;
+    if (!dirty || notice.state === 'pending' || remote.state !== 'ready') return;
     setNotice({ state: 'pending', message: 'Saving site draft…' });
     try {
       if (!remote.etag) throw new Error('The server did not provide a site ETag. Reload before saving.');
@@ -692,21 +706,21 @@ function SiteWorkspace({ mode }) {
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Website configuration</p><h1>{mode === 'footer' ? 'Footer Management' : 'Settings / Website Configuration'}</h1><p>{mode === 'footer' ? 'Organize and manage supported footer content using the site draft.' : 'Configure site identity, navigation, social links, and contact information.'}</p></div>
     <div className="admin-toolbar admin-workflow-actions"><button type="button" disabled={dirty || remote.state !== 'ready'} onClick={async () => { try { const result = await adminRequest('/site/preview'); setPreview(result.data); } catch (error) { setNotice({ state: 'error', message: error.message, fields: error.fields }); } }}>Preview {mode === 'footer' ? 'footer' : 'site'}</button><button type="button" disabled={remote.state !== 'ready'} onClick={async () => { try { const result = await adminRequest('/site/revisions'); setRevisions(rows(result.data)); } catch (error) { setNotice({ state: 'error', message: error.message }); } }}>History</button><span className="admin-toolbar-spacer" /><button type="button" className="admin-primary" disabled={!dirty || notice.state === 'pending'} onClick={save}>Save draft</button>{permissions.includes('content.publish') && <button type="button" className="admin-primary" disabled={dirty || remote.state !== 'ready' || notice.state === 'pending'} onClick={publish}>Publish changes</button>}</div>
     <Notice state={notice.state} retry={notice.status === 409 ? () => { setDraft(null); reload(); } : undefined} retryLabel="Discard edits and reload">{notice.message}{notice.fields && <ul>{Object.entries(notice.fields).map(([key, value]) => <li key={key}>{label(key)}: {Array.isArray(value) ? value.join(' ') : String(value)}</li>)}</ul>}</Notice>
-    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading site draft…</div>}{remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
+    {remote.state === 'loading' && <AdminSkeleton>Loading site draft…</AdminSkeleton>}{remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {current && mode === 'settings' && <><div className="admin-toolbar admin-tabs">{siteTabs.map(([key, title]) => <button type="button" key={key} className={tab === key ? 'is-selected' : ''} onClick={() => setTab(key)}>{title}</button>)}<button type="button" className={tab === 'seo' ? 'is-selected' : ''} onClick={() => setTab('seo')}>SEO / Meta</button><Link to="/footer">Footer management →</Link></div>
-      <div className="admin-settings-grid">{tab === 'seo' ? <div className="admin-panel"><h2>Page metadata</h2><p>The site API has no global SEO fields. Edit each page title and meta description in Pages Management.</p><Link to="/pages">Manage page metadata →</Link></div> : <div className="admin-panel admin-editor"><h2>{siteTabs.find(([key]) => key === tab)?.[1]}</h2><TypedFields schema={Object.fromEntries(siteTabs.find(([key]) => key === tab)[2].map((key) => [key, siteSchema[key]]))} value={current} onChange={change} errors={notice.fields || {}} /></div>}</div></>}
-    {current && mode === 'footer' && <div className="admin-workspace admin-footer-workspace"><section className="admin-panel admin-tree-panel"><h2>Footer — page tree</h2><ul className="admin-tree">{groups.map(([group, title]) => <li key={group}><div className={`admin-tree-row ${selectedGroup === group && !selection[1] ? 'is-selected' : ''}`}>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(group) ? 'Collapse' : 'Expand'} ${title}`} aria-expanded={expanded.includes(group)} onClick={() => setExpanded((old) => old.includes(group) ? old.filter((item) => item !== group) : [...old, group])}>{expanded.includes(group) ? '⌄' : '›'}</button>}<button type="button" className="admin-tree-select" onClick={() => setSelection([group])}>▣ {title}</button>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" aria-label={`Add ${title} link`} onClick={() => add(group)}>＋</button>}</div>
+      <div className="admin-settings-grid" inert={notice.state === 'pending'}>{tab === 'seo' ? <div className="admin-panel"><h2>Page metadata</h2><p>The site API has no global SEO fields. Edit each page title and meta description in Pages Management.</p><Link to="/pages">Manage page metadata →</Link></div> : <div className="admin-panel admin-editor"><h2>{siteTabs.find(([key]) => key === tab)?.[1]}</h2><TypedFields schema={Object.fromEntries(siteTabs.find(([key]) => key === tab)[2].map((key) => [key, siteSchema[key]]))} value={current} onChange={change} errors={notice.fields || {}} /></div>}</div></>}
+    {current && mode === 'footer' && <div className="admin-workspace admin-footer-workspace" inert={notice.state === 'pending'}><section className="admin-panel admin-tree-panel"><h2>Footer — page tree</h2><ul className="admin-tree">{groups.map(([group, title]) => <li key={group}><div className={`admin-tree-row ${selectedGroup === group && !selection[1] ? 'is-selected' : ''}`}>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" className="admin-tree-toggle" aria-label={`${expanded.includes(group) ? 'Collapse' : 'Expand'} ${title}`} aria-expanded={expanded.includes(group)} onClick={() => setExpanded((old) => old.includes(group) ? old.filter((item) => item !== group) : [...old, group])}>{expanded.includes(group) ? '⌄' : '›'}</button>}<button type="button" className="admin-tree-select" onClick={() => setSelection([group])}>▣ {title}</button>{['quickLinks', 'serviceLinks', 'social'].includes(group) && <button type="button" aria-label={`Add ${title} link`} onClick={() => add(group)}>＋</button>}</div>
         {expanded.includes(group) && ['quickLinks', 'serviceLinks', 'social'].includes(group) && <ul>{list(group).map((item, index) => <li key={item.id}><div className={`admin-tree-row admin-tree-nested ${selectedGroup === group && selection[1] === item.id ? 'is-selected' : ''}`}><button type="button" className="admin-tree-select" onClick={() => setSelection([group, item.id])}>⌁ {item.label || 'Untitled link'}</button><span className={`admin-status ${item.enabled ? '' : 'is-inactive'}`}>{item.enabled ? 'Visible' : 'Hidden'}</span><button type="button" aria-label={`Move ${item.label || 'link'} up`} disabled={index === 0} onClick={() => move(group, index, -1)}>↑</button><button type="button" aria-label={`Move ${item.label || 'link'} down`} disabled={index === list(group).length - 1} onClick={() => move(group, index, 1)}>↓</button><button type="button" aria-label={`Remove ${item.label || 'link'}`} onClick={() => remove(group, item.id)}>×</button></div></li>)}</ul>}</li>)}</ul></section>
       <section className="admin-panel admin-editor admin-detail-panel"><h2>{selectedItem ? `Edit ${selectedItem.label || 'link'}` : `Edit ${groups.find(([key]) => key === selectedGroup)?.[1]}`}</h2>{selectedItem ? <TypedFields schema={{ item: selectedGroup === 'social' ? siteSchema.social.item : footerFields[selectedGroup].item }} value={{ item: selectedItem }} onChange={(path, value) => change([...listPath(selectedGroup), list(selectedGroup).findIndex((item) => item.id === selectedItem.id), ...path.slice(1)], value)} errors={notice.fields || {}} /> : <TypedFields schema={groupSchema} value={current} onChange={change} errors={notice.fields || {}} />}<p className="admin-muted">Save the site draft, preview it, then publish the complete site changes.</p></section></div>}
     {preview && <section className="admin-panel"><h2>Private draft preview</h2><DraftPreview data={preview} /><button type="button" onClick={() => setPreview(null)}>Close preview</button></section>}
-    {revisions && <section className="admin-panel"><h2>Site revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}>{revision.createdAt || revision.id} <button type="button" onClick={() => restore(revision.id)}>Restore to draft</button></li>)}</ul> : <p>No site revisions are available.</p>}</section>}
+    {revisions && <section className="admin-panel"><h2>Site revisions</h2>{revisions.length ? <ul>{revisions.map((revision) => <li key={revision.id}>{revision.createdAt || revision.id} <button type="button" disabled={dirty || notice.state === 'pending'} onClick={() => restore(revision.id)}>Restore to draft</button></li>)}</ul> : <p>No site revisions are available.</p>}</section>}
   </>;
 }
 
 function SubmissionList({ kind }) {
   const [remote, reload] = useRemote(`/submissions/${kind}`);
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Inbox</p><h1>{kind === 'contact' ? 'Contact messages' : 'Career submissions'}</h1></div>
-    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading submissions…</div>}
+    {remote.state === 'loading' && <AdminSkeleton layout="list">Loading submissions…</AdminSkeleton>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {remote.state === 'ready' && (rows(remote.data).length ? <div className="admin-card-grid">{rows(remote.data).map((item) => <Link key={item.id} className="admin-list-card" to={`/submissions/${kind}/${item.id}`}><strong>{item.firstName} {item.lastName}</strong><span>{item.status || 'Received'} · {item.createdAt || ''} →</span></Link>)}</div> : <div className="admin-panel">No submissions are available.</div>)}
   </>;
@@ -717,14 +731,16 @@ function SubmissionDetail() {
   const [remote, reload] = useRemote(`/submissions/${kind}/${id}`);
   const [status, setStatus] = useState('');
   const [message, setMessage] = useState('');
-  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading submission…</div>;
+  const [busy, setBusy] = useState(false);
+  useUnsavedChanges(Boolean(status && status !== remote.data?.status));
+  if (remote.state === 'loading') return <AdminSkeleton>Loading submission…</AdminSkeleton>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   const item = remote.data || {};
   const fields = Object.entries(item).filter(([key]) => !['id', 'status', 'resumeObjectKey', 'privateObjectKey'].includes(key));
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Private submission</p><h1>{kind === 'contact' ? 'Contact message' : 'Career submission'}</h1><p>{item.createdAt || ''}</p></div>
     <section className="admin-panel"><dl className="admin-details">{fields.map(([key, value]) => <React.Fragment key={key}><dt>{label(key)}</dt><dd>{typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')}</dd></React.Fragment>)}</dl>
-      <div className="admin-toolbar"><label htmlFor="submission-status">Review status</label><select id="submission-status" value={status || item.status || 'received'} onChange={(event) => setStatus(event.target.value)}><option value="received">Received</option><option value="reviewed">Reviewed</option><option value="closed">Closed</option></select>
-        <button type="button" onClick={async () => { try { await adminRequest(`/submissions/${kind}/${id}`, { method: 'PATCH', body: { status: status || item.status } }); setMessage('Status updated.'); await reload(); } catch (error) { setMessage(error.message); } }}>Save status</button>
+      <div className="admin-toolbar"><label htmlFor="submission-status">Review status</label><select id="submission-status" disabled={busy} value={status || item.status || 'received'} onChange={(event) => setStatus(event.target.value)}><option value="received">Received</option><option value="reviewed">Reviewed</option><option value="closed">Closed</option></select>
+        <button type="button" disabled={busy || !status || status === item.status} onClick={async () => { if (busy) return; setBusy(true); setMessage('Saving status…'); try { await adminRequest(`/submissions/${kind}/${id}`, { method: 'PATCH', body: { status: status || item.status } }); setStatus(''); setMessage('Status updated.'); await reload(); } catch (error) { setMessage(error.message); } finally { setBusy(false); } }}>Save status</button>
         {kind === 'careers' && item.scanStatus === 'clean' && <button type="button" onClick={async () => { try { const result = await adminRequest(`/submissions/careers/${id}/download`, { method: 'POST' }); if (result.data?.url) window.open(result.data.url, '_blank', 'noopener,noreferrer'); } catch (error) { setMessage(error.message); } }}>Download clean resume</button>}
       </div><p role="status">{message}</p></section>
   </>;
@@ -747,7 +763,7 @@ function AuditHistory() {
   };
   const dateText = (value) => value ? new Date(value).toLocaleString() : '—';
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Accountability</p><h1>Activity Logs</h1><p>Real administrative activity returned for your role.</p></div>
-    {remote.state === 'loading' && <div className="admin-panel" role="status">Loading audit events…</div>}
+    {remote.state === 'loading' && <AdminSkeleton layout="list">Loading audit events…</AdminSkeleton>}
     {remote.state === 'error' && <Notice state="error" retry={reload}>{remote.error}</Notice>}
     {remote.state === 'ready' && <><div className="admin-filterbar admin-panel"><label>Search this page<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(null); }} placeholder="Action, target, or actor ID" /></label><label>Module on this page<select value={module} onChange={(event) => { setModule(event.target.value); setSelected(null); }}><option value="all">All modules</option>{modules.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></label></div>
       <div className="admin-workspace admin-audit-workspace"><section className="admin-panel admin-audit-list"><h2>Activity logs</h2>{filtered.length ? <><div className="admin-table-wrap admin-audit-table-wrap"><table className="admin-table admin-audit-table"><thead><tr><th scope="col">Time</th><th scope="col">Actor ID</th><th scope="col">Action</th><th scope="col">Module</th><th scope="col">Target</th></tr></thead><tbody>{filtered.map((event, index) => <tr key={event.id || index} className={selected?.id === event.id ? 'is-selected' : ''}><td><button type="button" className="admin-row-select" data-audit-id={event.id} onClick={() => selectEvent(event)} aria-label={`View details for ${label(event.action || 'activity')} at ${dateText(event.createdAt)}`}><time dateTime={event.createdAt || undefined}>{dateText(event.createdAt)}</time></button></td><td>{event.actorId || '—'}</td><td>{label(event.action || 'Activity')}</td><td>{label(event.targetType || '—')}</td><td className="admin-audit-target">{event.targetKey || '—'}</td></tr>)}</tbody></table></div>
@@ -758,6 +774,7 @@ function AuditHistory() {
 }
 
 function StaffDirectory() {
+  const guard = useGuardedSelection();
   const pageSize = 10;
   const [offset, setOffset] = useState(0);
   const [tab, setTab] = useState('users');
@@ -766,43 +783,49 @@ function StaffDirectory() {
   const detailRef = useRef(null);
   const [creating, setCreating] = useState(false);
   const [staff, reload] = useRemote(`/staff?limit=${pageSize}&offset=${offset}`);
-  const [roles] = useRemote('/roles');
+  const [roles, reloadRoles] = useRemote('/roles');
   const [form, setForm] = useState({ login: '', displayName: '', email: '', roles: [] });
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
   const roleItems = rows(roles.data);
+  const [submitting, setSubmitting] = useState(false);
   const create = async (event) => {
-    event.preventDefault(); setMessage('Creating staff account…'); setMessageError(false);
+    event.preventDefault(); if (submitting) return; setSubmitting(true); setMessage('Creating staff account…'); setMessageError(false);
     try { await adminRequest('/staff', { method: 'POST', body: form }); await reload(); setForm({ login: '', displayName: '', email: '', roles: [] }); setMessage('Inactive staff account created. Invitation delivery is unavailable in this backend.'); setCreating(false); }
     catch (error) { setMessage(error.message); setMessageError(true); }
+    finally { setSubmitting(false); }
   };
   const people = rows(staff.data);
   const filtered = people.filter((person) => `${person.displayName} ${person.login} ${person.email} ${(person.roles || []).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  useUnsavedChanges(creating && Boolean(form.login || form.displayName || form.email || form.roles.length));
   const selectStaff = (id) => {
     setSelected(id);
     if (window.innerWidth <= 700) requestAnimationFrame(() => detailRef.current?.focus());
   };
   return <><div className="admin-page-heading"><p className="admin-eyebrow">Access</p><h1>Users & Roles</h1><p>Manage staff accounts, roles, and access permissions.</p></div>
-    <div className="admin-toolbar admin-tabs"><button type="button" className={tab === 'users' ? 'is-selected' : ''} onClick={() => setTab('users')}>Users</button><button type="button" className={tab === 'roles' ? 'is-selected' : ''} onClick={() => setTab('roles')}>Roles</button><button type="button" className={tab === 'permissions' ? 'is-selected' : ''} onClick={() => setTab('permissions')}>Permissions</button><span className="admin-toolbar-spacer" /><button type="button" className="admin-primary" onClick={() => { setTab('users'); setCreating((value) => !value); }}>Create inactive account</button></div>
+    <div className="admin-toolbar admin-tabs"><button type="button" className={tab === 'users' ? 'is-selected' : ''} onClick={() => setTab('users')}>Users</button><button type="button" className={tab === 'roles' ? 'is-selected' : ''} onClick={() => { if (tab !== 'roles') guard(() => setTab('roles')); }}>Roles</button><button type="button" className={tab === 'permissions' ? 'is-selected' : ''} onClick={() => { if (tab !== 'permissions') guard(() => setTab('permissions')); }}>Permissions</button><span className="admin-toolbar-spacer" /><button type="button" className="admin-primary" onClick={() => { setTab('users'); setCreating((value) => !value); }}>Create inactive account</button></div>
     <Notice state={messageError ? 'error' : 'success'}>{message}</Notice><p className="admin-muted">New accounts have unusable passwords. Invitation delivery is unavailable; enabling an account alone does not grant login.</p>
     {creating && <form className="admin-panel admin-staff-form" onSubmit={create}><h2>Add staff account</h2>
       <label htmlFor="staff-login">Login</label><input id="staff-login" required value={form.login} onChange={(event) => setForm((old) => ({ ...old, login: event.target.value }))} />
       <label htmlFor="staff-name">Display name</label><input id="staff-name" required value={form.displayName} onChange={(event) => setForm((old) => ({ ...old, displayName: event.target.value }))} />
       <label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))} />
       <fieldset><legend>Roles</legend>{roleItems.map((role) => { const key = role.key || role.name; return <label className="admin-check" key={key}><input type="checkbox" checked={form.roles.includes(key)} onChange={(event) => setForm((old) => ({ ...old, roles: event.target.checked ? [...old.roles, key] : old.roles.filter((item) => item !== key) }))} />{role.displayName || label(key)}</label>; })}</fieldset>
-      <button type="submit" className="admin-primary" disabled={!roleItems.length}>Create inactive account</button><button type="button" onClick={() => setCreating(false)}>Cancel</button></form>}
-    {staff.state === 'loading' && !staff.data && <div className="admin-panel" role="status">Loading staff…</div>}
+      <button type="submit" className="admin-primary" disabled={submitting || !roleItems.length}>Create inactive account</button><button type="button" onClick={() => setCreating(false)}>Cancel</button></form>}
+    {staff.state === 'loading' && !staff.data && <AdminSkeleton layout="list">Loading staff…</AdminSkeleton>}
     {staff.state === 'error' && <Notice state="error" retry={reload}>{staff.error}</Notice>}
-    {tab === 'roles' && <div className="admin-card-grid">{roleItems.map((role) => <section className="admin-panel" key={role.name}><h2>{label(role.name)}</h2><p>{(role.permissions || []).length} permissions</p><ul>{(role.permissions || []).map((permission) => <li key={permission}>{permission}</li>)}</ul></section>)}</div>}
-    {tab === 'permissions' && <div className="admin-panel"><h2>Role permissions</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Permission</th>{roleItems.map((role) => <th key={role.name}>{label(role.name)}</th>)}</tr></thead><tbody>{[...new Set(roleItems.flatMap((role) => role.permissions || []))].sort().map((permission) => <tr key={permission}><th>{permission}</th>{roleItems.map((role) => <td key={role.name}>{role.permissions.includes(permission) ? '✓' : '—'}</td>)}</tr>)}</tbody></table></div></div>}
+    {(tab !== 'users' || creating) && roles.state === 'loading' && <AdminSkeleton layout="list">Loading roles…</AdminSkeleton>}
+    {(tab !== 'users' || creating) && roles.state === 'error' && <Notice state="error" retry={reloadRoles}>{roles.error}</Notice>}
+    {tab === 'roles' && roles.state === 'ready' && !roleItems.length && <p>No roles are available.</p>}
+    {tab === 'roles' && roles.state === 'ready' && <div className="admin-card-grid">{roleItems.map((role) => <section className="admin-panel" key={role.name}><h2>{label(role.name)}</h2><p>{(role.permissions || []).length} permissions</p><ul>{(role.permissions || []).map((permission) => <li key={permission}>{permission}</li>)}</ul></section>)}</div>}
+    {tab === 'permissions' && roles.state === 'ready' && <div className="admin-panel"><h2>Role permissions</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Permission</th>{roleItems.map((role) => <th key={role.name}>{label(role.name)}</th>)}</tr></thead><tbody>{[...new Set(roleItems.flatMap((role) => role.permissions || []))].sort().map((permission) => <tr key={permission}><th>{permission}</th>{roleItems.map((role) => <td key={role.name}>{role.permissions.includes(permission) ? '✓' : '—'}</td>)}</tr>)}</tbody></table></div></div>}
     {tab === 'users' && (staff.state === 'ready' || (staff.state === 'loading' && staff.data)) && <div className="admin-workspace admin-staff-workspace"><section className="admin-panel"><div className="admin-stats admin-staff-stats"><div className="admin-stat"><span>Total users</span><strong>{staff.meta?.total ?? people.length}</strong></div><div className="admin-stat"><span>Active on this page</span><strong>{people.filter((person) => person.isActive).length}</strong></div><div className="admin-stat"><span>Inactive on this page</span><strong>{people.filter((person) => !person.isActive).length}</strong></div></div><label className="admin-search-label">Search loaded users<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, email, login, or role" /></label>
-      {filtered.length ? <><div className="admin-table-wrap admin-staff-table-wrap"><table className="admin-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map((person) => <tr key={person.id}><td><strong>{person.displayName}</strong><small>{identifier(person.email || person.login)}</small></td><td>{(person.roles || []).map(label).join(', ')}</td><td><span className={`admin-status ${person.isActive ? '' : 'is-inactive'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></td><td><button type="button" onClick={() => selectStaff(person.id)}>Edit</button> <Link to={`/staff/${person.id}`}>Open</Link></td></tr>)}</tbody></table></div>
+      {filtered.length ? <><div className="admin-table-wrap admin-staff-table-wrap"><table className="admin-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map((person) => <tr key={person.id}><td><strong>{person.displayName}</strong><small>{identifier(person.email || person.login)}</small></td><td>{(person.roles || []).map(label).join(', ')}</td><td><span className={`admin-status ${person.isActive ? '' : 'is-inactive'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></td><td><button type="button" onClick={() => { if (selected !== person.id) guard(() => selectStaff(person.id)); }}>Edit</button> <Link to={`/staff/${person.id}`}>Open</Link></td></tr>)}</tbody></table></div>
         <ul className="admin-staff-cards">{filtered.map((person) => <li className="admin-staff-card" key={person.id} data-staff-id={person.id}>
           <div className="admin-staff-card-heading"><strong>{person.displayName || person.login}</strong><span className={`admin-status ${person.isActive ? '' : 'is-inactive'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></div>
           <dl><dt>Login</dt><dd className="admin-staff-identifier" tabIndex="0">{identifier(person.login)}</dd><dt>Email</dt><dd className="admin-staff-identifier" tabIndex="0">{identifier(person.email || '—')}</dd><dt>Roles</dt><dd className="admin-staff-roles">{(person.roles || []).length ? person.roles.map((role) => <span key={role}>{label(role)}</span>) : 'No roles'}</dd></dl>
-          <div className="admin-staff-card-actions"><button type="button" onClick={() => selectStaff(person.id)}>Edit</button><Link to={`/staff/${person.id}`}>Open profile</Link></div>
+          <div className="admin-staff-card-actions"><button type="button" onClick={() => { if (selected !== person.id) guard(() => selectStaff(person.id)); }}>Edit</button><Link to={`/staff/${person.id}`}>Open profile</Link></div>
         </li>)}</ul></> : <p>{people.length ? 'No loaded users match.' : 'No staff accounts are available.'}</p>}
-      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{people.length ? offset + 1 : 0}–{offset + people.length} of {staff.meta?.total ?? people.length}</span><button type="button" disabled={offset + people.length >= (staff.meta?.total ?? people.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>{selected && <aside ref={detailRef} tabIndex="-1" className="admin-panel admin-detail-panel"><StaffDetail key={selected} staffId={selected} embedded onSaved={reload} /></aside>}</div>}
+      <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => guard(() => { setOffset((value) => value - pageSize); setSelected(null); })}>Previous</button><span>{people.length ? offset + 1 : 0}–{offset + people.length} of {staff.meta?.total ?? people.length}</span><button type="button" disabled={offset + people.length >= (staff.meta?.total ?? people.length)} onClick={() => guard(() => { setOffset((value) => value + pageSize); setSelected(null); })}>Next</button></div></section>{selected && <aside ref={detailRef} tabIndex="-1" className="admin-panel admin-detail-panel"><StaffDetail key={selected} staffId={selected} embedded onSaved={reload} /></aside>}</div>}
   </>;
 }
 
@@ -810,21 +833,23 @@ function StaffDetail({ staffId, embedded = false, onSaved }) {
   const { id: routeId } = useParams();
   const id = staffId || routeId;
   const [remote, reload] = useRemote(`/staff/${id}`);
-  const [roles] = useRemote('/roles');
+  const [roles, reloadRoles] = useRemote('/roles');
   const [selected, setSelected] = useState(null);
   const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
-  if (remote.state === 'loading') return <div className="admin-panel" role="status">Loading staff account…</div>;
+  const [busy, setBusy] = useState(false);
+  useUnsavedChanges(Boolean(profile || selected));
+  if (remote.state === 'loading') return <AdminSkeleton>Loading staff account…</AdminSkeleton>;
   if (remote.state === 'error') return <Notice state="error" retry={reload}>{remote.error}</Notice>;
   const person = remote.data || {};
   const currentRoles = selected || person.roles || [];
   const currentProfile = profile || { displayName: person.displayName, email: person.email, isActive: person.isActive };
   const setField = (key, value) => setProfile({ ...currentProfile, [key]: value });
   return <>{embedded ? <h2>{person.displayName || person.login}</h2> : <div className="admin-page-heading"><p className="admin-eyebrow">Staff account</p><h1>{person.displayName || person.login}</h1><p>{person.isActive ? 'Active' : 'Inactive'}</p></div>}
-    <section className={embedded ? 'admin-staff-detail' : 'admin-panel admin-staff-detail'}><label>Display name<input value={currentProfile.displayName || ''} onChange={(event) => setField('displayName', event.target.value)} /></label><label>Email<input type="email" value={currentProfile.email || ''} onChange={(event) => setField('email', event.target.value)} /></label><label className="admin-check"><input type="checkbox" checked={currentProfile.isActive || false} onChange={(event) => setField('isActive', event.target.checked)} />Active account</label><button type="button" disabled={!profile} onClick={async () => { try { const patch = Object.fromEntries(Object.entries(currentProfile).filter(([key, value]) => value !== person[key])); if (!Object.keys(patch).length) return; await adminRequest(`/staff/${id}`, { method: 'PATCH', body: patch }); setProfile(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Staff profile updated.'); } catch (error) { setMessageError(true); setMessage(`${error.message}${error.fields ? ` ${Object.entries(error.fields).map(([key, value]) => `${label(key)}: ${Array.isArray(value) ? value.join(' ') : value}`).join(' ')}` : ''}`); } }}>Save profile</button>
-      <fieldset><legend>Assigned roles</legend>{rows(roles.data).map((role) => { const key = role.key || role.name; return <label className="admin-check" key={key}><input type="checkbox" checked={currentRoles.includes(key)} onChange={(event) => setSelected(event.target.checked ? [...currentRoles, key] : currentRoles.filter((item) => item !== key))} />{role.displayName || label(key)}</label>; })}</fieldset>
-      <div className="admin-toolbar"><button type="button" disabled={!selected} onClick={async () => { try { await adminRequest(`/staff/${id}/roles`, { method: 'PUT', body: { roles: currentRoles } }); setSelected(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Roles updated.'); } catch (error) { setMessageError(true); setMessage(error.message); } }}>Save roles</button></div><Notice state={messageError ? 'error' : 'success'}>{message}</Notice>
+    <section className={embedded ? 'admin-staff-detail' : 'admin-panel admin-staff-detail'}><label>Display name<input disabled={busy} value={currentProfile.displayName || ''} onChange={(event) => setField('displayName', event.target.value)} /></label><label>Email<input disabled={busy} type="email" value={currentProfile.email || ''} onChange={(event) => setField('email', event.target.value)} /></label><label className="admin-check"><input disabled={busy} type="checkbox" checked={currentProfile.isActive || false} onChange={(event) => setField('isActive', event.target.checked)} />Active account</label><button type="button" disabled={!profile || busy} onClick={async () => { if (busy) return; setBusy(true); setMessageError(false); setMessage('Saving profile…'); try { const patch = Object.fromEntries(Object.entries(currentProfile).filter(([key, value]) => value !== person[key])); if (!Object.keys(patch).length) return; await adminRequest(`/staff/${id}`, { method: 'PATCH', body: patch }); setProfile(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Staff profile updated.'); } catch (error) { setMessageError(true); setMessage(`${error.message}${error.fields ? ` ${Object.entries(error.fields).map(([key, value]) => `${label(key)}: ${Array.isArray(value) ? value.join(' ') : value}`).join(' ')}` : ''}`); } finally { setBusy(false); } }}>Save profile</button>
+      <fieldset disabled={busy}><legend>Assigned roles</legend>{roles.state === 'loading' && <AdminSkeleton>Loading roles…</AdminSkeleton>}{roles.state === 'error' && <Notice state="error" retry={reloadRoles}>{roles.error}</Notice>}{rows(roles.data).map((role) => { const key = role.key || role.name; return <label className="admin-check" key={key}><input type="checkbox" checked={currentRoles.includes(key)} onChange={(event) => setSelected(event.target.checked ? [...currentRoles, key] : currentRoles.filter((item) => item !== key))} />{role.displayName || label(key)}</label>; })}</fieldset>
+      <div className="admin-toolbar"><button type="button" disabled={!selected || busy || roles.state !== 'ready'} onClick={async () => { if (busy) return; setBusy(true); setMessageError(false); setMessage('Saving roles…'); try { await adminRequest(`/staff/${id}/roles`, { method: 'PUT', body: { roles: currentRoles } }); setSelected(null); await reload(); await onSaved?.(); setMessageError(false); setMessage('Roles updated.'); } catch (error) { setMessageError(true); setMessage(error.message); } finally { setBusy(false); } }}>Save roles</button></div><Notice state={messageError ? 'error' : 'success'}>{message}</Notice>
     </section>
   </>;
 }
@@ -845,9 +870,10 @@ function Permission({ allowed, children }) {
 
 function AdminRoutes({ permissions }) {
   const canEdit = permissions.includes('content.edit');
+  const { pathname } = useLocation();
   const canReview = permissions.includes('submissions.review');
   const canManage = permissions.includes('staff.manage');
-  return <PermissionContext.Provider value={permissions}><Routes>
+  return <PermissionContext.Provider value={permissions}><Routes key={pathname}>
     <Route path="/" element={<Overview />} />
     <Route path="/pages" element={<Permission allowed={canEdit}><PageDirectory /></Permission>} />
     <Route path="/sections" element={<Permission allowed={canEdit}><SectionDirectory /></Permission>} />
@@ -912,8 +938,8 @@ export default function AdminApp() {
       navigate('/login', { replace: true });
     } catch (error) { setAuth((old) => ({ ...old, error: error.message })); }
   };
-  if (auth.state === 'loading') return <main className="admin-login-page" role="status">Checking your session…</main>;
+  if (auth.state === 'loading') return <main className="admin-login-page"><AdminSkeleton>Checking your session…</AdminSkeleton></main>;
   if (auth.state === 'error') return <main className="admin-login-page"><Notice state="error" retry={refresh}>{auth.error}</Notice></main>;
   if (auth.state === 'anonymous') return <LoginScreen onLogin={onLogin} />;
-  return <AdminFeedbackProvider><AdminShell user={auth.user} permissions={auth.permissions} onLogout={onLogout}><Notice state="error">{auth.error}</Notice><AdminRoutes permissions={auth.permissions} /></AdminShell></AdminFeedbackProvider>;
+  return <AdminFeedbackProvider><DraftGuard><AdminShell user={auth.user} permissions={auth.permissions} onLogout={onLogout}><Notice state="error">{auth.error}</Notice><AdminRoutes permissions={auth.permissions} /></AdminShell></DraftGuard></AdminFeedbackProvider>;
 }

@@ -320,3 +320,16 @@ a { color: #a01729; }
   .admin-details dt { margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.admin-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.admin-skeleton { min-width: 0; }
+.admin-skeleton > div { display: grid; gap: 14px; }
+.admin-skeleton i { display: block; height: 34px; max-width: 100%; background: #efeeee; border-radius: 5px; }
+.admin-skeleton-editor i:first-child { width: 42%; height: 19px; }
+.admin-skeleton-editor i:last-child { width: 75%; }
+.admin-skeleton-dashboard > div, .admin-skeleton-grid > div { grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); }
+.admin-skeleton-dashboard i { height: 104px; }
+.admin-skeleton-grid i { aspect-ratio: 4/3; height: auto; }
+.admin-skeleton-list i { height: 48px; }
+
+fieldset.admin-editor { min-inline-size: 0; }

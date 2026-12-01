@@ -94,3 +94,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+img[data-image-state="loading"], img[data-image-state="error"] { background-color: #eeedec; }
+img[data-image-state="error"] { color: #443d3e; font: 500 14px/1.5 system-ui, sans-serif; }

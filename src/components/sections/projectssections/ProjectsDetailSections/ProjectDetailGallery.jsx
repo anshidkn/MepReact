@@ -66,7 +66,7 @@ const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) =>
           ))}
         </div>
       </div>
-      {currentImage !== null && (
+      {currentImage !== null && visibleImages[currentImage] && (
         <div className="gallery-lightbox" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
           <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${projectTitle} gallery`} className="gallery-lightbox-dialog">
             <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={closeLightbox} aria-label="Close gallery">×</button>
