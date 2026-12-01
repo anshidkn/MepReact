@@ -160,7 +160,7 @@ try {
   await page.getByRole('heading', { name: 'Private preview' }).waitFor();
   await page.locator('.admin-draft-preview').getByText('Body: Revised hero copy').waitFor();
   await page.getByRole('button', { name: 'Close preview' }).click();
-  await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('button', { name: 'Publish page', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Publish', exact: true }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release' }).waitFor();
   await page.getByRole('link', { name: 'Home hero' }).click();
@@ -176,7 +176,7 @@ try {
   await page.getByRole('button', { name: /replacement.webp/ }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
-  await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('button', { name: 'Publish collection', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Publish', exact: true }).click();
   await page.getByRole('status').filter({ hasText: 'synthetic-release-2' }).waitFor();
   await page.goto(`${origin}/manage/projects/synthetic-project`);
