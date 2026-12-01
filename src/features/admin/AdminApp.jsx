@@ -10,7 +10,7 @@ import { editorSchema, newResource } from './editor/schemas';
 import { withFormCopy } from './editor/formCopyDefaults';
 import { AdminFeedbackProvider } from './AdminFeedback';
 import { useAdminToast, useConfirmAction } from './feedbackContext';
-import { noticePresentation } from './noticePolicy';
+import { noticePresentation, recordSaveCopy } from './noticePolicy';
 import './admin.css';
 
 const pageKeys = ['home', 'about', 'services', 'projects', 'careers', 'contact', 'service_detail', 'project_detail'];
@@ -342,6 +342,7 @@ function ResourceList({ resource, title }) {
 
 function ResourceCreate({ resource, title }) {
   const navigate = useNavigate();
+  const notify = useAdminToast();
   const [collection, reloadCollection] = useRemote(`/${resource}`);
   const [draft, setDraft] = useState(() => newResource(resource));
   const [pending, setPending] = useState(false);
@@ -357,6 +358,7 @@ function ResourceCreate({ resource, title }) {
       const result = await adminRequest(`/${resource}`, { method: 'POST', body: draft, etag: collection.etag });
       const id = result.data?.slug || result.data?.id;
       if (!id) throw new Error('The server created a record without returning its identifier. Reload the collection.');
+      notify?.(`${label(singularResource(title))} draft created. ${['hero-slides', 'partners', 'industries', 'testimonials'].includes(resource) ? 'Publish the collection separately.' : 'Publish this record separately.'}`);
       navigate(`/${resource}/${pathPart(id)}`, { replace: true });
     } catch (cause) { setError(cause.message); setErrorStatus(cause.status || 0); setFieldErrors(cause.fields || {}); }
     finally { setPending(false); }
@@ -409,6 +411,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const approvedCopyPending = Boolean(original?.content && !original.content.formCopy && current?.content?.formCopy);
   const canSave = !original?.archived && (dirty || approvedCopyPending);
   const mediaPoint = editableFields && current?.focalPoint;
+  const saveCopy = recordSaveCopy(Boolean(editableFields));
   const validMediaPoint = !mediaPoint || ['x', 'y'].every((axis) => typeof mediaPoint[axis] === 'number' && Number.isFinite(mediaPoint[axis]) && mediaPoint[axis] >= 0 && mediaPoint[axis] <= 1);
 
   useEffect(() => {
@@ -433,14 +436,14 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
   const save = async () => {
     const patch = editablePatch(original, current);
     if (!Object.keys(patch).length || !validMediaPoint) return;
-    setNotice({ state: 'pending', message: 'Saving draft…' });
+    setNotice({ state: 'pending', message: saveCopy.pending });
     try {
       if (!remote.etag && !editableFields) throw new Error('The server did not provide a draft ETag. Reload before saving.');
       await adminRequest(endpoint, { method: 'PATCH', body: patch, etag: remote.etag });
       setDraft(null); await reload();
       onSaved?.();
       setFieldErrors({});
-      setNotice({ state: 'success', message: 'Draft saved.' });
+      setNotice({ state: 'success', message: saveCopy.success });
     } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); }
   };
   const runAction = async (suffix, titleText) => {
@@ -470,7 +473,7 @@ function RecordEditor({ endpoint, title, publishEndpoint = endpoint, canPublish 
     : endpoint.startsWith('/media/') ? current.originalFilename || 'Media details' : title;
   return <><div className={embedded ? 'admin-embedded-heading' : 'admin-page-heading'}><p className="admin-eyebrow">{editableFields ? 'Media metadata' : 'Draft editor'}</p>{embedded ? <h2>{displayTitle}</h2> : <h1>{displayTitle}</h1>}<p>{editorPlacement(endpoint)} · {current.archived ? 'Archived' : editableFields ? 'Active media' : current.visible === false ? 'Unpublished draft' : 'Editing draft'}{dirty ? ' · Unsaved changes' : ''}</p></div>
     {approvedCopyPending && <p className="admin-notice" role="status">This older form draft needs the approved field copy saved before publication.</p>}
-    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>Save draft</button>
+    <div className="admin-toolbar"><button type="button" className="admin-primary" disabled={!canSave || !validMediaPoint || notice.state === 'pending'} onClick={save}>{saveCopy.action}</button>
       {canPublish && <button type="button" disabled={canSave} onClick={async () => { try { const result = await adminRequest(`${publishEndpoint}/preview`); setPreview(result.data); setNotice({ state: '', message: '' }); } catch (error) { setFieldErrors(error.fields || {}); setNotice({ state: 'error', message: error.message, status: error.status }); } }}>Preview{aggregateLabel}</button>}
       {allowPublish && <>
       <button type="button" disabled={canSave} onClick={() => confirmAction({ title: `Publish ${displayTitle}?`, description: `The saved ${aggregateLabel.trim() || 'draft'} will become visible on the public website.`, confirmLabel: 'Publish', action: () => runAction('/publish', 'Publish') })}>Publish{aggregateLabel}</button>
@@ -557,7 +560,7 @@ function MediaLibrary() {
     {remote.state === 'ready' && <div className="admin-workspace admin-media-workspace"><section className="admin-panel"><div className="admin-panel-heading"><h2>Images <small>{remote.meta?.total ?? items.length} available</small></h2></div><div className="admin-filterbar"><label>Search all media<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0); setSelected(null); }} placeholder="Filename or alternative text" /></label><label>Type<select value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All types</option><option value="public_image">Content images</option><option value="public_logo">Logos</option><option value="decorative">Decorative</option></select></label><label>Source<select value={origin} onChange={(event) => { setOrigin(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All sources</option><option value="uploaded">Uploaded</option><option value="bundled">Original bundled</option><option value="external">External</option></select></label><label>Purpose<select value={purpose} onChange={(event) => { setPurpose(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All purposes</option><option value="content">Page and section images</option><option value="hero">Hero images</option><option value="project_gallery">Project and gallery</option><option value="background">Backgrounds and overlays</option><option value="branding">Branding</option><option value="system">System assets</option></select></label><label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setOffset(0); setSelected(null); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label><label>Usage<select value={usageFilter} onChange={(event) => { setUsageFilter(event.target.value); setOffset(0); setSelected(null); }}><option value="all">All</option><option value="in_use">In use</option><option value="unused">Unused uploads</option></select></label></div>
       {items.length ? <div className="admin-media-grid">{items.map((item) => <button type="button" key={item.id} onClick={() => setSelected(item.id)} className={`admin-media-card ${selected === item.id ? 'is-selected' : ''}`}>{item.url ? <img src={adminMediaUrl(item.url)} alt={item.alt || ''} loading="lazy" /> : <span className="admin-media-unavailable">Preview unavailable</span>}<strong>{item.originalFilename || item.alt || item.id}</strong><span>{item.width && item.height ? `${item.width} × ${item.height}` : 'Dimensions unavailable'} · {item.mime || 'Type unavailable'}</span><span>{item.origin === 'bundled' ? 'Original bundled' : item.origin === 'uploaded' ? 'Uploaded' : 'External'} · {item.purposes?.map(label).join(', ') || 'Unclassified'}{item.archived ? ' · Archived' : ''}</span><span>{item.usageSummary?.totalCount ? `${item.usageSummary.totalCount} references` : 'No references'}{item.bytes ? ` · ${(item.bytes / 1024).toFixed(0)} KB` : ''}</span></button>)}</div> : <p>No media matches these filters.</p>}
       <div className="admin-pagination"><button type="button" disabled={offset === 0} onClick={() => { setOffset((value) => value - pageSize); setSelected(null); }}>Previous</button><span>{items.length ? offset + 1 : 0}–{offset + items.length} of {remote.meta?.total ?? items.length}</span><button type="button" disabled={offset + items.length >= (remote.meta?.total ?? items.length)} onClick={() => { setOffset((value) => value + pageSize); setSelected(null); }}>Next</button></div></section>
-      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); setLibraryNotice('Media metadata saved.'); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={(action) => { setLibraryNotice(`${action} complete. Stored image bytes were retained.`); setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
+      <section className="admin-workspace-editor" aria-label="Media details">{selected ? <><RecordEditor key={`${selected}-${mediaVersion}`} endpoint={`/media/${selected}`} title="Media details" canPublish={false} editableFields={['alt', 'focalPoint']} embedded onSaved={() => { setUsageVersion((value) => value + 1); reload(); }} /><MediaManagement key={`${selected}-${usageVersion}`} mediaId={selected} onChanged={(action) => { setLibraryNotice(`${action} complete. Stored image bytes were retained.`); setMediaVersion((value) => value + 1); reload(); }} /><p className="admin-muted">Replace an image association in its page or collection editor. Archiving retains the stored image and historical references.</p><Link to={`/media/${selected}`}>Open full media editor →</Link></> : <div className="admin-panel"><h2>Media details</h2><p>Select an image to preview, inspect its usage, and edit its metadata.</p></div>}</section></div>}
   </>;
 }
 
