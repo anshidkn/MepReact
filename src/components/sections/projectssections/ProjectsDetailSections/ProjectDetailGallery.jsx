@@ -3,6 +3,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useEffect, useRef, useState } from 'react';
 import './ProjectsDetailSections.css';
 import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { meaningfulAlt } from '../../../../shared/media/altText';
 
 const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) => {
   const section = useCmsSection('gallery');
@@ -59,7 +60,7 @@ const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) =>
         <div className="gallery-grid">
           {visibleImages.map((image, index) => (
             <button type="button" key={`${typeof image === 'string' ? image : image.id}-${index}`} className={`gallery-item gallery-item-${index + 1}`} onClick={(event) => openLightbox(index, event)} aria-label={`Open ${projectTitle} gallery image ${index + 1}`}>
-              <ResponsiveImage src={image} alt={typeof image === 'string' ? `${projectTitle} - Image ${index + 1}` : image.alt} loading="lazy" />
+              <ResponsiveImage src={image} alt={meaningfulAlt(typeof image === 'string' ? null : image.alt, `${projectTitle} - Image ${index + 1}`)} loading="lazy" />
               <span className="gallery-item-overlay" aria-hidden="true"><span className="gallery-zoom-icon">+</span></span>
             </button>
           ))}
@@ -71,7 +72,7 @@ const ProjectDetailGallery = ({ images = [], projectTitle, backgroundImage }) =>
             <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={closeLightbox} aria-label="Close gallery">×</button>
             <button type="button" className="lightbox-nav lightbox-prev" onClick={() => setCurrentImage((index) => (index + visibleImages.length - 1) % visibleImages.length)} aria-label="Previous image">‹</button>
             <div className="lightbox-content">
-              <ResponsiveImage src={visibleImages[currentImage]} alt={typeof visibleImages[currentImage] === 'string' ? `${projectTitle} - Image ${currentImage + 1}` : visibleImages[currentImage].alt} />
+              <ResponsiveImage src={visibleImages[currentImage]} alt={meaningfulAlt(typeof visibleImages[currentImage] === 'string' ? null : visibleImages[currentImage].alt, `${projectTitle} - Image ${currentImage + 1}`)} />
               <div className="lightbox-counter" aria-live="polite">{currentImage + 1} / {visibleImages.length}</div>
             </div>
             <button type="button" className="lightbox-nav lightbox-next" onClick={() => setCurrentImage((index) => (index + 1) % visibleImages.length)} aria-label="Next image">›</button>

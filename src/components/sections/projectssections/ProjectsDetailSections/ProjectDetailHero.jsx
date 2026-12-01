@@ -14,7 +14,7 @@ const ProjectDetailHero = ({ backgroundImage }) => {
     >
       <div className="projects-hero-overlay" />
       <div className="projects-hero-content">
-      <h1 className="projects-hero-title">{section ? <CmsHeading heading={section.content.heading} /> : 'OUR PROJECTS'}</h1>
+      <p className="projects-hero-title">{section ? <CmsHeading heading={section.content.heading} /> : 'OUR PROJECTS'}</p>
       </div>
     </section>
   );
