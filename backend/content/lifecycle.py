@@ -81,10 +81,17 @@ def validate_map(revision_map):
     # published collections determine visible membership and order.
 
 
-def create_release(revision_map, actor, action):
+def create_release(revision_map, actor, action, *, previous_release_id=None):
     validate_map(revision_map)
     release = ContentRelease.objects.create(revision_map=revision_map, expires_at=timezone.now() + timedelta(days=7))
     ActiveRelease.objects.update_or_create(key="active", defaults={"release": release})
+    if previous_release_id is not None:
+        # Extend the pin deadline with the pointer change in the same transaction.
+        # The retired release map and revisions remain immutable.
+        retained_until = timezone.now() + timedelta(days=1)
+        ContentRelease.objects.filter(
+            pk=previous_release_id, expires_at__lt=retained_until,
+        ).update(expires_at=retained_until)
     AuditEvent.objects.create(actor=actor, action=action, target_type="release", target_key=str(release.id))
     return release
 
@@ -149,7 +156,7 @@ def publish(content_key, actor):
         revision_map[content_key] = str(create_revision(content_key, reordered_published_list(revision_map, kind), actor).id)
     else:
         revision_map[content_key] = str(create_revision(content_key, aggregate_data(content_key), actor).id)
-    return create_release(revision_map, actor, "publish")
+    return create_release(revision_map, actor, "publish", previous_release_id=pointer.release_id)
 
 
 @transaction.atomic
