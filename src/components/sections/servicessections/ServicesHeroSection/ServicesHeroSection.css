@@ -114,13 +114,12 @@
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-inline: contain;
-    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     border-radius: 999px;
   }
   .services-tabs::-webkit-scrollbar { display: none; }
-  .services-tab { flex: 0 0 clamp(150px, 24vw, 210px); min-height: 58px; scroll-snap-align: start; }
+  .services-tab { flex: 0 0 clamp(150px, 24vw, 210px); min-height: 58px; }
 }
 
 @media (max-width: 600px) {
