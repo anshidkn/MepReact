@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import brandLogo from '../../assets/variants/amemcowhite-156.webp';
 import './loading.css';
 import { Link, useLocation } from 'react-router-dom';
 import { loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
@@ -119,7 +120,13 @@ export function validatePublishedRoute(route) {
 
 function PendingNavigation() {
   return <nav className="cms-pending-nav" aria-label="Main navigation">
-    <Link to="/">Home</Link><details><summary>Navigate</summary><div>
+    <Link to="/" aria-label="AMEMCO home"><img className="navbar-logo-img" src={brandLogo} alt="" width="156" height="92" /></Link>
+    <details onKeyDown={(event) => {
+      if (event.key === 'Escape' && event.currentTarget.open) {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary').focus();
+      }
+    }}><summary>Navigate</summary><div>
       {['about', 'services', 'projects', 'careers', 'contact'].map((path) => <Link key={path} to={`/${path}`}>{path[0].toUpperCase() + path.slice(1)}</Link>)}
     </div></details>
   </nav>;
