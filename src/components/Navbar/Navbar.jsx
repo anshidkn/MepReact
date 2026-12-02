@@ -18,9 +18,19 @@ const Navbar = () => {
   const contentRef = useRef(null);
   const logoRef = useRef(null);
   const desktopRef = useRef(null);
+  const servicesTriggerRef = useRef(null);
+  const servicesMenuRef = useRef(null);
   const navigationLabels = navigation?.map((item) => item.label).join('|');
   const isMobileMenuOpen = mobileMenu.path === location.pathname && mobileMenu.open;
   const isMobileServicesOpen = mobileServices.path === location.pathname && mobileServices.open;
+
+  useEffect(() => {
+    const closeOutside = (event) => {
+      if (!servicesMenuRef.current?.contains(event.target)) setDesktopServicesOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -61,6 +71,7 @@ const Navbar = () => {
   return (
     <nav aria-label="Main navigation" className={`navbar fixed top-0 left-0 w-full z-50 ${isScrolled ? 'scrolled' : ''} ${fitCompact ? 'fit-compact' : ''}`} onKeyDown={(event) => {
       if (event.key === 'Escape') {
+        if (desktopServicesOpen) servicesTriggerRef.current?.focus();
         setDesktopServicesOpen(false);
         setMobileMenu({ path: location.pathname, open: false });
       }
@@ -79,10 +90,9 @@ const Navbar = () => {
           {/* Desktop Navigation */}
           <ul className="navbar-nav" ref={desktopRef} aria-hidden={fitCompact} inert={fitCompact}>
             {navigation ? navigation.map((item) => item.children?.some((child) => child.enabled) ? (
-              <li key={item.id} className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
-                <button type="button" className={`dropdown-trigger ${isActive(item.path) ? 'active' : ''}`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}>{item.label}<img src={CaretDown} alt="" className="dropdown-caret" /></button>
+              <li key={item.id} ref={servicesMenuRef} className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
+                <div className="desktop-services-control"><Link to={item.path || '/services'} className={`dropdown-trigger ${isActive(item.path) ? 'active' : ''}`} onClick={() => setDesktopServicesOpen(false)}>{item.label}</Link><button ref={servicesTriggerRef} type="button" className="services-menu-toggle" aria-label={`Toggle ${item.label} submenu`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}><img src={CaretDown} alt="" className="dropdown-caret" /></button></div>
                 <div className="dropdown-menu-wrapper" id="desktop-services-menu"><ul className="dropdown-menu">
-                  <li><Link to={item.path || '/services'} onClick={() => setDesktopServicesOpen(false)}>All {item.label}</Link></li>
                   {ordered(item.children).filter((child) => child.enabled).map((child) => <li key={child.id}>{child.path ? <Link to={child.path} onClick={() => setDesktopServicesOpen(false)}>{child.label}</Link> : <span>{child.label}</span>}</li>)}
                 </ul></div>
               </li>
@@ -96,15 +106,11 @@ const Navbar = () => {
             </li>
 
             {/* SERVICES DROPDOWN */}
-            <li className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
-              <button type="button" className={`dropdown-trigger ${isActive('/services') ? 'active' : ''}`} aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}>
-                Services
-                <img src={CaretDown} alt="" className="dropdown-caret" />
-              </button>
+            <li ref={servicesMenuRef} className={`navbar-dropdown ${desktopServicesOpen ? 'open' : ''}`} onMouseEnter={() => setDesktopServicesOpen(true)} onMouseLeave={() => setDesktopServicesOpen(false)} onFocus={() => setDesktopServicesOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDesktopServicesOpen(false); }}>
+              <div className="desktop-services-control"><Link to="/services" className={`dropdown-trigger ${isActive('/services') ? 'active' : ''}`} onClick={() => setDesktopServicesOpen(false)}>Services</Link><button ref={servicesTriggerRef} type="button" className="services-menu-toggle" aria-label="Toggle Services submenu" aria-expanded={desktopServicesOpen} aria-controls="desktop-services-menu" onClick={() => setDesktopServicesOpen((open) => !open)}><img src={CaretDown} alt="" className="dropdown-caret" /></button></div>
 
               <div className="dropdown-menu-wrapper" id="desktop-services-menu">
                 <ul className="dropdown-menu">
-                  <li><Link to="/services" onClick={() => setDesktopServicesOpen(false)}>All Services</Link></li>
                   <li><Link to="/services/mechanical">Mechanical (HVAC)</Link></li>
                   <li><Link to="/services/electrical">Electrical Engineering</Link></li>
                   <li><Link to="/services/plumbing">Plumbing & Drainage</Link></li>
@@ -148,9 +154,8 @@ const Navbar = () => {
       {/* Mobile Menu */}
       <div id="mobile-navigation" className={`navbar-mobile-menu ${isMobileMenuOpen ? 'active' : ''}`}>
         {navigation ? navigation.map((item) => item.children?.some((child) => child.enabled) ? <div key={item.id} className="mobile-services-group">
-          <button className={`mobile-services-title ${isActive(item.path) ? 'active' : ''}`} onClick={toggleMobileServices} type="button" aria-expanded={isMobileServicesOpen} aria-controls="mobile-services-links">{item.label}<img src={CaretDown} alt="" className={`mobile-caret ${isMobileServicesOpen ? 'open' : ''}`} /></button>
+          <div className="mobile-services-heading"><Link to={item.path || '/services'} className={`mobile-services-title ${isActive(item.path) ? 'active' : ''}`}>{item.label}</Link><button className="mobile-services-toggle" onClick={toggleMobileServices} type="button" aria-label={`Toggle ${item.label} categories`} aria-expanded={isMobileServicesOpen} aria-controls="mobile-services-links"><img src={CaretDown} alt="" className={`mobile-caret ${isMobileServicesOpen ? 'open' : ''}`} /></button></div>
           <div id="mobile-services-links" className={`mobile-services-links ${isMobileServicesOpen ? 'open' : ''}`}>
-            <Link to={item.path || '/services'}>All {item.label}</Link>
             {ordered(item.children).filter((child) => child.enabled).map((child) => child.path ? <Link key={child.id} to={child.path}>{child.label}</Link> : <span key={child.id}>{child.label}</span>)}
           </div>
         </div> : item.path ? <Link key={item.id} to={item.path} className={isActive(item.path) ? 'active' : ''}>{item.label}</Link> : <span key={item.id}>{item.label}</span>) : <>
@@ -164,23 +169,24 @@ const Navbar = () => {
 
         {/* SERVICES (mobile = collapsible accordion) */}
         <div className="mobile-services-group">
-          <button 
-            className={`mobile-services-title ${isActive('/services') ? 'active' : ''}`}
+          <div className="mobile-services-heading"><Link to="/services" className={`mobile-services-title ${isActive('/services') ? 'active' : ''}`}>
+            Services
+          </Link><button
+            className="mobile-services-toggle"
             onClick={toggleMobileServices}
             type="button"
+            aria-label="Toggle Services categories"
             aria-expanded={isMobileServicesOpen}
             aria-controls="mobile-services-links"
           >
-            Services
             <img 
               src={CaretDown} 
               alt="" 
               className={`mobile-caret ${isMobileServicesOpen ? 'open' : ''}`} 
             />
-          </button>
+          </button></div>
 
           <div id="mobile-services-links" className={`mobile-services-links ${isMobileServicesOpen ? 'open' : ''}`}>
-            <Link to="/services">All Services</Link>
             <Link to="/services/mechanical">Mechanical (HVAC)</Link>
             <Link to="/services/electrical">Electrical Engineering</Link>
             <Link to="/services/plumbing">Plumbing & Drainage</Link>

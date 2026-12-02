@@ -55,8 +55,7 @@
 }
 
 .services-tabs {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   width: 100%;
   max-width: 1200px;
   overflow: hidden;
@@ -67,6 +66,7 @@
 
 .services-tab {
   position: relative;
+  flex: 1 0 0;
   min-width: 0;
   min-height: 64px;
   padding: 12px 9px;
@@ -110,14 +110,17 @@
   .services-hero { min-height: 380px; padding: 50px 15px 35px; }
   .services-tabs-wrapper { margin-top: 35px; }
   .services-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-    max-width: 640px;
-    padding: 6px;
-    border-radius: 20px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 999px;
   }
-  .services-tab { min-height: 58px; padding: 9px; border-radius: 14px !important; }
-  .services-tab::after { display: none; }
+  .services-tabs::-webkit-scrollbar { display: none; }
+  .services-tab { flex: 0 0 clamp(150px, 24vw, 210px); min-height: 58px; scroll-snap-align: start; }
 }
 
 @media (max-width: 600px) {
@@ -125,14 +128,12 @@
   .services-hero-title { font-size: 28px; }
   .services-tabs-wrapper { margin-top: 25px; padding: 0; }
   .services-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 480px;
-    border-radius: 16px;
+    width: 100%;
   }
-  .services-tab { min-height: 64px; padding: 8px; font-size: 14px; }
+  .services-tab { flex-basis: 150px; min-height: 58px; padding: 8px; font-size: 14px; }
 }
 
 @media (max-width: 380px) {
   .services-hero-title { font-size: 24px; letter-spacing: 1px; }
-  .services-tab { min-height: 70px; }
+  .services-tab { flex-basis: 145px; min-height: 58px; }
 }

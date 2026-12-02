@@ -1,6 +1,6 @@
 import { optimizedImageUrl } from '../../../../shared/media/variants';
 import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import redDiamond from "../../../../assets/red_diamond.png";
 import "./ServicesHeroSection.css";
@@ -10,6 +10,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   const cms = useCms();
   const section = useCmsSection('hero');
   const navigate = useNavigate();
+  const tabsRef = useRef(null);
 
   const tabs = [
     { id: "mechanical", label: "Mechanical (HVAC)" },
@@ -21,6 +22,10 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   ];
 
   const visibleTabs = cms?.collections.services ? cms.collections.services.map((item) => ({ id: item.slug, label: item.cardTitle })) : tabs;
+  useEffect(() => {
+    const active = tabsRef.current?.querySelector('[aria-current="page"]');
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [activeTab]);
   const getTabClasses = (tabId, index) => {
     let classes = "services-tab";
     
@@ -53,7 +58,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
 
         {(section?.content.showTabs ?? showTabs) && (
           <div className="services-tabs-wrapper">
-            <div className="services-tabs">
+            <div className="services-tabs" ref={tabsRef} role="group" aria-label="Service categories">
               {visibleTabs.map((tab, index) => (
                 <button
                   type="button"
