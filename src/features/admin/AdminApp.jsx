@@ -550,6 +550,7 @@ function MediaLibrary() {
   const pageSize = 12;
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState('');
+  useUnsavedChanges(Boolean(file || alt.trim()));
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [uploadError, setUploadError] = useState(false);

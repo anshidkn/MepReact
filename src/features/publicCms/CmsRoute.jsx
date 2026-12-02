@@ -134,7 +134,8 @@ function PendingNavigation() {
 
 function RouteSkeleton({ pathname }) {
   const [section = 'home', detail] = pathname.split('/').filter(Boolean);
-  const hasTabs = section === 'services';
+  // Only service detail pages render the service tabs; the listing template hides them.
+  const hasTabs = section === 'services' && Boolean(detail);
   const hasGrid = section === 'home' || (section === 'projects' && detail) || hasTabs;
   return <div role="status" aria-label="Loading published content" className={`cms-skeleton cms-skeleton-${section}`}>
     <span className="cms-sr-only">Loading published content…</span>
