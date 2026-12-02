@@ -18,9 +18,11 @@ Create a Python web service on the Free instance type. Leave Root Directory empt
 | `DJANGO_TRUST_PROXY_HEADER` | `true` behind Render HTTPS ingress |
 | `VITE_PUBLIC_SITE_URL` | `https://<public-static-host>/` at admin build time |
 | `PUBLIC_MEDIA_DRIVER` / `PRIVATE_MEDIA_DRIVER` | `bundled` / `disabled` |
-| `CONTACT_SUBMISSIONS_ENABLED` / `CAREER_SUBMISSIONS_ENABLED` | `true` / `false` for staging contact tests |
+| `CONTACT_SUBMISSIONS_ENABLED` / `CAREER_SUBMISSIONS_ENABLED` | `false` / `false` on first deployment |
 
 The separate public static build uses `VITE_API_BASE_URL=https://<backend-host>/api/v1`. Staff log in on the backend origin. Public requests omit credentials. Staging allows cross-origin reads and contact submission from the configured public origin. The existing image library is part of the deployed commit, so a restart or rebuild recreates it. Editors can select existing media. New uploads return HTTP 503 before an upload record or file is saved. Career and résumé intake returns HTTP 503. This profile needs no Cloudinary, R2, Redis or Celery.
+
+Staging uses HTTPS redirects and Secure cookies. `manage.py check --deploy` reports W004 because the staging policy reserves HSTS for production. The native build and start commands leave database migrations, seed and publication to the operator.
 
 ### Initial staging data
 
@@ -55,7 +57,7 @@ with transaction.atomic():
 
 After reviewing the staging content and media, publish explicitly using `python backend/manage.py promote_baseline --reviewed --actor <cms-operator>`. An existing active release should be managed via CMS publication and revision history.
 
-Contact receipts and idempotency records live in PostgreSQL, and reviewers read them through the CMS. A 201 receipt confirms persistence. Email notifications are outside this profile. Verify the same synthetic receipt and image after a hosted restart. Check rate limiting from two independent networks before wider intake because Render may present shared proxy addresses to the limiter. The current limiter uses the direct peer address. Contact retention is 30 days. Run `python backend/manage.py purge_expired_submissions --dry-run` to inspect due counts and the same command without `--dry-run` to apply approved retention from the operator workstation.
+Enable `CONTACT_SUBMISSIONS_ENABLED=true` in staging only after the owner reviews privacy, throttling and retention for intake. Contact receipts and idempotency records live in PostgreSQL, and reviewers read them through the CMS. A 201 receipt confirms persistence. Email notifications are outside this profile. Verify the same synthetic receipt and image after a hosted restart. Check rate limiting from two independent networks before wider intake because Render may present shared proxy addresses to the limiter. The current limiter uses the direct peer address. Contact retention is 30 days. Run `python backend/manage.py purge_expired_submissions --dry-run` to inspect due counts and the same command without `--dry-run` to apply approved retention from the operator workstation.
 
 ## Local development and Docker
 
