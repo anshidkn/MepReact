@@ -16,7 +16,7 @@ from media_library.discovery import media_origin, media_purposes, media_usage_su
 from media_library.models import MediaAsset
 from media_library.usage import media_usages, media_usage_index
 from media_library.storage import (CloudinaryAdapter, MediaDeliveryError, MAX_IMAGE_BYTES,
-                                   baseline_mimes, bundled_source, cloudinary_url, inspect_image)
+                                   baseline_mimes, bundled_delivery_allowed, bundled_source, cloudinary_url, inspect_image)
 
 
 def local_media_allowed():
@@ -29,7 +29,7 @@ def media_data(request, media, references=None):
     url = None
     if media.provider == "local" and local_media_allowed():
         url = request.build_absolute_uri(f"/media/{media.id}")
-    elif media.provider == "bundled" and settings.ENVIRONMENT in ("local", "test"):
+    elif media.provider == "bundled" and bundled_delivery_allowed():
         try:
             bundled_source(media)
             url = request.build_absolute_uri(f"/media/bundled/{media.id}")
@@ -310,7 +310,7 @@ def bundled_media(request, media_id):
             return HttpResponseRedirect(cloudinary_url(media))
         except MediaDeliveryError:
             return failure("temporarily_unavailable", 503, "Media delivery is incomplete.")
-    if media.provider != "bundled" or settings.ENVIRONMENT not in ("local", "test"):
+    if media.provider != "bundled" or not bundled_delivery_allowed():
         return failure("not_found", 404, "Media not found.")
     try:
         target = bundled_source(media)

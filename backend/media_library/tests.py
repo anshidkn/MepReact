@@ -78,6 +78,13 @@ class MediaUploadTests(TestCase):
         self.client.force_login(reviewer)
         self.assertEqual(self.upload(synthetic_png()).status_code, 403)
 
+    @override_settings(ENVIRONMENT="staging", PUBLIC_MEDIA_DRIVER="bundled")
+    def test_hosted_bundle_refuses_upload_without_writing(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.upload(synthetic_png()).status_code, 503)
+        self.assertFalse(MediaAsset.objects.exists())
+        self.assertEqual(list(Path(self.tmp.name).iterdir()), [])
+
     def test_upload_requires_csrf_even_with_editor_session(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.editor)
@@ -398,3 +405,19 @@ class DurableMediaTests(TestCase):
                 response = self.client.get("/media/bundled/" + str(media.id))
                 self.assertEqual(response.status_code, 200)
                 response.close()
+
+    @override_settings(ENVIRONMENT="staging", PUBLIC_MEDIA_DRIVER="bundled")
+    def test_hosted_bundle_preserves_ids_and_public_and_editor_delivery(self):
+        self.client.force_login(self.actor)
+        public = self.client.get("/api/v1/public/pages/home", secure=True)
+        self.assertEqual(public.status_code, 200, public.content)
+        slot = public.json()["data"]["sections"][2]["media"]["primary"]
+        path = "/media/bundled/" + slot["id"]
+        self.assertEqual(slot["url"], "https://testserver" + path)
+        admin = self.client.get("/api/v1/admin/media/" + slot["id"], secure=True)
+        self.assertEqual(admin.json()["data"]["url"], slot["url"])
+        media = MediaAsset.objects.get(pk=slot["id"])
+        served = self.client.get(path, secure=True)
+        self.assertEqual(served.status_code, 200)
+        self.assertEqual(served["Content-Type"], media.mime)
+        self.assertEqual(hashlib.sha256(b"".join(served.streaming_content)).hexdigest(), media.sha256)

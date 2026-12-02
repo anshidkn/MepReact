@@ -101,6 +101,12 @@ def bundled_source(media):
     return target
 
 
+def bundled_delivery_allowed():
+    return settings.ENVIRONMENT in ("local", "test") or (
+        settings.ENVIRONMENT == "staging" and settings.PUBLIC_MEDIA_DRIVER == "bundled"
+    )
+
+
 @lru_cache(maxsize=1)
 def baseline_mimes():
     from content.asset_catalog import CATALOG_PATH
@@ -127,7 +133,7 @@ def delivery_url(media):
         return cloudinary_url(media)
     if media.provider == "external_url" and media.external_url.startswith("https://"):
         return media.external_url
-    if media.provider == "bundled" and settings.ENVIRONMENT in ("local", "test"):
+    if media.provider == "bundled" and bundled_delivery_allowed():
         bundled_source(media)
         return f"/media/bundled/{media.id}"
     if media.provider == "local" and settings.ENVIRONMENT in ("local", "test") and settings.PUBLIC_MEDIA_DRIVER == "local":

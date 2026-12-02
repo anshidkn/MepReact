@@ -37,6 +37,20 @@ class ContactTests(TestCase):
         self.assertEqual(limited.status_code, 429)
         self.assertIn("Retry-After", limited)
 
+    @override_settings(CORS_ALLOWED_ORIGINS=["https://public.example"])
+    def test_cross_origin_contact_allows_idempotency_without_admin_credentials(self):
+        headers = {"HTTP_ORIGIN": "https://public.example", "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "POST",
+                   "HTTP_ACCESS_CONTROL_REQUEST_HEADERS": "content-type,idempotency-key"}
+        preflight = self.client.options("/api/v1/public/contact", **headers)
+        self.assertEqual(preflight["Access-Control-Allow-Origin"], headers["HTTP_ORIGIN"])
+        self.assertIn("idempotency-key", preflight["Access-Control-Allow-Headers"])
+        self.assertNotIn("Access-Control-Allow-Credentials", preflight)
+        admin = self.client.options("/api/v1/admin/login", **headers)
+        self.assertNotIn("Access-Control-Allow-Origin", admin)
+        headers["HTTP_ORIGIN"] = "https://other.example"
+        denied = self.client.options("/api/v1/public/contact", **headers)
+        self.assertNotIn("Access-Control-Allow-Origin", denied)
+
     def test_career_intake_is_unavailable(self):
         response = self.client.post("/api/v1/public/careers")
         self.assertEqual(response.status_code, 503)
