@@ -34,9 +34,15 @@
 }
 
 
-.cms-skeleton-tabs { display: grid; width: min(92%,1000px); grid-template-columns: repeat(6,1fr); gap: 8px; }
-.cms-skeleton-tabs b { width: auto; min-width: 0; height: 58px; border-radius: 9px; }
+.cms-skeleton-services .cms-skeleton-hero:has(.cms-skeleton-tabs) { display: flex; flex-direction: column; justify-content: center; min-height: 420px; padding: 132px 20px 58px; }
+.cms-skeleton-services .cms-skeleton-hero:has(.cms-skeleton-tabs) > i { height: clamp(29px, 5.75vw, 64px); }
+.cms-skeleton-tabs-wrapper { flex: none; max-width: 1100px; }
+.cms-skeleton-tabs { flex-wrap: nowrap; }
+.cms-skeleton-tabs .cms-skeleton-tab { display: flex; align-items: center; justify-content: center; min-height: 64px; cursor: default; }
+.cms-skeleton-tab b { width: 68%; height: 14px; margin: 0; border-radius: 999px; }
 :is(.cms-skeleton-careers,.cms-skeleton-contact,.cms-skeleton-home) .cms-skeleton-content { grid-template-columns: minmax(0,720px); justify-content: center; }
 :is(.cms-skeleton-careers,.cms-skeleton-contact,.cms-skeleton-home) .cms-skeleton-content i { margin-inline: auto; }
 :is(.cms-skeleton-careers,.cms-skeleton-contact,.cms-skeleton-home) .cms-skeleton-image { display: none; }
-@media (max-width: 600px) { .cms-skeleton-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 900px) { .cms-skeleton-services .cms-skeleton-hero:has(.cms-skeleton-tabs) { min-height: 380px; } .cms-skeleton-tabs .cms-skeleton-tab { min-height: 58px; } }
+@media (max-width: 768px) { .cms-skeleton-services .cms-skeleton-hero:has(.cms-skeleton-tabs) { min-height: 350px; } }
+@media (max-width: 600px) { .cms-skeleton-services .cms-skeleton-hero:has(.cms-skeleton-tabs) { min-height: 300px; padding: 106px 16px 38px; } }

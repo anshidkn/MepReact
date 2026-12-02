@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import brandLogo from '../../assets/variants/amemcowhite-156.webp';
+import '../../components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.css';
 import './loading.css';
 import { Link, useLocation } from 'react-router-dom';
 import { loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
@@ -140,7 +141,7 @@ function RouteSkeleton({ pathname }) {
   return <div role="status" aria-label="Loading published content" className={`cms-skeleton cms-skeleton-${section}`}>
     <span className="cms-sr-only">Loading published content…</span>
     <div aria-hidden="true">
-      <div className={`cms-skeleton-hero ${pathname === '/' ? 'is-home' : ''}`}><i /><i />{pathname === '/' && <b />}{hasTabs && <div className="cms-skeleton-tabs"><b /><b /><b /><b /><b /><b /></div>}</div>
+      <div className={`cms-skeleton-hero ${pathname === '/' ? 'is-home' : ''}`}><i />{!hasTabs && <i />}{pathname === '/' && <b />}{hasTabs && <div className="services-tabs-wrapper cms-skeleton-tabs-wrapper"><div className="services-tabs cms-skeleton-tabs">{Array.from({ length: 6 }, (_, index) => <span className="services-tab cms-skeleton-tab" key={index}><b /></span>)}</div></div>}</div>
       <div className="cms-skeleton-content"><div><i /><i /><i /></div><div className="cms-skeleton-image" /></div>
       {hasGrid && <div className="cms-skeleton-cards"><i /><i /><i /></div>}
     </div>

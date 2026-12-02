@@ -57,7 +57,7 @@ try {
     assert.equal(await galleryOpener.evaluate((node) => node === document.activeElement), true, 'gallery returns focus');
     if (width === 1280) {
       await page.goto(base);
-      const trigger = page.getByRole('button', { name: 'Services', exact: true });
+      const trigger = page.getByRole('button', { name: 'Toggle Services submenu' });
       await trigger.focus();
       assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
       await page.keyboard.press('Escape');
