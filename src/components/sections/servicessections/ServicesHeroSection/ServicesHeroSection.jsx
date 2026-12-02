@@ -1,6 +1,6 @@
 import { optimizedImageUrl } from '../../../../shared/media/variants';
 import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import redDiamond from "../../../../assets/red_diamond.png";
 import "./ServicesHeroSection.css";
@@ -10,6 +10,7 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   const cms = useCms();
   const section = useCmsSection('hero');
   const navigate = useNavigate();
+  const tabsRef = useRef(null);
 
   const tabs = [
     { id: "mechanical", label: "Mechanical (HVAC)" },
@@ -21,6 +22,29 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
   ];
 
   const visibleTabs = cms?.collections.services ? cms.collections.services.map((item) => ({ id: item.slug, label: item.cardTitle })) : tabs;
+  const tabsVisible = section?.enabled !== false && (section?.content.showTabs ?? showTabs);
+  const tabOrder = visibleTabs.map((tab) => tab.id).join('/');
+  useLayoutEffect(() => {
+    const strip = tabsRef.current;
+    const active = strip?.querySelector('[aria-current="page"]');
+    if (!strip || !active) return undefined;
+
+    const revealActive = () => {
+      const viewport = strip.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      if (tab.left < viewport.left) {
+        strip.scrollLeft = Math.floor(strip.scrollLeft + tab.left - viewport.left);
+      } else if (tab.right > viewport.right) {
+        strip.scrollLeft = Math.ceil(strip.scrollLeft + tab.right - viewport.right);
+      }
+    };
+    revealActive();
+    // Observe layout changes, not scroll events, so manual scrolling stays where the user leaves it.
+    const observer = new ResizeObserver(revealActive);
+    observer.observe(strip);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [activeTab, tabOrder, tabsVisible]);
   const getTabClasses = (tabId, index) => {
     let classes = "services-tab";
     
@@ -51,9 +75,9 @@ const ServicesHeroSection = ({ backgroundImage, activeTab, showTabs = true }) =>
       <div className="services-hero-content">
         <h1 className="services-hero-title">{section ? <CmsHeading heading={section.content.heading} /> : 'OUR SERVICES'}</h1>
 
-        {(section?.content.showTabs ?? showTabs) && (
+        {tabsVisible && (
           <div className="services-tabs-wrapper">
-            <div className="services-tabs">
+            <div className="services-tabs" ref={tabsRef} role="group" aria-label="Service categories">
               {visibleTabs.map((tab, index) => (
                 <button
                   type="button"

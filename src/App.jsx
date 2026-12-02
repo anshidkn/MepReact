@@ -19,13 +19,14 @@ import { CmsRoute, publicCmsEnabled } from './features/publicCms/CmsRoute';
 
 const publicRouteBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-function PublicShell() {
+function PublicShell({ pending, navigation, placeholder, warning }) {
   return <div className="app">
-    <RouteMetadata />
+    {!pending && <RouteMetadata />}
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <Navbar />
+    {navigation || <Navbar />}
     <main id="main-content" className="main-content" tabIndex="-1">
-      <Routes>
+      {warning}
+      {pending ? placeholder : <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<AboutUs />} />
         <Route path="/services" element={<Services />} />
@@ -35,15 +36,15 @@ function PublicShell() {
         <Route path="/careers" element={<Careers />} />
         <Route path="/contact" element={<ContactUs />} />
         <Route path="*" element={<NotFound />} />
-      </Routes>
+      </Routes>}
     </main>
-    <Footer />
+    {!pending && <Footer />}
     <BackToTop />
   </div>;
 }
 
 export default function App() {
   return <Router basename={publicRouteBase}>
-    {publicCmsEnabled ? <CmsRoute><PublicShell /></CmsRoute> : <PublicShell />}
+    {publicCmsEnabled ? <CmsRoute>{(props) => <PublicShell {...props} />}</CmsRoute> : <PublicShell />}
   </Router>;
 }

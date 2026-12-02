@@ -81,6 +81,11 @@
   padding: 10px 0;
 }
 
+.desktop-services-control { display: flex; align-items: center; gap: 5px; }
+.desktop-services-control > .dropdown-trigger { padding: 10px 0; }
+.services-menu-toggle { display: grid; place-items: center; width: 32px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.services-menu-toggle:focus-visible, .mobile-services-toggle:focus-visible { outline: 2px solid #c41e3a; outline-offset: 2px; }
+
 /* Caret Icon */
 .dropdown-caret {
   width: 12px;
@@ -104,10 +109,13 @@
 
 /* Dropdown Menu */
 .dropdown-menu {
-  background: #6C6C6C;
-  padding: 12px 0;
+  background: #272729;
+  padding: 7px 0;
   border-radius: 8px;
-  min-width: 260px;
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   list-style: none;
   margin: 0;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
@@ -119,7 +127,7 @@
 
 .dropdown-menu a {
   display: block;
-  padding: 12px 24px;
+  padding: 9px 16px;
   color: #fff;
   font-size: 14px;
   opacity: 0.7;
@@ -131,6 +139,7 @@
   opacity: 1;
   background: rgba(255, 255, 255, 0.1);
 }
+.dropdown-menu a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; opacity: 1; }
 
 /* Hover Behavior - Show dropdown */
 .navbar-dropdown.open .dropdown-menu-wrapper {
@@ -213,6 +222,10 @@
 .mobile-services-group {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
+.mobile-services-heading { display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,.1); }
+.mobile-services-heading .mobile-services-title { flex: 1; width: auto; text-decoration: none; }
+.mobile-services-toggle { display: grid; place-items: center; width: 48px; min-height: 48px; border: 0; background: transparent; cursor: pointer; }
+.mobile-services-toggle img { width: 16px; height: 16px; object-fit: contain; }
 
 .mobile-services-title {
   display: flex;
@@ -258,7 +271,8 @@
 }
 
 .mobile-services-links.open {
-  max-height: 400px;
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
   padding-bottom: 10px;
   visibility: visible;
 }

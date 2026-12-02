@@ -242,6 +242,24 @@ class PublicReleaseTests(TestCase):
         self.assertEqual(not_allowed.status_code, 405)
         self.assertEqual(not_allowed["Cache-Control"], "no-store")
 
+    def test_active_release_remains_pinnable_after_original_expiry(self):
+        revision = self.revision("all", 1, [{"slug": "first", "order": 0}])
+        release = ContentRelease.objects.create(
+            revision_map={"services:all": str(revision.id)},
+            expires_at=timezone.now() - timedelta(seconds=1),
+        )
+        ActiveRelease.objects.create(key="active", release=release)
+        release_id = str(release.id)
+        version = self.client.get("/api/v1/public/version")
+        self.assertEqual(version.json()["meta"]["releaseId"], release_id)
+        primary = self.client.get("/api/v1/public/services")
+        self.assertEqual(primary.json()["meta"]["releaseId"], release_id)
+        pinned = self.client.get("/api/v1/public/services", {"release": release_id})
+        self.assertEqual(pinned.status_code, 200)
+        self.assertEqual(pinned.json(), primary.json())
+        self.assertEqual(pinned["ETag"], primary["ETag"])
+        self.assertEqual(pinned["Cache-Control"], "no-store")
+
     def test_revision_and_release_are_immutable(self):
         revision = self.revision("all", 1, [])
         release = ContentRelease.objects.create(revision_map={}, expires_at=timezone.now() + timedelta(days=1))
@@ -262,6 +280,7 @@ class EditorialFlowTests(TestCase):
 
     def test_home_heading_draft_preview_publish_and_restore(self):
         initial = promote_baseline(self.publisher)
+        initial_expiry = initial.expires_at
         old_public = self.client.get("/api/v1/public/pages/home").json()
         original = old_public["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"]
         old_service_revision = initial.revision_map["services:mechanical"]
@@ -284,6 +303,8 @@ class EditorialFlowTests(TestCase):
         new_release_id = first_publish.json()["data"]["releaseId"]
         self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], "Synthetic revised heading")
         self.assertEqual(self.client.get("/api/v1/public/pages/home", {"release": str(initial.id)}).json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
+        initial.refresh_from_db()
+        self.assertEqual(initial.expires_at, initial_expiry)
         self.assertEqual(ContentRelease.objects.get(pk=new_release_id).revision_map["services:mechanical"], old_service_revision)
         page_etag = self.client.get("/api/v1/admin/pages/home")["ETag"]
         restored = self.client.post(f"/api/v1/admin/pages/home/restore/{initial.revision_map['pages:home']}",
@@ -295,6 +316,38 @@ class EditorialFlowTests(TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(self.client.get("/api/v1/public/pages/home").json()["data"]["sections"][0]["content"]["heading"]["segments"][0]["text"], original)
         self.assertEqual(ContentRelease.objects.get(pk=second.json()["data"]["releaseId"]).revision_map["services:mechanical"], old_service_revision)
+
+    def test_aged_release_remains_pinnable_across_publication_for_one_day(self):
+        initial = promote_baseline(self.publisher)
+        release_id = str(initial.id)
+        revision_map = deepcopy(initial.revision_map)
+        page_url = "/api/v1/admin/pages/home"
+        page_etag = self.client.get(page_url)["ETag"]
+        before = self.client.get("/api/v1/public/site", {"release": release_id})
+        retirement = initial.expires_at + timedelta(seconds=1)
+
+        with patch("django.utils.timezone.now", return_value=retirement):
+            primary = self.client.get("/api/v1/public/pages/home")
+            self.assertEqual(primary.json()["meta"]["releaseId"], release_id)
+            publication = self.client.post(f"{page_url}/publish", HTTP_IF_MATCH=page_etag, HTTP_X_CSRFTOKEN=self.token)
+            self.assertEqual(publication.status_code, 200)
+            active = self.client.get("/api/v1/public/version")
+            self.assertEqual(active.json()["meta"]["releaseId"], publication.json()["data"]["releaseId"])
+            self.assertNotEqual(active.json()["meta"]["releaseId"], release_id)
+            pinned = self.client.get("/api/v1/public/site", {"release": release_id})
+            self.assertEqual(pinned.status_code, 200)
+            self.assertEqual(pinned.content, before.content)
+            self.assertEqual(pinned["ETag"], before["ETag"])
+
+        initial.refresh_from_db()
+        self.assertEqual(initial.revision_map, revision_map)
+        self.assertEqual(initial.expires_at, retirement + timedelta(days=1))
+        with patch("django.utils.timezone.now", return_value=initial.expires_at - timedelta(seconds=1)):
+            self.assertEqual(self.client.get("/api/v1/public/site", {"release": release_id}).status_code, 200)
+        with patch("django.utils.timezone.now", return_value=initial.expires_at):
+            expired = self.client.get("/api/v1/public/site", {"release": release_id})
+            self.assertEqual(expired.status_code, 410)
+            self.assertEqual(expired.json()["error"]["code"], "release_expired")
 
     def test_overview_counts_published_items_without_collection_snapshots(self):
         before = self.client.get("/api/v1/admin/overview")
@@ -458,7 +511,8 @@ class CmsSurfaceTests(TestCase):
 
     def test_openapi_covers_frozen_sections_and_routes(self):
         schema = self.client.get("/api/v1/openapi.json").json()
-        self.assertEqual(schema["info"]["version"], "1.0.2")
+        self.assertEqual(schema["info"]["version"], "1.0.3")
+        self.assertEqual(schema["x-wireApiVersion"], "1.0.0")
         self.assertEqual(sum(len(value) for value in schema["x-pageSections"].values()), 44)
         for path in ("/api/v1/admin/site", "/api/v1/admin/pages/{key}/sections/{sectionKey}",
                      "/api/v1/admin/hero-slides/order", "/api/v1/admin/services/{slug}/publish",
@@ -470,6 +524,14 @@ class CmsSurfaceTests(TestCase):
         operations = [operation for methods in schema["paths"].values() for operation in methods.values()]
         self.assertEqual(len({operation["operationId"] for operation in operations}), len(operations))
         self.assertIn("If-Match", [entry["name"] for entry in schema["paths"]["/api/v1/admin/pages/{key}/publish"]["post"]["parameters"]])
+        media_list = schema["paths"]["/api/v1/admin/media"]["get"]
+        filters = {entry["name"]: entry["schema"] for entry in media_list["parameters"]}
+        self.assertTrue({"origin", "purpose", "usage", "limit", "offset"}.issubset(filters))
+        self.assertIn("in_use", filters["usage"]["enum"])
+        self.assertEqual(media_list["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+                         "#/components/schemas/AdminMediaListResponse")
+        fields = set(schema["components"]["schemas"]["AdminMedia"]["required"])
+        self.assertTrue({"mime", "bytes", "origin", "purposes", "usageSummary"}.issubset(fields))
 
     def test_new_service_and_project_remain_unpublished_until_publish(self):
         image_id = str(MediaAsset.objects.filter(state="ready").first().id)

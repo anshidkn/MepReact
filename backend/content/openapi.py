@@ -1,4 +1,4 @@
-"""Small generated OpenAPI surface for the compatible CMS v1.0.2 routes."""
+"""Small generated OpenAPI surface for the compatible CMS v1.0.3 routes."""
 
 import re
 
@@ -88,14 +88,54 @@ def build_schema():
             if method in paths[path]:
                 paths[path][method]["parameters"].insert(0, {"name": "If-Match", "in": "header", "required": True,
                                                           "schema": {"type": "string"}})
-    return {"openapi": "3.1.0", "info": {"title": "MEP CMS API", "version": "1.0.2"},
+    media_list = paths[base + "/admin/media"]["get"]
+    media_list["description"] = "Media discovery filters are applied before limit/offset; meta.total is the filtered count. Original assets and retained history are never deleted by this endpoint."
+    media_list["parameters"] = [
+        {"name": name, "in": "query", "required": False, "schema": field}
+        for name, field in (
+            ("q", {"type": "string", "maxLength": 100}),
+            ("kind", {"type": "string", "enum": ["all", "public_image", "public_logo", "decorative"]}),
+            ("status", {"type": "string", "enum": ["active", "archived", "all"]}),
+            ("usage", {"type": "string", "enum": ["all", "unused", "in_use"]}),
+            ("origin", {"type": "string", "enum": ["all", "uploaded", "bundled", "external"]}),
+            ("purpose", {"type": "string", "enum": ["all", "content", "hero", "project_gallery", "background", "branding", "system"]}),
+            ("limit", {"type": "integer", "minimum": 1, "maximum": 50}),
+            ("offset", {"type": "integer", "minimum": 0}),
+        )
+    ]
+    media_list["responses"]["200"]["content"] = {"application/json": {"schema": {"$ref": "#/components/schemas/AdminMediaListResponse"}}}
+    for path in (base + "/admin/media/{id}",):
+        paths[path]["get"]["responses"]["200"]["content"] = {"application/json": {"schema": {"$ref": "#/components/schemas/AdminMediaDetailResponse"}}}
+    return {"openapi": "3.1.0", "info": {"title": "MEP CMS API", "version": "1.0.3"},
             "servers": [{"url": "/"}], "x-wireApiVersion": "1.0.0",
             "x-pageSections": {key: list(sections) for key, sections in REGISTRY.items()},
             "x-sectionRegistry": {page: {key: {"type": spec[0], "contentKeys": spec[1].split(),
                                                  "mediaSlots": spec[2].split(), "recordRefKeys": spec[3].split()}
                                          for key, spec in sections.items()} for page, sections in REGISTRY.items()},
             "components": {"securitySchemes": {"staffSession": {"type": "apiKey", "in": "cookie", "name": "sessionid"}},
-                           "schemas": {"Media": {"type": "object", "required": ["id", "url", "alt", "width", "height", "focalPoint"],
+                           "schemas": {"AdminMediaUsageSummary": {"type": "object", "required": ["currentCount", "retainedCount", "totalCount", "canArchive"],
+                                                               "properties": {"currentCount": {"type": "integer", "minimum": 0},
+                                                                              "retainedCount": {"type": "integer", "minimum": 0},
+                                                                              "totalCount": {"type": "integer", "minimum": 0},
+                                                                              "canArchive": {"type": "boolean"}}},
+                                       "AdminMedia": {"type": "object", "required": ["id", "kind", "url", "alt", "width", "height", "focalPoint", "state", "originalFilename", "provider", "archived", "archivedAt", "mime", "bytes", "origin", "purposes", "usageSummary"],
+                                                      "properties": {"id": {"type": "string", "format": "uuid"}, "kind": {"type": "string"},
+                                                                     "url": {"type": ["string", "null"]}, "alt": {"type": "string"},
+                                                                     "width": {"type": ["integer", "null"]}, "height": {"type": ["integer", "null"]},
+                                                                     "focalPoint": {"type": ["object", "null"]}, "state": {"type": "string"},
+                                                                     "originalFilename": {"type": "string"}, "provider": {"type": "string"},
+                                                                     "archived": {"type": "boolean"}, "archivedAt": {"type": ["string", "null"]},
+                                                                     "mime": {"type": "string"}, "bytes": {"type": ["integer", "null"]},
+                                                                     "origin": {"type": "string", "enum": ["uploaded", "bundled", "external"]},
+                                                                     "purposes": {"type": "array", "items": {"type": "string", "enum": ["content", "hero", "project_gallery", "background", "branding", "system"]}},
+                                                                     "usageSummary": {"$ref": "#/components/schemas/AdminMediaUsageSummary"}}},
+                                       "AdminMediaListResponse": {"type": "object", "required": ["data", "meta"],
+                                                                  "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AdminMedia"}},
+                                                                                 "meta": {"type": "object", "required": ["apiVersion", "total", "limit", "offset"]}}},
+                                       "AdminMediaDetailResponse": {"type": "object", "required": ["data", "meta"],
+                                                                    "properties": {"data": {"$ref": "#/components/schemas/AdminMedia"},
+                                                                                   "meta": {"type": "object", "required": ["apiVersion"]}}},
+                                       "Media": {"type": "object", "required": ["id", "url", "alt", "width", "height", "focalPoint"],
                                                   "properties": {"id": {"type": "string", "format": "uuid"}, "url": {"type": "string", "format": "uri"},
                                                                  "alt": {"type": "string"}, "width": {"type": ["integer", "null"]},
                                                                  "height": {"type": ["integer", "null"]}, "focalPoint": {"type": ["object", "null"]}}},

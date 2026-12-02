@@ -1,4 +1,4 @@
-# Reviewed API contract v1.0.1 examples
+# Reviewed API contract v1.0.3 examples
 
 These JSON files are contract examples, not a claim that the API already exists. The service and project listing responses copy their marketing text and original image associations from `baseline-content.v1.json`; UUIDs and `cdn.example.test` delivery URLs are illustrative transport values. The section example retains the original hero line break. No example replaces the source fixture as the seed authority.
 

@@ -1,6 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import brandLogo from '../../assets/variants/amemcowhite-156.webp';
+import '../../components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.css';
+import './loading.css';
+import { Link, useLocation } from 'react-router-dom';
 import { loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
 
 // A production build cannot turn this on through a deployment environment variable.
@@ -116,71 +119,107 @@ export function validatePublishedRoute(route) {
   return route;
 }
 
+function PendingNavigation() {
+  return <nav className="cms-pending-nav" aria-label="Main navigation">
+    <Link to="/" aria-label="AMEMCO home"><img className="navbar-logo-img" src={brandLogo} alt="" width="156" height="92" /></Link>
+    <details onKeyDown={(event) => {
+      if (event.key === 'Escape' && event.currentTarget.open) {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary').focus();
+      }
+    }}><summary>Navigate</summary><div>
+      {['about', 'services', 'projects', 'careers', 'contact'].map((path) => <Link key={path} to={`/${path}`}>{path[0].toUpperCase() + path.slice(1)}</Link>)}
+    </div></details>
+  </nav>;
+}
+
+function RouteSkeleton({ pathname }) {
+  const [section = 'home', detail] = pathname.split('/').filter(Boolean);
+  // Only service detail pages render the service tabs; the listing template hides them.
+  const hasTabs = section === 'services' && Boolean(detail);
+  const hasGrid = section === 'home' || (section === 'projects' && detail) || hasTabs;
+  return <div role="status" aria-label="Loading published content" className={`cms-skeleton cms-skeleton-${section}`}>
+    <span className="cms-sr-only">Loading published content…</span>
+    <div aria-hidden="true">
+      <div className={`cms-skeleton-hero ${pathname === '/' ? 'is-home' : ''}`}><i />{!hasTabs && <i />}{pathname === '/' && <b />}{hasTabs && <div className="services-tabs-wrapper cms-skeleton-tabs-wrapper"><div className="services-tabs cms-skeleton-tabs">{Array.from({ length: 6 }, (_, index) => <span className="services-tab cms-skeleton-tab" key={index}><b /></span>)}</div></div>}</div>
+      <div className="cms-skeleton-content"><div><i /><i /><i /></div><div className="cms-skeleton-image" /></div>
+      {hasGrid && <div className="cms-skeleton-cards"><i /><i /><i /></div>}
+    </div>
+  </div>;
+}
+
 export function CmsRoute({ children }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const pin = new URLSearchParams(search).get('release') || undefined;
+  const identity = JSON.stringify([pathname, pin]);
   const [retry, setRetry] = useState(0);
-  const [state, setState] = useState({ path: null, data: null, error: null });
-  const [updateError, setUpdateError] = useState('');
-  const releaseId = state.path === pathname ? state.data?.releaseId : null;
+  const [state, setState] = useState({ identity, pin });
+  if (state.identity !== identity) {
+    setState({ identity, pin, site: state.pin === pin ? state.site : undefined });
+  }
+  const [warning, setWarning] = useState(null);
+  const checkNow = useRef(null);
+  const current = state.identity === identity ? state : {};
+  const releaseId = current.data?.releaseId;
 
   useEffect(() => {
-    let current = true;
-    loadPublishedRoute(pathname).then(validatePublishedRoute).then(
-      (data) => { if (current) setState({ path: pathname, data, error: null }); },
-      (error) => { if (current) setState({ path: pathname, data: null, error }); },
+    const request = new AbortController();
+    loadPublishedRoute(pathname, { pin, signal: request.signal }).then(validatePublishedRoute).then(
+      (data) => { if (!request.signal.aborted) setState({ identity, pin, data, site: data.site }); },
+      (error) => { if (!request.signal.aborted) setState((previous) => ({ identity, pin, site: previous.site, error })); },
     );
-    return () => { current = false; };
-  }, [pathname, retry]);
+    return () => request.abort();
+  }, [pathname, identity, pin, retry]);
 
   useEffect(() => {
-    if (!releaseId) return undefined;
-    let active = true;
+    if (!releaseId || pin) return undefined;
+    const request = new AbortController();
+    const { signal } = request;
     let checking = false;
     const checkVersion = async () => {
-      if (!active || checking || document.hidden) return;
+      if (checking || document.hidden || signal.aborted) return;
       checking = true;
       try {
-        const version = await publishedGet('version');
+        const version = await publishedGet('version', undefined, signal);
         if (version.meta.releaseId !== releaseId) {
-          const next = validatePublishedRoute(await loadPublishedRoute(pathname));
-          if (active) setState({ path: pathname, data: next, error: null });
+          const data = validatePublishedRoute(await loadPublishedRoute(pathname, { signal }));
+          if (!signal.aborted) setState({ identity, pin, data, site: data.site });
         }
-        if (active) setUpdateError('');
-      } catch {
-        if (active) setUpdateError('Unable to check for newly published content. Retry when your connection returns.');
+        if (!signal.aborted) setWarning(null);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error.status === 404 && error.code === 'not_found') {
+          setState((previous) => ({ identity, pin, site: previous.site, error }));
+        } else {
+          setWarning({ identity, releaseId });
+        }
       } finally { checking = false; }
     };
-    const onVisible = () => { if (!document.hidden) void checkVersion(); };
+    checkNow.current = checkVersion;
     const timer = window.setInterval(checkVersion, 5000);
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onVisible);
-    window.addEventListener('pageshow', onVisible);
+    document.addEventListener('visibilitychange', checkVersion);
+    window.addEventListener('online', checkVersion);
+    window.addEventListener('pageshow', checkVersion);
     return () => {
-      active = false;
+      request.abort();
+      checkNow.current = null;
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onVisible);
-      window.removeEventListener('pageshow', onVisible);
+      document.removeEventListener('visibilitychange', checkVersion);
+      window.removeEventListener('online', checkVersion);
+      window.removeEventListener('pageshow', checkVersion);
     };
-  }, [pathname, releaseId]);
+  }, [identity, pathname, pin, releaseId]);
 
-  if (state.path !== pathname || (!state.data && !state.error)) {
-    return <main id="main-content" className="main-content" role="status">Loading published content…</main>;
-  }
-  if (state.error) {
-    const message = state.error.status === 404 ? 'This page has no published content.'
-      : state.error.status === 410 ? 'The published content release expired.'
-        : state.error.message || 'Published content is unavailable.';
-    return <main id="main-content" className="main-content" role="alert" style={{ minHeight: '60vh', padding: '10rem 1.5rem 3rem', textAlign: 'center' }}>
-      <h1>Published content unavailable</h1>
-      <p>{message}</p>
-      <button type="button" onClick={() => { setState({ path: null, data: null, error: null }); setRetry((value) => value + 1); }}>Retry</button>
-    </main>;
-  }
-
-  const data = state.data;
-  return <CmsContext.Provider value={{ ...data, sections: ordered(data.data.sections || []), route: pathname }}>
-    {updateError && <div role="alert" className="cms-update-warning">{updateError} <button type="button" onClick={() => { setUpdateError(''); setRetry((value) => value + 1); }}>Retry</button></div>}
-    {children}
+  const data = current.data;
+  const error = current.error;
+  const context = data ? { ...data, sections: ordered(data.data.sections || []), route: pathname } : current.site ? { site: current.site } : null;
+  const message = error?.status === 404 ? 'This page has no published content.'
+    : error?.status === 410 ? 'The published content release expired.' : error?.message || 'Published content is unavailable.';
+  const placeholder = error ? <section role="alert" className="cms-load-error"><h1>Published content unavailable</h1><p>{message}</p>
+    <button type="button" onClick={() => { setState((previous) => ({ identity, pin, site: previous.site })); setRetry((value) => value + 1); }}>Retry</button></section> : <RouteSkeleton pathname={pathname} />;
+  const warningVisible = data && warning?.identity === identity && warning.releaseId === releaseId;
+  return <CmsContext.Provider value={context}>
+    {children({ pending: !data, navigation: !context && <PendingNavigation />, placeholder,
+      warning: warningVisible && <div role="alert" className="cms-update-warning">Showing the last loaded publication. Unable to check for newly published content. <button type="button" onClick={() => checkNow.current?.()}>Retry</button></div> })}
   </CmsContext.Provider>;
 }

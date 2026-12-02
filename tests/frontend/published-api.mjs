@@ -65,6 +65,21 @@ try {
     assert.equal(loaded.type, route.startsWith('services/') ? 'service' : route.startsWith('projects/') ? 'project' : 'page');
   }
   assert.equal(routes.length, 18);
+  let historicalReads = 0;
+  await page.route('**/public/pages/home?release=expired', (route) => {
+    historicalReads += 1;
+    return route.fulfill({ status: 410, json: { error: { code: 'release_expired', message: 'Release expired' } } });
+  });
+  const beforeHistory = primaryReads;
+  const expiredStatus = await page.evaluate(async () => {
+    const { loadPublishedRoute } = await import('/MepReact/src/shared/api/published.js');
+    try { await loadPublishedRoute('/', { pin: 'expired' }); }
+    catch (error) { return error.status; }
+  });
+  assert.equal(expiredStatus, 410);
+  assert.equal(historicalReads, 1);
+  assert.equal(primaryReads, beforeHistory, 'expired historical URLs never switch to the latest release');
+
   assert.equal(await page.evaluate(() => window.publishedFetchOptions.length > 0 && window.publishedFetchOptions.every((options) => options.cache === 'no-store' && options.credentials === 'omit')), true, 'all public reads bypass cache and omit credentials');
   console.log('PASS (mocked API): 18 route adapters, release pinning, 410 restart, and explicit API failure');
 } finally {

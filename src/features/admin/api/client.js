@@ -28,7 +28,7 @@ async function decode(response) {
 }
 
 /** Frozen v1 adapter: same-origin session cookies, in-memory masked CSRF. */
-export async function adminRequest(path, { method = 'GET', body, etag } = {}) {
+export async function adminRequest(path, { method = 'GET', body, etag, signal } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && method !== 'HEAD') headers['X-CSRFToken'] = csrfToken;
@@ -37,9 +37,10 @@ export async function adminRequest(path, { method = 'GET', body, etag } = {}) {
   try {
     response = await fetch(`${ROOT}${path}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: 'same-origin', cache: 'no-store',
+      credentials: 'same-origin', cache: 'no-store', signal,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new AdminApiError('The server is unavailable. Please try again.', 0, 'unavailable');
   }
   return decode(response);

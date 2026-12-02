@@ -1,4 +1,4 @@
-// The frozen home hero has a null target: both presentations keep its original button.
+// The approved v1.0.3 renderer keeps the frozen label and resolves its null target to Services.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -14,15 +14,22 @@ try {
     for (const base of [staticBase, cmsBase]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.goto(base);
-      const button = page.getByRole('button', { name: 'Explore Our Services' });
-      await button.waitFor();
-      assert.equal(await button.count(), 1, `${width}: original CTA button`);
-      assert.equal(await page.getByRole('link', { name: 'Explore Our Services' }).count(), 0, `${width}: no invented destination`);
+      const action = page.getByRole('link', { name: 'Explore Our Services' });
+      await action.waitFor();
+      assert.equal(await action.count(), 1, `${width}: shared hero CTA is a real link`);
+      assert.equal(await action.getAttribute('href'), '/MepReact/services', `${width}: approved Services destination`);
       assert.equal(await page.locator('main h1').first().count(), 1, `${width}: page ready`);
+      await action.click();
+      assert.match(page.url(), /\/services$/, `${width}: hero CTA navigates`);
+      await page.goto(base);
+      for (const [index, slug] of ['luxury-residential-villa-dubai', 'commercial-office-building-sharjah', 'warehouse-facility-jebel-ali'].entries()) {
+        const link = page.locator('.project-slide').nth(index).getByRole('link', { name: /View details for/i });
+        assert.match(await link.getAttribute('href'), new RegExp(`/projects/${slug}$`), `${width}: project ${index + 1} destination`);
+      }
       await page.close();
     }
   }
-  console.log('PASS real Django/bundled browser: original unlinked hero CTA button at seven widths in both modes');
+  console.log(`PASS Chrome CTA destinations at seven widths for ${staticBase} and ${cmsBase}`);
 } finally {
   await browser.close();
 }

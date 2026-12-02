@@ -6,7 +6,27 @@ import instagramIcon from '../../assets/instagram.svg';
 import linkedinIcon from '../../assets/linkedin.svg';
 import './Footer.css';
 import { mediaUrl, ordered, useCms } from '../../features/publicCms/CmsRoute';
+import { serviceSlugs } from '../../features/services/serviceSlugs';
+import { projectSlugs } from '../../features/projects/projectSlugs';
+import { safeExternalUrl, safeWebsiteUrl } from '../../shared/links/safeDestinations';
 
+const supportedPaths = new Set(['/', '/about', '/services', '/projects', '/careers', '/contact',
+  ...Object.values(serviceSlugs).map((slug) => `/services/${slug}`),
+  ...Object.values(projectSlugs).map((slug) => `/projects/${slug}`)]);
+function FooterDestination({ path, children, title = 'Destination awaiting content-owner approval' }) {
+  if (supportedPaths.has(path)) return <Link to={path}>{children}</Link>;
+  const external = safeExternalUrl(path);
+  return external ? <a href={external} target="_blank" rel="noopener noreferrer">{children}</a> : <span title={title}>{children}</span>;
+}
+const socialDestination = (raw) => {
+  try {
+    const safe = safeExternalUrl(raw);
+    if (!safe) return false;
+    const url = new URL(safe);
+    const host = url.hostname.replace(/^www\./, '');
+    return !(new Set(['facebook.com', 'instagram.com', 'linkedin.com']).has(host) && url.pathname === '/');
+  } catch { return false; }
+};
 
 
 const Footer = () => {
@@ -64,7 +84,7 @@ const Footer = () => {
             <ul className="footer-links">
               {(site ? ordered(site.footer.quickLinks).filter((link) => link.enabled).map((link) => ({ name: link.label, path: link.path })) : quickLinks).map((link, index) => (
                 <li key={index}>
-                  {link.path && link.path !== '/quote' && !link.path.includes('#') ? <Link to={link.path}>{link.name}</Link> : <span title="Destination awaiting content-owner approval">{link.name}</span>}
+                  <FooterDestination path={link.path}>{link.name}</FooterDestination>
                 </li>
               ))}
             </ul>
@@ -76,7 +96,7 @@ const Footer = () => {
             <ul className="footer-links">
               {(site ? ordered(site.footer.serviceLinks).filter((link) => link.enabled).map((link) => ({ name: link.label, path: link.path })) : services).map((service, index) => (
                 <li key={index}>
-                  <span title="Service destination awaiting content-owner approval">{service.name}</span>
+                  <FooterDestination path={service.path} title="Service destination awaiting content-owner approval">{service.name}</FooterDestination>
                 </li>
               ))}
             </ul>
@@ -91,7 +111,7 @@ const Footer = () => {
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Phone:</span>
-              <span className="footer-contact-value">{site?.contact.phone ?? '+971 555135031'}</span>
+              <span className="footer-contact-value"><a href={`tel:${site?.contact.phone ?? '+971 555135031'}`}>{site?.contact.phone ?? '+971 555135031'}</a></span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Email:</span>
@@ -102,25 +122,21 @@ const Footer = () => {
             <div className="footer-contact-item">
               <span className="footer-contact-label">Website:</span>
               <span className="footer-contact-value">
-                <a href={site ? `https://${site.contact.website}` : 'https://almasayamep.com'} target="_blank" rel="noopener noreferrer">
-                  {site?.contact.website ?? 'almasayamep.com'}
-                </a>
+                {safeWebsiteUrl(site?.contact.website ?? 'almasayamep.com')
+                  ? <a href={safeWebsiteUrl(site?.contact.website ?? 'almasayamep.com')} target="_blank" rel="noopener noreferrer">{site?.contact.website ?? 'almasayamep.com'}</a>
+                  : <span title="Website destination is unavailable">{site?.contact.website ?? 'almasayamep.com'}</span>}
               </span>
             </div>
 
             <div className="footer-social">
               <h5>{site?.footer.socialHeading ?? 'Follow us on'}</h5>
               <div className="social-icons">
-                {site ? ordered(site.social).filter((item) => item.enabled).map((item) => <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><img src={mediaUrl(item.icon)} alt={item.label} /></a>) : <>
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer">
-                  <img src={faceBookIcon} alt="Facebook" />
-                </a>
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">
-                  <img src={instagramIcon} alt="Instagram" />
-                </a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
-                  <img src={linkedinIcon} alt="LinkedIn" />
-                </a>
+                {site ? ordered(site.social).filter((item) => item.enabled).map((item) => socialDestination(item.url)
+                  ? <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><img src={mediaUrl(item.icon)} alt={item.label} /></a>
+                  : <span key={item.id} title="Company social destination awaiting confirmation"><img src={mediaUrl(item.icon)} alt={item.label} /></span>) : <>
+                <span title="Company Facebook destination awaiting confirmation"><img src={faceBookIcon} alt="Facebook" /></span>
+                <span title="Company Instagram destination awaiting confirmation"><img src={instagramIcon} alt="Instagram" /></span>
+                <span title="Company LinkedIn destination awaiting confirmation"><img src={linkedinIcon} alt="LinkedIn" /></span>
                 </>}
               </div>
             </div>

@@ -3,6 +3,7 @@ import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
 import './MissionVisionValuesSection.css';
 import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { meaningfulAlt } from '../../../../shared/media/altText';
 
 const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage }) => {
   const section = useCmsSection('mission_vision_values');
@@ -40,7 +41,7 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
       <div className="mvv-block mvv-mission">
         <div className="mvv-container mvv-container-mission">
           <div className="mvv-image-wrapper mvv-image-wrapper-mission">
-            <ResponsiveImage src={section ? section.media.mission : missionImage} alt={section?.media.mission.alt ?? 'Our Mission'} className="mvv-image mvv-image-mission" />
+            <ResponsiveImage src={section ? section.media.mission : missionImage} alt={meaningfulAlt(section?.media.mission.alt, 'Our Mission')} className="mvv-image mvv-image-mission" />
           </div>
           <div className="mvv-content mvv-content-mission">
             <h3 className="mvv-title">{section ? <CmsHeading heading={section.content.mission.heading} /> : <>Our <span className="text-red">Mission</span></>}</h3>
@@ -61,7 +62,7 @@ const MissionVisionValuesSection = ({ missionImage, visionImage, backgroundImage
             </p>
           </div>
           <div className="mvv-image-wrapper mvv-image-wrapper-vision">
-            <ResponsiveImage src={section ? section.media.vision : visionImage} alt={section?.media.vision.alt ?? 'Our Vision'} className="mvv-image mvv-image-vision" />
+            <ResponsiveImage src={section ? section.media.vision : visionImage} alt={meaningfulAlt(section?.media.vision.alt, 'Our Vision')} className="mvv-image mvv-image-vision" />
           </div>
         </div>
       </div>

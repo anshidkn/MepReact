@@ -1,7 +1,18 @@
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React from 'react';
+import { Link } from 'react-router-dom';
 import './ProjectExcellenceSection.css';
 import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
+import { projectSlugs } from '../../../../features/projects/projectSlugs';
+
+// The frozen cards retain their original broken targets. Only those three exact
+// legacy values are mapped to the detail records already present in the site.
+const legacyProjectTargets = {
+  '/projects/luxury-villa-dubai': `/projects/${projectSlugs.luxuryVilla}`,
+  '/projects/corporate-tower-abudhabi': `/projects/${projectSlugs.commercialOffice}`,
+  '/projects/residential-building-abudhabi': `/projects/${projectSlugs.warehouse}`,
+};
+const projectTarget = (target) => legacyProjectTargets[target] || target;
 
 // Arrow Icon Component
 const ArrowIcon = () => (
@@ -77,15 +88,11 @@ const ProjectExcellenceSection = ({
             {/* Dark Overlay */}
             <div className="project-slide-overlay"></div>
             
-            {/* View Details Button - appears on hover */}
-            <button type="button" disabled title="Project detail destination awaits content-owner approval" className="project-view-btn">
-              View Details <ArrowIcon />
-            </button>
-            
             {/* Project Info - appears on hover */}
             <div className="project-info">
               <h3 className="project-title">{project.title}</h3>
               <p className="project-description">{project.description}</p>
+              {project.link && <Link to={projectTarget(project.link)} className="project-view-btn" aria-label={`View details for ${project.title}`}>View Details <ArrowIcon /></Link>}
             </div>
           </div>
         ))}

@@ -1,6 +1,6 @@
 # Backend Agent handoff prompt
 
-Use [API contract revision v1.0.1](../architecture/api-contract.md), [44-section field registry](../architecture/section-schema.v1.md), [shared integration checklist](../architecture/integration-contract.v1.0.1.md), [build interface](../architecture/build-interface.md), [Docker contract](../architecture/docker-contract.md), [baseline-v1 fixture and manifest](../content/fixtures/README.md), and [release plan](../architecture/release-plan.md). Baseline commit: `f29d12c0993b3e86a699c07580329c7c61d13da6`. Wire `meta.apiVersion` stays `1.0.0`.
+Use [API contract revision v1.0.3](../architecture/api-contract.md), [44-section field registry](../architecture/section-schema.v1.md), [shared integration checklist](../architecture/integration-contract.v1.0.1.md), [build interface](../architecture/build-interface.md), [Docker contract](../architecture/docker-contract.md), [baseline-v1 fixture and manifest](../content/fixtures/README.md), and [release plan](../architecture/release-plan.md). Baseline commit: `f29d12c0993b3e86a699c07580329c7c61d13da6`. Wire `meta.apiVersion` stays `1.0.0`.
 
 You own `backend/**`, including Django apps, migrations, tests, Dockerfile, Compose, storage adapters, and backend environment examples. Do not edit public React pages/styles or root package/Vite files. Coordinate the admin build artifact interface with Frontend and Project Lead. No production migration/deploy, no real applicant data, no committed secrets.
 
