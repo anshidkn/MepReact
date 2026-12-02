@@ -1,4 +1,4 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+import { hasHostedPublicApi, hostedPublicCms, publicApiBase } from './publicConfig';
 
 export class PublishedApiError extends Error {
   constructor(message, status, code) {
@@ -11,11 +11,18 @@ export class PublishedApiError extends Error {
 
 /** Only published v1 records are read. The browser sends no admin credentials. */
 export async function publishedGet(path, releaseId, signal) {
-  const url = new URL(`${apiBase}/public/${path.replace(/^\//, '')}`, window.location.origin);
+  if (hostedPublicCms && !hasHostedPublicApi()) {
+    throw new PublishedApiError('The published content API is not configured.', 0, 'invalid_configuration');
+  }
+  const url = new URL(`${publicApiBase}/public/${path.replace(/^\//, '')}`, window.location.origin);
   if (releaseId) url.searchParams.set('release', releaseId);
   let response;
   try { response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal }); }
   catch (error) { if (signal?.aborted) throw error; throw new PublishedApiError('Published content is unavailable. Please retry.', 0, 'unavailable'); }
+  if (hostedPublicCms && [200, 502, 503, 504].includes(response.status)
+      && response.headers.get('content-type')?.includes('text/html')) {
+    throw new PublishedApiError('The content service did not return published content.', response.status, 'hosting_gateway');
+  }
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new PublishedApiError(payload?.error?.message || 'Published content is unavailable. Please retry.', response.status, payload?.error?.code);
   if (payload?.meta?.apiVersion !== '1.0.0' || !payload.meta.releaseId || !payload.data) {
@@ -80,4 +87,41 @@ export async function loadPublishedRoute(route, { pin, signal } = {}) {
     }
   }
   throw new PublishedApiError('Published content is unavailable. Please retry.', 410, 'release_expired');
+}
+
+export async function loadHostedPublishedRoute(route, { pin, signal }) {
+  if (signal.aborted) throw signal.reason;
+  const request = new AbortController();
+  const cancel = () => request.abort(signal.reason);
+  signal.addEventListener('abort', cancel, { once: true });
+  const timer = window.setTimeout(() => request.abort(), 90_000);
+
+  try {
+    while (!request.signal.aborted) {
+      try {
+        return await loadPublishedRoute(route, { pin, signal: request.signal });
+      } catch (error) {
+        if (request.signal.aborted) break;
+        if (!['unavailable', 'hosting_gateway'].includes(error.code)) throw error;
+      }
+      if (!request.signal.aborted) await waitToRetry(request.signal);
+    }
+    if (signal.aborted) throw signal.reason;
+    throw new PublishedApiError('The content service is taking too long to respond. Please retry.', 0, 'startup_timeout');
+  } finally {
+    window.clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
+function waitToRetry(signal) {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(finish, 5_000);
+    function finish() {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    signal.addEventListener('abort', finish, { once: true });
+  });
 }

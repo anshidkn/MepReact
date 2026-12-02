@@ -4,10 +4,8 @@ import brandLogo from '../../assets/variants/amemcowhite-156.webp';
 import '../../components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.css';
 import './loading.css';
 import { Link, useLocation } from 'react-router-dom';
-import { loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
-
-// A production build cannot turn this on through a deployment environment variable.
-export const publicCmsEnabled = import.meta.env.DEV && import.meta.env.VITE_PUBLIC_CMS_RENDERING === 'true';
+import { loadHostedPublishedRoute, loadPublishedRoute, publishedGet, PublishedApiError } from '../../shared/api/published';
+import { hostedPublicCms } from '../../shared/api/publicConfig';
 
 const CmsContext = createContext(null);
 
@@ -134,12 +132,20 @@ function PendingNavigation() {
 }
 
 function RouteSkeleton({ pathname }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!hostedPublicCms) return undefined;
+    const timer = window.setTimeout(() => setSlow(true), 4_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const [section = 'home', detail] = pathname.split('/').filter(Boolean);
   // Only service detail pages render the service tabs; the listing template hides them.
   const hasTabs = section === 'services' && Boolean(detail);
   const hasGrid = section === 'home' || (section === 'projects' && detail) || hasTabs;
   return <div role="status" aria-label="Loading published content" className={`cms-skeleton cms-skeleton-${section}`}>
     <span className="cms-sr-only">Loading published content…</span>
+    {slow && <p className="cms-slow-loading">Still loading. The content service may be starting up.</p>}
     <div aria-hidden="true">
       <div className={`cms-skeleton-hero ${pathname === '/' ? 'is-home' : ''}`}><i />{!hasTabs && <i />}{pathname === '/' && <b />}{hasTabs && <div className="services-tabs-wrapper cms-skeleton-tabs-wrapper"><div className="services-tabs cms-skeleton-tabs">{Array.from({ length: 6 }, (_, index) => <span className="services-tab cms-skeleton-tab" key={index}><b /></span>)}</div></div>}</div>
       <div className="cms-skeleton-content"><div><i /><i /><i /></div><div className="cms-skeleton-image" /></div>
@@ -164,7 +170,8 @@ export function CmsRoute({ children }) {
 
   useEffect(() => {
     const request = new AbortController();
-    loadPublishedRoute(pathname, { pin, signal: request.signal }).then(validatePublishedRoute).then(
+    const load = hostedPublicCms ? loadHostedPublishedRoute : loadPublishedRoute;
+    load(pathname, { pin, signal: request.signal }).then(validatePublishedRoute).then(
       (data) => { if (!request.signal.aborted) setState({ identity, pin, data, site: data.site }); },
       (error) => { if (!request.signal.aborted) setState((previous) => ({ identity, pin, site: previous.site, error })); },
     );
@@ -216,7 +223,7 @@ export function CmsRoute({ children }) {
   const message = error?.status === 404 ? 'This page has no published content.'
     : error?.status === 410 ? 'The published content release expired.' : error?.message || 'Published content is unavailable.';
   const placeholder = error ? <section role="alert" className="cms-load-error"><h1>Published content unavailable</h1><p>{message}</p>
-    <button type="button" onClick={() => { setState((previous) => ({ identity, pin, site: previous.site })); setRetry((value) => value + 1); }}>Retry</button></section> : <RouteSkeleton pathname={pathname} />;
+    <button type="button" onClick={() => { setState((previous) => ({ identity, pin, site: previous.site })); setRetry((value) => value + 1); }}>Retry</button></section> : <RouteSkeleton key={`${identity}:${retry}`} pathname={pathname} />;
   const warningVisible = data && warning?.identity === identity && warning.releaseId === releaseId;
   return <CmsContext.Provider value={context}>
     {children({ pending: !data, navigation: !context && <PendingNavigation />, placeholder,

@@ -15,7 +15,8 @@ import Careers from './pages/Careers';
 import ContactUs from './pages/ContactUs';
 import NotFound from './pages/NotFound';
 import RouteMetadata from './shared/layout/RouteMetadata';
-import { CmsRoute, publicCmsEnabled } from './features/publicCms/CmsRoute';
+import { CmsRoute } from './features/publicCms/CmsRoute';
+import { publicCmsEnabled } from './shared/api/publicConfig';
 
 const publicRouteBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 

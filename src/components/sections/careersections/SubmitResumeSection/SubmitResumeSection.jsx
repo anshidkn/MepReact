@@ -3,6 +3,7 @@ import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaSt
 import ResponsiveImage from '../../../../shared/media/ResponsiveImage';
 import React, { useRef, useState } from 'react';
 import { submitCareer } from '../../../../shared/api/submissions';
+import { hostedCareerIntakeClosed } from '../../../../shared/api/publicConfig';
 import './SubmitResumeSection.css';
 import { CmsHeading, FieldHelp, fieldCopy, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
@@ -86,7 +87,7 @@ const SubmitResumeSection = ({
         <div className="submit-resume-form-wrapper" style={section ? backgroundMediaStyle(section.media.background) : undefined}>
           <h2 className="submit-resume-title">{section ? <CmsHeading heading={section.content.heading} /> : title}</h2>
           
-          <form className="submit-resume-form" onSubmit={handleSubmit}>
+          {hostedCareerIntakeClosed ? <p className="form-status">Online applications are currently unavailable.</p> : <form className="submit-resume-form" onSubmit={handleSubmit}>
             <div className="form-trap" aria-hidden="true"><label htmlFor="career-website">Website</label><input id="career-website" name="websiteTrap" value={formData.websiteTrap} onChange={handleChange} tabIndex="-1" autoComplete="off" /></div>
             <div className="form-row">
               <div className="form-group">
@@ -208,7 +209,7 @@ const SubmitResumeSection = ({
             <button type="submit" className="submit-resume-btn" disabled={status.state === 'pending'}>
               {status.state === 'pending' ? 'Uploading…' : copy?.submitButtonLabel ?? 'Send'}
             </button>
-          </form>
+          </form>}
         </div>
       </div>
     </section>

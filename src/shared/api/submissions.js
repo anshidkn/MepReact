@@ -1,4 +1,4 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+import { publicApiBase } from './publicConfig';
 
 export class SubmissionError extends Error {
   constructor(message, status, fields = {}) {
@@ -32,7 +32,7 @@ async function parseResult(response) {
 export async function submitContact(values, idempotencyKey) {
   let response;
   try {
-    response = await fetch(`${apiBase}/public/contact`, {
+    response = await fetch(`${publicApiBase}/public/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
       body: JSON.stringify({ ...values, challengeToken: '' }),
@@ -48,7 +48,7 @@ export async function submitContact(values, idempotencyKey) {
 export function submitCareer(values, idempotencyKey, onProgress) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${apiBase}/public/careers`);
+    request.open('POST', `${publicApiBase}/public/careers`);
     request.setRequestHeader('Idempotency-Key', idempotencyKey);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));

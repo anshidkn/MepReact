@@ -10,6 +10,7 @@
 @media (max-width: 992px) { .cms-pending-nav { padding-inline: 20px; } }
 @media (max-width: 480px) { .cms-pending-nav { height: 70px; } }
 .cms-skeleton { --line: #e8e7e6; color: #3b3b3b; }
+.cms-slow-loading { position: fixed; z-index: 49; inset: auto 1rem 1rem; width: fit-content; max-width: calc(100% - 2rem); margin: 0 auto; padding: .65rem 1rem; border: 1px solid #d4c8c8; border-radius: 6px; background: #fff; color: #39393b; }
 .cms-skeleton i, .cms-skeleton b { display: block; background: var(--line); border-radius: 4px; }
 .cms-skeleton-hero { min-height: 420px; padding: 104px 16px 40px; display: grid; align-content: center; justify-items: center; gap: 16px; background: #dedddc; --line: #eeedec; }
 .cms-skeleton-hero.is-home { min-height: 100svh; }
