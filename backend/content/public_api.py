@@ -6,6 +6,7 @@ import uuid
 from copy import deepcopy
 
 from django.core.exceptions import ValidationError
+from django.db.models import Exists, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -37,8 +38,11 @@ def resolve_release(request):
             release_id = uuid.UUID(explicit)
         except (ValueError, AttributeError):
             return None, failure("validation_error", 400, "Check the highlighted fields.", {"release": ["Expected a UUID."]})
-        release = ContentRelease.objects.filter(pk=release_id).first()
-        if release is None or release.expires_at <= timezone.now():
+        # An active release can still start a new render regardless of its age.
+        active_pin = Exists(ActiveRelease.objects.filter(pk="active", release_id=release_id))
+        eligible = Q(expires_at__gt=timezone.now()) | Q(active_pin)
+        release = ContentRelease.objects.filter(eligible, pk=release_id).first()
+        if release is None:
             return None, failure("release_expired", 410, "Release pin expired. Restart the page load.")
         return release, None
     pointer = ActiveRelease.objects.select_related("release").filter(pk="active").first()
