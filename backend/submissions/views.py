@@ -1,10 +1,11 @@
 import hashlib
 import json
+import re
 from datetime import timedelta
 
 from django.conf import settings
 from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
+from django.core.exceptions import RequestDataTooBig, ValidationError
 from django.db import connection, transaction
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -15,6 +16,9 @@ from config.http import failure, success
 from submissions.models import ContactSubmission, SubmissionIdempotency
 
 
+INVALID_DATABASE_TEXT = re.compile(r"[\x00\ud800-\udfff]")
+
+
 @csrf_exempt
 @require_POST
 def contact(request):
@@ -22,7 +26,12 @@ def contact(request):
         return failure("temporarily_unavailable", 503, "Contact submissions are unavailable.")
     if request.content_type != "application/json":
         return failure("unsupported_media_type", 415, "JSON is required.")
-    payload = parse_json(request)
+    try:
+        payload = parse_json(request)
+    except RequestDataTooBig:
+        return failure("payload_too_large", 413, "Contact request is too large.")
+    except RecursionError:
+        payload = None
     if payload is None:
         return failure("validation_error", 400, "Check the highlighted fields.", {"nonFieldErrors": ["Expected a JSON object."]})
     allowed = {"firstName", "lastName", "email", "phone", "company", "message", "websiteTrap", "challengeToken"}
@@ -31,14 +40,19 @@ def contact(request):
         value = payload.get(key, "")
         if not isinstance(value, str) or len(value.strip()) < minimum or len(value) > max_length:
             fields[key] = [f"Enter {minimum} to {max_length} characters."]
+        elif INVALID_DATABASE_TEXT.search(value):
+            fields[key] = ["Enter valid text."]
     for key in payload.keys() - allowed:
         fields[key] = ["Unknown field."]
-    if payload.get("websiteTrap"):
+    if payload.get("websiteTrap", "") != "":
         fields["websiteTrap"] = ["Invalid submission."]
-    try:
-        validate_email(payload.get("email", ""))
-    except ValidationError:
-        fields["email"] = ["Enter a valid email address."]
+    if not isinstance(payload.get("challengeToken", ""), str):
+        fields["challengeToken"] = ["Expected text."]
+    if "email" not in fields:
+        try:
+            validate_email(payload["email"])
+        except ValidationError:
+            fields["email"] = ["Enter a valid email address."]
     if fields:
         return failure("validation_error", 400, "Check the highlighted fields.", fields)
     idem = request.headers.get("Idempotency-Key", "")
@@ -57,11 +71,13 @@ def contact(request):
             if connection.vendor == "postgresql":
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT pg_advisory_xact_lock(%s)", [int(idem_hash[:15], 16)])
-            old = SubmissionIdempotency.objects.select_for_update().filter(key_hash=idem_hash, expires_at__gt=timezone.now()).first()
-            if old:
+            old = SubmissionIdempotency.objects.select_for_update().filter(key_hash=idem_hash).first()
+            if old and old.expires_at > timezone.now():
                 if old.request_hash != request_hash:
                     return failure("conflict", 409, "Idempotency key was used for a different request.")
                 return success({"receiptId": str(old.receipt_id), "status": "received"}, status=201)
+            if old:
+                old.delete()
         limited = limit(request, "contact", 5, 3600)
         if limited:
             return limited

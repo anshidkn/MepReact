@@ -1,11 +1,15 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
+from unittest import skipUnless
 
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.db import connection, connections
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
-from submissions.models import ContactSubmission
+from submissions.models import ContactSubmission, RateLimitBucket, SubmissionIdempotency
 
 
 VALID = {"firstName": "Test", "lastName": "Person", "email": "test@example.invalid", "phone": "+971 500000000", "message": "Synthetic enquiry for backend test."}
@@ -37,6 +41,41 @@ class ContactTests(TestCase):
         self.assertEqual(limited.status_code, 429)
         self.assertIn("Retry-After", limited)
 
+    def test_expired_unpurged_key_accepts_new_receipt_then_replays(self):
+        headers = {"HTTP_IDEMPOTENCY_KEY": "expired-key-123"}
+        first = self.post(VALID, **headers).json()["data"]["receiptId"]
+        SubmissionIdempotency.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+        updated = {**VALID, "message": "A later synthetic enquiry."}
+        next_response = self.post(updated, **headers)
+        self.assertEqual(next_response.status_code, 201)
+        receipt = next_response.json()["data"]["receiptId"]
+        self.assertNotEqual(receipt, first)
+        self.assertEqual(self.post(updated, **headers).json()["data"]["receiptId"], receipt)
+        self.assertEqual(self.post(VALID, **headers).status_code, 409)
+        self.assertEqual(ContactSubmission.objects.count(), 2)
+        self.assertEqual(str(SubmissionIdempotency.objects.get().receipt_id), receipt)
+        self.assertEqual(RateLimitBucket.objects.get().count, 2)
+
+    def test_invalid_fields_return_errors_before_any_write(self):
+        for key, value in (("email", 123), ("email", None), ("email", ["synthetic"]),
+                           ("firstName", {}), ("phone", False), ("company", None),
+                           ("message", "Synthetic\x00text"), ("lastName", "\ud800"),
+                           ("websiteTrap", []), ("challengeToken", {})):
+            with self.subTest(key=key, value=value):
+                response = self.post({**VALID, key: value}, HTTP_IDEMPOTENCY_KEY="synthetic-test-key")
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(key, response.json()["error"]["fields"])
+        self.assertFalse(ContactSubmission.objects.exists())
+        self.assertFalse(SubmissionIdempotency.objects.exists())
+        self.assertFalse(RateLimitBucket.objects.exists())
+
+    @override_settings(DATA_UPLOAD_MAX_MEMORY_SIZE=64)
+    def test_oversized_json_returns_api_error(self):
+        response = self.post(VALID)
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(response.json()["error"]["code"], "payload_too_large")
+        self.assertFalse(ContactSubmission.objects.exists())
+
     @override_settings(CORS_ALLOWED_ORIGINS=["https://public.example"])
     def test_cross_origin_contact_allows_idempotency_without_admin_credentials(self):
         headers = {"HTTP_ORIGIN": "https://public.example", "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "POST",
@@ -64,3 +103,31 @@ class ContactTests(TestCase):
         self.assertTrue(ContactSubmission.objects.filter(pk=record.pk).exists())
         call_command("purge_expired_submissions", verbosity=0)
         self.assertFalse(ContactSubmission.objects.filter(pk=record.pk).exists())
+
+
+@skipUnless(connection.vendor == "postgresql", "Contact key locking uses PostgreSQL advisory locks")
+@override_settings(CONTACT_SUBMISSIONS_ENABLED=True)
+class ConcurrentContactTests(TransactionTestCase):
+    def test_two_retries_of_expired_key_accept_once(self):
+        path = "/api/v1/public/contact"
+        args = {"content_type": "application/json", "HTTP_IDEMPOTENCY_KEY": "synthetic-parallel-key"}
+        original = self.client.post(path, VALID, **args)
+        self.assertEqual(original.status_code, 201)
+        SubmissionIdempotency.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+        ready = Barrier(2)
+
+        def post():
+            try:
+                ready.wait(timeout=10)
+                response = Client().post(path, VALID, **args)
+                return response.status_code, response.json()["data"]["receiptId"]
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            retries = [executor.submit(post) for _ in range(2)]
+            first, second = [retry.result(timeout=30) for retry in retries]
+        self.assertEqual(first, second)
+        self.assertEqual(first[0], 201)
+        self.assertNotEqual(first[1], original.json()["data"]["receiptId"])
+        self.assertEqual(ContactSubmission.objects.count(), 2)
