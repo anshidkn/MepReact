@@ -15,6 +15,7 @@ import Careers from './pages/Careers';
 import ContactUs from './pages/ContactUs';
 import NotFound from './pages/NotFound';
 import RouteMetadata from './shared/layout/RouteMetadata';
+import PublicScrollManager from './shared/layout/PublicScrollManager';
 import { CmsRoute } from './features/publicCms/CmsRoute';
 import { publicCmsEnabled } from './shared/api/publicConfig';
 
@@ -22,6 +23,7 @@ const publicRouteBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 function PublicShell({ pending, navigation, placeholder, warning }) {
   return <div className="app">
+    <PublicScrollManager pending={pending} />
     {!pending && <RouteMetadata />}
     <a className="skip-link" href="#main-content">Skip to content</a>
     {navigation || <Navbar />}
