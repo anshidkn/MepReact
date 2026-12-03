@@ -1,6 +1,6 @@
 import ResponsiveImage from '../../shared/media/ResponsiveImage';
 import React from 'react';
-import './StatBox.css';
+import './Statbox.css';
 
 const StatBox = ({ number, label1, label2, bgImage }) => {
   return (

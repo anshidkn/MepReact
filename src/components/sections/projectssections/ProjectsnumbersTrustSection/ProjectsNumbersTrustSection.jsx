@@ -1,6 +1,6 @@
 import { backgroundMediaStyle } from '../../../../shared/media/backgroundMediaStyle';
 import React from 'react';
-import './ProjectsnumbersTrustSection.css';
+import './ProjectsNumbersTrustSection.css';
 import { CmsHeading, ordered, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const NumbersTrustSection = ({ backgroundImage }) => {
