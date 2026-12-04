@@ -17,15 +17,34 @@ const errorMessage = (status) => {
   return 'Your submission could not be sent. Please review the form and try again.';
 };
 
-async function parseResult(response) {
+function contactRetryGuidance(response) {
+  const value = response.headers.get('Retry-After')?.trim();
+  if (!value) return '';
+  const seconds = /^\d+$/.test(value) ? Number(value)
+    : /^\w{3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)
+      ? Math.ceil((Date.parse(value) - Date.now()) / 1000)
+      : NaN;
+  return Number.isSafeInteger(seconds) && seconds > 0
+    ? ` Please wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'} before trying again.`
+    : '';
+}
+
+async function parseResult(response, verifyContactReceipt = false) {
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new SubmissionError(payload?.error?.message || errorMessage(response.status), response.status, payload?.error?.fields || {});
+    const message = typeof payload?.error?.message === 'string' && payload.error.message.trim()
+      ? payload.error.message : errorMessage(response.status);
+    const guidance = verifyContactReceipt && response.status === 429 ? contactRetryGuidance(response) : '';
+    throw new SubmissionError(message + guidance, response.status, payload?.error?.fields || {});
   }
-  if (response.status !== 201 || !payload?.data?.receiptId) {
+  const receiptId = payload?.data?.receiptId;
+  const confirmed = verifyContactReceipt
+    ? typeof receiptId === 'string' && receiptId.trim() && payload.data.status === 'received'
+    : Boolean(receiptId);
+  if (response.status !== 201 || !confirmed) {
     throw new SubmissionError('The server did not confirm receipt. Please try again.', response.status);
   }
-  return payload.data.receiptId;
+  return receiptId;
 }
 
 /** Submit the frozen v1 contact payload; success requires a durable 201 receipt. */
@@ -41,7 +60,7 @@ export async function submitContact(values, idempotencyKey) {
   } catch {
     throw new SubmissionError('The server is unavailable. Please try again later.', 0);
   }
-  return parseResult(response);
+  return parseResult(response, true);
 }
 
 /** Multipart career upload with byte progress. Never assumes an upload succeeded. */
