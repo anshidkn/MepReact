@@ -54,7 +54,7 @@ class MediaUploadTests(TestCase):
         self.assertEqual(media.height, 8)
         served = self.client.get(f"/media/{media.id}")
         self.assertEqual(served.status_code, 200)
-        served.close()
+        b"".join(served.streaming_content)
         self.assertEqual(self.client.delete(f"/api/v1/admin/media/{media.id}").status_code, 403)
         self.editor.groups.add(Group.objects.get(name="site_admin"))
         detail = self.client.get(f"/api/v1/admin/media/{media.id}")
@@ -67,7 +67,7 @@ class MediaUploadTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/admin/media?status=archived").json()["meta"]["total"], 1)
         retained = self.client.get(f"/media/{media.id}")
         self.assertEqual(retained.status_code, 200)
-        retained.close()
+        b"".join(retained.streaming_content)
         restored = self.client.post(f"/api/v1/admin/media/{media.id}/restore", HTTP_IF_MATCH=archived["ETag"])
         self.assertEqual(restored.status_code, 200, restored.content)
         self.assertFalse(restored.json()["data"]["archived"])
@@ -404,7 +404,7 @@ class DurableMediaTests(TestCase):
             with override_settings(BUNDLED_ASSET_ROOT=mounted):
                 response = self.client.get("/media/bundled/" + str(media.id))
                 self.assertEqual(response.status_code, 200)
-                response.close()
+                b"".join(response.streaming_content)
 
     @override_settings(ENVIRONMENT="staging", PUBLIC_MEDIA_DRIVER="bundled")
     def test_hosted_bundle_preserves_ids_and_public_and_editor_delivery(self):
