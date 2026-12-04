@@ -1,15 +1,21 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 import tempfile
+from threading import Barrier
+from unittest import skipUnless
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
-from django.test import Client, TestCase, override_settings
+from django.db import connection, connections
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from submissions.models import CareerSubmission, ContactSubmission
 from accounts.models import AuditEvent
+from accounts.views import require_action
 
 
 class SessionTests(TestCase):
@@ -180,3 +186,51 @@ class SessionTests(TestCase):
         response = self.client.get("/api/v1/admin/audit-events")
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item["targetType"] for item in response.json()["data"]], ["service"])
+
+
+@skipUnless(connection.vendor == "postgresql", "Concurrent staff changes require PostgreSQL row locks")
+class StaffMutationConcurrencyTests(TransactionTestCase):
+    def setUp(self):
+        group, _ = Group.objects.get_or_create(name="site_admin")
+        Group.objects.get_or_create(name="content_editor")
+        self.admins = [User.objects.create_user("first_admin"), User.objects.create_user("second_admin")]
+        for admin in self.admins:
+            admin.groups.add(group)
+
+    def race_mutations(self, methods):
+        ready = Barrier(2)
+
+        def synchronize_authorization(request, action):
+            denied = require_action(request, action)
+            if denied is None and action == "staff.manage" and not connection.in_atomic_block:
+                # Both requests must have observed their original permission before either mutation starts.
+                ready.wait(timeout=10)
+            return denied
+
+        def mutate(actor, target, method):
+            try:
+                client = Client(enforce_csrf_checks=True)
+                client.force_login(actor)
+                token = client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+                args = {"content_type": "application/json", "HTTP_X_CSRFTOKEN": token}
+                path = f"/api/v1/admin/staff/{target.pk}"
+                if method == "PUT":
+                    return client.put(path + "/roles", {"roles": ["content_editor"]}, **args).status_code
+                return client.patch(path, {"isActive": False}, **args).status_code
+            finally:
+                connections.close_all()
+
+        with patch("accounts.admin_api.require_action", synchronize_authorization), ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = self.admins
+            tasks = [pool.submit(mutate, first, second, methods[0]), pool.submit(mutate, second, first, methods[1])]
+            statuses = [task.result(timeout=30) for task in tasks]
+        self.assertEqual(User.objects.filter(is_active=True, groups__name="site_admin").count(), 1)
+        self.assertEqual(AuditEvent.objects.filter(action__in=["staff_edit", "staff_roles"]).count(), 1)
+        return statuses
+
+    def test_demoted_actor_cannot_demote_the_other_admin(self):
+        self.assertCountEqual(self.race_mutations(("PUT", "PUT")), [200, 403])
+
+    def test_deactivation_and_demotion_share_the_guard(self):
+        statuses = self.race_mutations(("PATCH", "PUT"))
+        self.assertIn(statuses, ([200, 401], [403, 200]))

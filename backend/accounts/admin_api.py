@@ -172,6 +172,13 @@ def locked_staff_user(user_id):
     return User.objects.select_for_update().filter(Exists(membership), pk=user_id).first()
 
 
+def authorize_staff_mutation(request):
+    # The group row serializes admin changes even when the requests target different users.
+    Group.objects.select_for_update().get(name="site_admin")
+    request.user.refresh_from_db(fields=["is_active"])
+    return require_action(request, "staff.manage")
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def staff_collection(request):
@@ -213,6 +220,10 @@ def staff_detail(request, user_id):
     if denied:
         return denied
     with transaction.atomic():
+        if request.method == "PATCH":
+            denied = authorize_staff_mutation(request)
+            if denied:
+                return denied
         user = locked_staff_user(user_id)
         if user is None:
             return failure("not_found", 404, "Staff account not found.")
@@ -256,6 +267,9 @@ def staff_roles(request, user_id):
     if payload is None or set(payload) != {"roles"} or not valid_roles(payload["roles"]) or not payload["roles"]:
         return failure("validation_error", 400, "Check the highlighted fields.", {"roles": ["Choose valid roles."]})
     with transaction.atomic():
+        denied = authorize_staff_mutation(request)
+        if denied:
+            return denied
         user = locked_staff_user(user_id)
         if user is None:
             return failure("not_found", 404, "Staff account not found.")
