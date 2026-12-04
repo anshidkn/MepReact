@@ -188,6 +188,11 @@
   }
 }
 
+.send-us-form .contact-field-error {
+  color: #ffd1d1;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 480px) {
   .send-us-image {
     height: 340px;
