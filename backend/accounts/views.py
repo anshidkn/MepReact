@@ -54,6 +54,11 @@ def parse_json(request):
 
 
 def limit(request, endpoint, maximum, seconds):
+    _, denied = consume_rate_limit(request, endpoint, maximum, seconds)
+    return denied
+
+
+def consume_rate_limit(request, endpoint, maximum, seconds):
     client = request.META.get("REMOTE_ADDR", "unknown")
     key_hash = hashlib.sha256((settings.SECRET_KEY + ":" + endpoint + ":" + client).encode()).hexdigest()
     now = timezone.now()
@@ -64,10 +69,10 @@ def limit(request, endpoint, maximum, seconds):
             defaults={"count": 0, "expires_at": window_start + timedelta(seconds=seconds)},
         )
         if bucket.count >= maximum:
-            return failure("rate_limited", 429, "Too many requests. Try again later.", retry_after=max(1, int((bucket.expires_at - now).total_seconds())))
+            return None, failure("rate_limited", 429, "Too many requests. Try again later.", retry_after=max(1, int((bucket.expires_at - now).total_seconds())))
         bucket.count += 1
         bucket.save(update_fields=["count"])
-    return None
+    return bucket, None
 
 
 @never_cache

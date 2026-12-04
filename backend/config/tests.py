@@ -22,6 +22,7 @@ class BundledStagingSettingsTests(SimpleTestCase):
         settings = self.settings_for()
         self.assertFalse(settings["DEBUG"])
         self.assertFalse(settings["CONTACT_SUBMISSIONS_ENABLED"])
+        self.assertFalse(settings["CONTACT_QA_ENABLED"])
         self.assertFalse(settings["CAREER_SUBMISSIONS_ENABLED"])
         self.assertTrue(settings["SESSION_COOKIE_SECURE"])
         self.assertTrue(settings["CSRF_COOKIE_SECURE"])
@@ -34,6 +35,14 @@ class BundledStagingSettingsTests(SimpleTestCase):
         self.assertTrue(explicit["CONTACT_SUBMISSIONS_ENABLED"])
         self.assertEqual(explicit["DATABASES"]["default"]["OPTIONS"],
                          {"sslmode": "verify-full", "channel_binding": "require"})
+
+    def test_verification_requires_closed_bundled_staging(self):
+        self.assertTrue(self.settings_for(CONTACT_QA_ENABLED="true")["CONTACT_QA_ENABLED"])
+        for overrides in ({"CONTACT_SUBMISSIONS_ENABLED": "true"}, {"MEP_ENVIRONMENT": "local"},
+                          {"MEP_ENVIRONMENT": "production"}, {"MEP_ENVIRONMENT": "test"},
+                          {"PUBLIC_MEDIA_DRIVER": "local"}):
+            with self.subTest(overrides=overrides), self.assertRaises(ImproperlyConfigured):
+                self.settings_for(CONTACT_QA_ENABLED="true", **overrides)
 
     def test_rejects_ephemeral_writes_and_unsafe_profile_combinations(self):
         for overrides in (
