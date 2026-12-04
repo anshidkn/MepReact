@@ -59,6 +59,14 @@ After reviewing the staging content and media, publish explicitly using `python 
 
 Enable `CONTACT_SUBMISSIONS_ENABLED=true` in staging only after the owner reviews privacy, throttling and retention for intake. Contact receipts and idempotency records live in PostgreSQL, and reviewers read them through the CMS. A 201 receipt confirms persistence. Email notifications are outside this profile. Verify the same synthetic receipt and image after a hosted restart. Check rate limiting from two independent networks before wider intake because Render may present shared proxy addresses to the limiter. The current limiter uses the direct peer address. Contact retention is 30 days. Run `python backend/manage.py purge_expired_submissions --dry-run` to inspect due counts and the same command without `--dry-run` to apply approved retention from the operator workstation.
 
+### Staging contact verification
+
+After separate hosted approval, the staging operator can set `CONTACT_QA_ENABLED=true` while keeping `CONTACT_SUBMISSIONS_ENABLED=false`. Startup rejects other deployment profiles and simultaneous public intake. A site admin with a same-origin Django session and CSRF token can then POST JSON to `/api/v1/admin/submissions/contact/verify`. Use one UUID per run, retain it through the two-network and restart checks, and send an `Idempotency-Key` for each distinct submission. The minimal body is `{"runId":"<uuid>","variant":"initial"}`. Use `"edited"` to exercise a changed-body conflict with the same key. Omit the optional honeypot and challenge fields on successful requests.
+
+The server generates the contact fields and a reserved `example.invalid` address. The 8 KiB request cap applies to verification. New receipts appear in the existing reviewer inbox. The audit ledger records their IDs and operator. The verification limiter uses the same direct peer identity and five-per-hour rule as contact, with a separate namespace for each QA run. Keep the run ID fixed across both clients when evaluating ingress. An unreadable proxy boundary blocks a public launch. This path performs no external challenge verification.
+
+Close the verification flag after testing. From the approved operator environment for the same closed staging database, inspect `python backend/manage.py purge_contact_qa --run-id <uuid>`. Repeat with `--apply` to atomically close that run and remove its recorded, fixture-matched receipts, synthetic idempotency rows and run-specific rate buckets. A marker mismatch aborts cleanup. The audit trail remains, and the closed run rejects new submissions.
+
 ## Local development and Docker
 
 The API uses PostgreSQL outside explicit tests. Copy `.env.example` to `.env` for local Docker only, and replace its example secret before starting. The admin image build depends on the Frontend Agent's `admin.html`, `src/adminMain.jsx`, and `build:admin` script.

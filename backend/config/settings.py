@@ -31,6 +31,7 @@ if ENVIRONMENT in ("staging", "production") and (not os.getenv("DJANGO_ALLOWED_H
 CSRF_FAILURE_VIEW = "config.http.csrf_failure"
 CORS_ALLOWED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 CORS_ALLOW_CREDENTIALS = False
+CORS_EXPOSE_HEADERS = ["Retry-After"]
 CORS_URLS_REGEX = r"^/(?:api/v1/(?:public/|openapi\.json$)|media/)"
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
 if ENVIRONMENT in ("staging", "production"):
@@ -129,6 +130,9 @@ CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
 BUNDLED_ASSET_ROOT = Path(os.getenv("BUNDLED_ASSET_ROOT", str(BASE_DIR.parent / "src" / "assets")))
 CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lower() == "true"
 CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
+CONTACT_QA_ENABLED = os.getenv("CONTACT_QA_ENABLED", "false").lower() == "true"
+if CONTACT_QA_ENABLED and (not BUNDLED_STAGING or CONTACT_SUBMISSIONS_ENABLED):
+    raise ImproperlyConfigured("Contact verification requires bundled staging with public contact disabled")
 if CAREER_SUBMISSIONS_ENABLED:
     raise ImproperlyConfigured("Career intake awaits approved private storage, scanning, and retention integration")
 if ENVIRONMENT in ("staging", "production") and CONTACT_SUBMISSIONS_ENABLED and not BUNDLED_STAGING:

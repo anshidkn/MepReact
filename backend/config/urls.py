@@ -83,6 +83,7 @@ urlpatterns = [
     path("api/v1/admin/projects/<slug:slug>/restore/<uuid:revision_id>", projects_admin_api.restore),
     path("api/v1/admin/projects/<slug:slug>", projects_admin_api.detail),
     path("api/v1/admin/submissions/contact", admin_api.submission_list, {"kind": "contact"}),
+    path("api/v1/admin/submissions/contact/verify", submission_views.verify_contact),
     path("api/v1/admin/submissions/careers", admin_api.submission_list, {"kind": "careers"}),
     path("api/v1/admin/submissions/careers/<uuid:record_id>/download", admin_api.career_download),
     path("api/v1/admin/submissions/<str:kind>/<uuid:record_id>", admin_api.submission_detail),
