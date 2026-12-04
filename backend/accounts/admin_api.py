@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
@@ -166,6 +167,11 @@ def valid_roles(value):
     return isinstance(value, list) and len(value) == len(set(value)) and all(isinstance(role, str) and role in ROLE_PERMISSIONS for role in value)
 
 
+def locked_staff_user(user_id):
+    membership = User.groups.through.objects.filter(user_id=OuterRef("pk"), group__name__in=ROLE_PERMISSIONS)
+    return User.objects.select_for_update().filter(Exists(membership), pk=user_id).first()
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def staff_collection(request):
@@ -207,7 +213,7 @@ def staff_detail(request, user_id):
     if denied:
         return denied
     with transaction.atomic():
-        user = User.objects.select_for_update().filter(pk=user_id, groups__name__in=ROLE_PERMISSIONS).distinct().first()
+        user = locked_staff_user(user_id)
         if user is None:
             return failure("not_found", 404, "Staff account not found.")
         if request.method == "PATCH":
@@ -250,7 +256,7 @@ def staff_roles(request, user_id):
     if payload is None or set(payload) != {"roles"} or not valid_roles(payload["roles"]) or not payload["roles"]:
         return failure("validation_error", 400, "Check the highlighted fields.", {"roles": ["Choose valid roles."]})
     with transaction.atomic():
-        user = User.objects.select_for_update().filter(pk=user_id, groups__name__in=ROLE_PERMISSIONS).distinct().first()
+        user = locked_staff_user(user_id)
         if user is None:
             return failure("not_found", 404, "Staff account not found.")
         if user.pk == request.user.pk and "site_admin" not in payload["roles"]:

@@ -131,6 +131,46 @@ class SessionTests(TestCase):
         self.assertEqual(self.client.patch(f"/api/v1/admin/staff/{self.user.id}", json.dumps({"isActive": False}), content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code, 403)
         self.assertEqual(self.client.put(f"/api/v1/admin/staff/{self.user.id}/roles", json.dumps({"roles": ["content_editor"]}), content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code, 403)
 
+    def test_staff_detail_and_roles_for_a_multi_role_user(self):
+        target = User.objects.create_user("synthetic_target")
+        target.groups.set(Group.objects.filter(name__in=["content_editor", "publisher"]))
+        self.user.groups.add(Group.objects.get(name="site_admin"))
+        self.client.force_login(self.user)
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        path = f"/api/v1/admin/staff/{target.pk}"
+        detail = self.client.get(path)
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["data"]["roles"], ["content_editor", "publisher"])
+        patched = self.client.patch(path, {"displayName": "Synthetic Reviewer"}, content_type="application/json",
+                                    HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(patched.status_code, 200)
+        self.assertEqual(patched.json()["data"]["displayName"], "Synthetic Reviewer")
+        updated = self.client.put(path + "/roles", {"roles": ["submission_reviewer"]},
+                                  content_type="application/json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["data"]["roles"], ["submission_reviewer"])
+        target.refresh_from_db()
+        self.assertEqual(target.first_name, "Synthetic Reviewer")
+        self.client.force_login(target)
+        self.assertEqual(self.client.get("/api/v1/admin/submissions/contact").status_code, 200)
+        self.assertEqual(self.client.get(path).status_code, 403)
+
+    def test_staff_endpoints_exclude_users_outside_cms_groups(self):
+        target = User.objects.create_user("synthetic_nonstaff")
+        target.groups.add(Group.objects.create(name="unrelated"))
+        self.user.groups.add(Group.objects.get(name="site_admin"))
+        self.client.force_login(self.user)
+        token = self.client.get("/api/v1/admin/session").json()["data"]["csrfToken"]
+        path = f"/api/v1/admin/staff/{target.pk}"
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.patch(path, {"displayName": "Unexpected"}, content_type="application/json",
+                                           HTTP_X_CSRFTOKEN=token).status_code, 404)
+        self.assertEqual(self.client.put(path + "/roles", {"roles": ["site_admin"]}, content_type="application/json",
+                                         HTTP_X_CSRFTOKEN=token).status_code, 404)
+        target.refresh_from_db()
+        self.assertEqual(target.first_name, "")
+        self.assertEqual(list(target.groups.values_list("name", flat=True)), ["unrelated"])
+
     def test_publisher_audit_is_content_only(self):
         self.user.groups.clear()
         self.user.groups.add(Group.objects.get(name="publisher"))
