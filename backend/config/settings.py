@@ -9,6 +9,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
 ENVIRONMENT = os.getenv("MEP_ENVIRONMENT", "local")
 if ENVIRONMENT not in ("local", "test", "staging", "production"):
     raise ImproperlyConfigured("MEP_ENVIRONMENT must be local, test, staging, or production")
@@ -127,9 +128,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 7 * 1024 * 1024
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
 CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
 CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
-BUNDLED_ASSET_ROOT = Path(os.getenv("BUNDLED_ASSET_ROOT", str(BASE_DIR.parent / "src" / "assets")))
+BUNDLED_ASSET_ROOT = Path(os.getenv("BUNDLED_ASSET_ROOT", str(FRONTEND_DIR / "src" / "assets")))
 CAREER_SUBMISSIONS_ENABLED = os.getenv("CAREER_SUBMISSIONS_ENABLED", "false").lower() == "true"
-CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT in ("local", "test") else "false").lower() == "true"
+CONTACT_SUBMISSIONS_ENABLED = os.getenv("CONTACT_SUBMISSIONS_ENABLED", "true" if ENVIRONMENT == "test" else "false").lower() == "true"
 CONTACT_QA_ENABLED = os.getenv("CONTACT_QA_ENABLED", "false").lower() == "true"
 if CONTACT_QA_ENABLED and (not BUNDLED_STAGING or CONTACT_SUBMISSIONS_ENABLED):
     raise ImproperlyConfigured("Contact verification requires bundled staging with public contact disabled")

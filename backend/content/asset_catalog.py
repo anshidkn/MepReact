@@ -12,10 +12,10 @@ from PIL import Image
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "fixtures" / "asset-metadata.v1.json"
 
 
-def generate_catalog(repo_root, assets):
+def generate_catalog(frontend_dir, assets):
     rows = []
     for asset in assets:
-        path = repo_root / asset["path"]
+        path = frontend_dir / asset["path"]
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         if digest != asset["sha256"] and path.suffix == ".svg":

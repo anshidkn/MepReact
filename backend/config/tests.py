@@ -36,6 +36,14 @@ class BundledStagingSettingsTests(SimpleTestCase):
         self.assertEqual(explicit["DATABASES"]["default"]["OPTIONS"],
                          {"sslmode": "verify-full", "channel_binding": "require"})
 
+    def test_local_defaults_disable_intake_and_resolve_relocated_originals(self):
+        settings = self.settings_for(MEP_ENVIRONMENT="local", PUBLIC_MEDIA_DRIVER="local", PRIVATE_MEDIA_DRIVER="local")
+        self.assertFalse(settings["CONTACT_SUBMISSIONS_ENABLED"])
+        self.assertFalse(settings["CONTACT_QA_ENABLED"])
+        self.assertFalse(settings["CAREER_SUBMISSIONS_ENABLED"])
+        frontend = Path(__file__).resolve().parents[2] / "frontend"
+        self.assertEqual(settings["BUNDLED_ASSET_ROOT"], frontend / "src" / "assets")
+
     def test_verification_requires_closed_bundled_staging(self):
         self.assertTrue(self.settings_for(CONTACT_QA_ENABLED="true")["CONTACT_QA_ENABLED"])
         for overrides in ({"CONTACT_SUBMISSIONS_ENABLED": "true"}, {"MEP_ENVIRONMENT": "local"},

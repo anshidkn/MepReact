@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from content.asset_catalog import CATALOG_PATH, generate_catalog
 from content.management.commands.seed_defaults import verified_fixture
@@ -16,8 +16,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         _, assets = verified_fixture(options["fixture"])
-        repo_root = Path(__file__).resolve().parents[4]
-        catalog = generate_catalog(repo_root, assets)
+        catalog = generate_catalog(settings.FRONTEND_DIR, assets)
         if options["check"]:
             if catalog != json.loads(CATALOG_PATH.read_text(encoding="utf-8")):
                 raise CommandError("Bundled asset metadata differs from the checked catalog.")
