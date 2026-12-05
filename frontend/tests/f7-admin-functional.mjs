@@ -9,7 +9,7 @@ if (!user || !password) throw new Error('Set F7_ADMIN_USER/F7_ADMIN_PASSWORD for
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  page.on('dialog', (dialog) => dialog.accept());
+  const confirm = (name) => page.getByRole('alertdialog').getByRole('button', { name, exact: true }).click();
   const writes = [];
   page.on('request', (request) => {
     if (request.url().includes('/api/v1/admin/') && !['GET', 'HEAD'].includes(request.method())) {
@@ -32,13 +32,16 @@ try {
   await page.getByRole('heading', { name: 'Private preview' }).waitFor();
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await confirm('Publish');
   await page.getByRole('status').filter({ hasText: 'release' }).waitFor();
   await page.getByRole('button', { name: 'History' }).click();
   await page.getByRole('heading', { name: 'Revisions' }).waitFor();
   await page.getByRole('button', { name: 'Restore to draft' }).last().click();
+  await confirm('Restore to draft');
   await page.getByRole('status').filter({ hasText: 'Restore complete' }).waitFor();
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), originalTitle);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await confirm('Publish');
   await page.getByRole('status').filter({ hasText: 'release' }).waitFor();
 
   await page.goto(`${origin}/manage/footer`);
@@ -48,6 +51,7 @@ try {
   await page.locator('#admin-item-label').fill('F7 temporary link');
   await page.locator('#admin-item-path').fill('/about');
   await page.getByRole('button', { name: 'Remove F7 temporary link' }).click();
+  await confirm('Remove link');
   assert.equal(await page.getByText('F7 temporary link').count(), 0);
   await page.locator('.admin-tree-nested .admin-tree-select').first().click();
   const linkLabel = page.locator('#admin-item-label');
@@ -61,28 +65,31 @@ try {
   await page.getByRole('heading', { name: 'Private draft preview' }).waitFor();
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.getByRole('button', { name: 'Publish changes' }).click();
+  await confirm('Publish changes');
   await page.getByRole('status').filter({ hasText: 'Site changes published' }).waitFor();
   await page.getByRole('button', { name: 'History' }).click();
   await page.getByRole('heading', { name: 'Site revisions' }).waitFor();
   await page.getByRole('button', { name: 'Restore to draft' }).last().click();
+  await confirm('Restore to draft');
   await page.getByRole('status').filter({ hasText: 'Revision restored' }).waitFor();
   assert.equal(await page.locator('#admin-item-label').inputValue(), originalLink);
   assert.equal(await page.locator('#admin-item-enabled').isChecked(), true);
   await page.getByRole('button', { name: 'Publish changes' }).click();
+  await confirm('Publish changes');
   await page.getByRole('status').filter({ hasText: 'Site changes published' }).waitFor();
 
   await page.goto(`${origin}/manage/media`);
-  await page.getByRole('heading', { name: 'Images' }).waitFor();
+  await page.getByRole('heading', { name: 'Media Library' }).waitFor();
   await page.locator('.admin-media-card').first().click();
   const mediaAlt = page.locator('#media-detail-alt');
   await mediaAlt.waitFor();
   const originalAlt = await mediaAlt.inputValue();
   await mediaAlt.fill(`${originalAlt} F7 review`);
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
+  await page.getByRole('button', { name: 'Save metadata' }).click();
+  await page.getByRole('status').filter({ hasText: 'Media metadata saved.' }).waitFor();
   await mediaAlt.fill(originalAlt);
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await page.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
+  await page.getByRole('button', { name: 'Save metadata' }).click();
+  await page.getByRole('status').filter({ hasText: 'Media metadata saved.' }).waitFor();
 
   await page.goto(`${origin}/manage/staff`);
   await page.getByRole('heading', { name: 'Users & Roles' }).waitFor();
