@@ -398,13 +398,14 @@ class DurableMediaTests(TestCase):
 
     def test_read_only_asset_root_serves_bundled_preview(self):
         media = MediaAsset.objects.get(source_path="src/assets/CaretDown.png")
-        source = Path(__file__).resolve().parents[2] / media.source_path
+        source = Path(__file__).resolve().parents[2] / "frontend" / media.source_path
         with tempfile.TemporaryDirectory() as mounted:
-            (Path(mounted) / "CaretDown.png").write_bytes(source.read_bytes())
+            original = source.read_bytes()
+            (Path(mounted) / "CaretDown.png").write_bytes(original)
             with override_settings(BUNDLED_ASSET_ROOT=mounted):
                 response = self.client.get("/media/bundled/" + str(media.id))
                 self.assertEqual(response.status_code, 200)
-                b"".join(response.streaming_content)
+                self.assertEqual(b"".join(response.streaming_content), original)
 
     @override_settings(ENVIRONMENT="staging", PUBLIC_MEDIA_DRIVER="bundled")
     def test_hosted_bundle_preserves_ids_and_public_and_editor_delivery(self):

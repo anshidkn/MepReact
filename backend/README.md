@@ -2,7 +2,7 @@
 
 ## Render Free native staging with Neon
 
-Create a Python web service on the Free instance type. Leave Root Directory empty so the build includes the root Node package, React admin, fixture files and tracked originals. Use the reviewed staging branch, Auto-Deploy Off and health path `/healthz`. The build assembles the admin shell, checks all 71 original media checksums and collects WhiteNoise assets. The start command serves Django and the branded CMS at `/manage/`. [Render native runtimes](https://render.com/docs/native-runtimes)
+Create a Python web service on the Free instance type. Leave Root Directory empty so the build can access `frontend/`, `backend/`, and `docs/` from the repository root. Use the reviewed staging branch, Auto-Deploy Off and health path `/healthz`. The build checks all 71 original media checksums against `frontend/src/assets/`, runs the admin build in `frontend/`, and copies its output into the Django template and static directories before `collectstatic`. Django serves the branded CMS at `/manage/` with assets at `/static/admin/assets/`. [Render native runtimes](https://render.com/docs/native-runtimes)
 
 | Setting | Value |
 | --- | --- |
@@ -18,9 +18,9 @@ Create a Python web service on the Free instance type. Leave Root Directory empt
 | `DJANGO_TRUST_PROXY_HEADER` | `true` behind Render HTTPS ingress |
 | `VITE_PUBLIC_SITE_URL` | `https://<public-static-host>/` at admin build time |
 | `PUBLIC_MEDIA_DRIVER` / `PRIVATE_MEDIA_DRIVER` | `bundled` / `disabled` |
-| `CONTACT_SUBMISSIONS_ENABLED` / `CAREER_SUBMISSIONS_ENABLED` | `false` / `false` on first deployment |
+| `CONTACT_SUBMISSIONS_ENABLED` / `CONTACT_QA_ENABLED` / `CAREER_SUBMISSIONS_ENABLED` | `false` / `false` / `false` |
 
-The separate public static build uses `VITE_API_BASE_URL=https://<backend-host>/api/v1`. Staff log in on the backend origin. Public requests omit credentials. Staging allows cross-origin reads and contact submission from the configured public origin. The existing image library is part of the deployed commit, so a restart or rebuild recreates it. Editors can select existing media. New uploads return HTTP 503 before an upload record or file is saved. Career and résumé intake returns HTTP 503. This profile needs no Cloudinary, R2, Redis or Celery.
+The separate public static build uses `VITE_API_BASE_URL=https://<backend-host>/api/v1`. Staff log in on the backend origin. Public requests omit credentials. Staging allows cross-origin reads from the configured public origin. The existing image library is part of the deployed commit, so a restart or rebuild recreates it. Editors can select existing media. New uploads return HTTP 503 before an upload record or file is saved. Contact and career intake return HTTP 503 in the default staging configuration. This profile needs no Cloudinary, R2, Redis or Celery.
 
 Staging uses HTTPS redirects and Secure cookies. `manage.py check --deploy` reports W004 because the staging policy reserves HSTS for production. The native build and start commands leave database migrations, seed and publication to the operator.
 
@@ -73,7 +73,7 @@ The API uses PostgreSQL outside explicit tests. Copy `.env.example` to `.env` fo
 
 Current scope: the draft-only seed maps all 44 fixed page sections and 71 checked bundled asset paths. It also seeds the site, navigation, footer, social links, six services, six projects, and four ordered collections. Staff CMS endpoints cover site, pages, sections, services, projects, and collections with draft ETags, preview, publication, revisions, and restore. Public reads use immutable release maps and return 503 until an explicitly reviewed first promotion. The reviewed form-copy examples are editable display copy; form validation remains fixed in code. The release command is `python manage.py promote_baseline --reviewed --actor <active-site-admin-login>` after manual parity review. It never runs on web startup.
 
-Local development and the native staging profile serve bundled originals at `/media/bundled/<id>`. Local Compose mounts `../src/assets` read-only at `/app/source-assets` for this preview; the originals are excluded from the Docker image. Staging and production publication rejects incomplete media. Once a baseline record is migrated, old release-pinned URLs resolve to the same media ID's durable Cloudinary URL. Docker/PostgreSQL, real Cloudinary upload and delivery, and full 18-route rendered parity remain integration gates. Staff invitations, private R2 resume scan/download, and production form intake remain unavailable. Do not switch the live website to this backend yet.
+Local development and the native staging profile serve bundled originals at `/media/bundled/<id>`. Files are under `frontend/src/assets/` in the checkout. Persisted source paths keep their `src/assets/` prefix. Local Compose mounts `../frontend/src/assets` read-only at `/app/source-assets` for this preview. The Docker build uses the approved branding assets in the admin bundle and excludes the full original library from the runtime image. Staging and production publication rejects incomplete media. Once a baseline record is migrated, old release-pinned URLs resolve to the same media ID's durable Cloudinary URL. Docker/PostgreSQL, real Cloudinary upload and delivery, and full 18-route rendered parity remain integration gates. Staff invitations, private R2 resume scan/download, and production form intake remain unavailable. Do not switch the live website to this backend yet.
 
 For an approved **nonproduction** Cloudinary environment, set `PUBLIC_MEDIA_DRIVER=cloudinary` and server-only `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. After the draft seed, use `python manage.py migrate_public_media --fixture fixtures/baseline-content.v1.json --actor <active-site-admin-login>` for read-only preflight. The same command with `--apply --approved-nonproduction` uploads the 71 verified originals using stable public IDs and no overwrite, then changes all database mappings in one transaction. It preserves media IDs, source paths, manifest checksums, filenames, dimensions, section associations and gallery order. Repeat runs skip migrated records. A failed upload leaves database mappings unchanged; any completed remote uploads from that attempt can be reused on retry. No originals are deleted. Production execution is rejected by the command.
 
@@ -81,7 +81,7 @@ The source library must be mounted read-only for the separate migration job; it 
 
 Before first promotion, run `python manage.py verify_baseline --fixture fixtures/baseline-content.v1.json`. The checked [field provenance](fixtures/baseline-provenance.v1.json) covers 522 semantic field leaves and 48 media slots across the 44 sections. The verifier fails when a section, order, mapped value, media association, or reference differs from the frozen extraction.
 
-Local Python checks run from `backend/` with `MEP_ENVIRONMENT=test`: `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `python manage.py test`. The tests use only synthetic contact/resume metadata. Install from `requirements.lock` in an isolated virtual environment.
+Local Python checks run from `backend/` with `MEP_ENVIRONMENT=test`: `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `python manage.py test`. The tests use only synthetic contact/resume metadata. Install from `requirements.lock` in an isolated virtual environment. Local development defaults and `backend/.env.example` disable contact, contact QA, and career intake.
 
 From the repository root, after that artifact exists:
 
