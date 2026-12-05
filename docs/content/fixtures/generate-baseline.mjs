@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
+const require = createRequire(new URL('../../../frontend/package.json', import.meta.url));
 const { parse } = require('@babel/parser');
 const BASELINE_COMMIT = 'f29d12c0993b3e86a699c07580329c7c61d13da6';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');

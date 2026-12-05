@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { build } from 'vite';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const fromFrontend = createRequire(new URL('../../frontend/package.json', import.meta.url));
+const { build } = await import(pathToFileURL(fromFrontend.resolve('vite')).href);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mep-vite-interface-'));
 try {

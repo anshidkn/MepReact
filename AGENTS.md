@@ -4,8 +4,8 @@ This repository backs a live website. Preserve existing public text, branding, a
 
 ## Ownership
 
-- Project Lead owns `docs/**`, shared root package/Vite/CI/release configuration, API contract, and deployment decisions.
-- Frontend Agent owns `src/**` and frontend-specific tests, including public UI and branded React admin at `/manage/`.
+- Project Lead owns `docs/**`, shared CI and release configuration, API contract, and deployment decisions.
+- Frontend Agent owns `frontend/**`, including public UI and branded React admin at `/manage/`.
 - Backend Agent owns `backend/**` and backend-specific tests, including Django/DRF, migrations, Docker, auth, and storage.
 - Integration/QA Agent owns integration tests and separate browser-audit evidence, and merges only reviewed work to a nonproduction integration branch.
 - Coordinate any contract/root-config change through the Lead before merging. Do not edit another owner's files without explicit reassignment.
@@ -18,8 +18,8 @@ Use synthetic data for forms and security tests. Django is the authorization aut
 
 ## Checks
 
-- Existing frontend: `npm run lint`, `npm run build`; run changed-component/routing tests once added. Baseline lint has 10 known errors to resolve.
-- Backend once created: `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `python manage.py migrate --plan`, backend tests, and Docker Compose build/start against a disposable local database.
+- Frontend: from the repository root, run `npm --prefix frontend run lint` and `npm --prefix frontend run build:render`, `build:pages`, and `build:admin`. Run changed-component and route checks from `frontend/`.
+- Backend: `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `python manage.py migrate --plan`, backend tests, and Docker Compose build/start against a disposable local database.
 - Integration: contract/role/CSRF/storage tests; all 18 public URLs at 320/375/430/768/1024/1280/1440; direct-load/refresh; admin mobile/tablet/desktop flows; console/network/image/accessibility checks; backup/restore rehearsal.
 
-Report each quality gate as PASS, FAIL, SKIPPED, or NOT VERIFIED with executed evidence. Before implementation read API v1.0.0 in `docs/architecture/api-contract.md`, the 44-section registry, baseline-v1 fixture/manifest, build interface v1.0.0, agent ownership, and acceptance criteria. Baseline commit is `f29d12c0993b3e86a699c07580329c7c61d13da6`; do not change contract fields unilaterally.
+Report each quality gate as PASS, FAIL, SKIPPED, or NOT VERIFIED with executed evidence. Before implementation read API v1.0.0 in `docs/architecture/api-contract.md`, the 44-section registry, baseline-v1 fixture/manifest, build interface v1.0.0, agent ownership, and acceptance criteria. Frozen public content was captured at `f29d12c0993b3e86a699c07580329c7c61d13da6`. The restructuring starts from the verified intake candidate `eafa2a8fe00e00155eb50ba31ff1564fe2ecf9e4`. Preserve contract fields and persisted asset identifiers.

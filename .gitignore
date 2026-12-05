@@ -24,3 +24,40 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local dependencies, caches and test evidence
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+coverage/
+playwright-report/
+test-results/
+qa-evidence/
+
+# Local databases, backups and runtime files
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.pgdump
+*.backup
+backups/
+uploads/
+dev-media/
+*.zip
+*.7z
+*.tar
+*.tgz
+*.tar.gz
