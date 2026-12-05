@@ -1,5 +1,7 @@
 # Frontend integration handoff
 
+These notes record the original admin handoff. See the [frontend test guide](../../../tests/README.md) and [build interface](../../../../docs/architecture/build-interface.md) for current commands.
+
 The approved Lead commit `879a5abd70826d413385edf7bed39712399f8fbf` is cherry-picked on this branch as `ab8fc82`. It supplies `admin.html`, the three build modes and the `/manage/*` development rewrite. The frontend keeps `src/adminMain.jsx` and all editor code in `src/**`.
 
 `npm run build:render`, `npm run build:pages`, and `npm run build:admin` pass with this combined source. `node tests/frontend/public-artifact-check.mjs` confirms separate public and admin shells, the correct asset bases, and an admin-only manifest. `node tests/frontend/admin-browser.mjs` and `node tests/frontend/admin-editor-browser.mjs` exercise the real admin development shell against **mocked API responses**. They do not establish real Django session, CSRF, media storage, or publish behavior.

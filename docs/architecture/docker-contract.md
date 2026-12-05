@@ -1,49 +1,12 @@
 # Frozen Docker context and Compose contract
 
-Status: **contract revision v1.0.1** for Backend Agent. `backend/Dockerfile`, Dockerfile-specific ignore and Compose now exist only in Backend commit `01f78b8`; the Docker CLI is unavailable in this environment, so actual image/Compose startup is **NOT VERIFIED**. [Docker context rules](https://docs.docker.com/build/concepts/context/), [Compose build paths](https://docs.docker.com/reference/compose-file/build/).
+Status: the Dockerfile and Compose configuration use the monorepo paths. Run the Docker and Compose commands below on a host with a Docker engine.
 
 ## Build context and ignore location
 
-Run from repository root: `docker build -f backend/Dockerfile -t mep-api:local .`. The final `.` is the **repository root** build context because the Node stage needs root `package.json`, lockfile, `vite.config.js`, `frontend/admin.html`, `frontend/src/adminMain.jsx`, admin/shared source, and approved logo assets. A `backend/.dockerignore` would **not** control that context. Use `backend/Dockerfile.dockerignore` beside the Dockerfile; Docker gives this file precedence over any root `.dockerignore` for that Dockerfile. Do not also create a conflicting root ignore without Lead review.
+Run `docker build -f backend/Dockerfile -t mep-api:local .` from the repository root. The Node stage reads the npm lockfile, Vite and CSS configuration, and admin entry from `frontend/`. The Python stage reads backend code and shared fixtures. Compose uses this same context.
 
-With the frontend relocation, `admin.html` and `vite.config.js` now live under `frontend/`. The effective `backend/Dockerfile.dockerignore` must still exclude `dist`, `dist-pages`, `dist-admin`, and all generated outputs from the image, while keeping the source library accessible for public builds but not shipped in the backend image.
-
-Required effective `backend/Dockerfile.dockerignore` patterns after the Backend Agent's correction (the existing file is missing the `dev-media` and logo-variant rules):
-
-```dockerignore
-.git
-**/node_modules
-**.venv
-**/__pycache__
-**.pytest_cache
-**.env
-**.env.*
-!backend/.env.example
-**/uploads
-backend/dev-media
-**/private
-**/media
-**/screenshots
-**/*.sqlite3
-**/*.db
-**/*.dump
-**/*.pgdump
-**/*.pem
-**/*.key
-**/*.zip
-dist
-dist-pages
-dist-admin
-mep-browser-audit
-src/assets/*
-!src/assets/amemcogray.svg
-!src/assets/amemcowhite.svg
-!src/assets/variants/
-!src/assets/variants/amemcogray-156.webp
-frontend/public
-```
-
-The real admin import in Frontend `2631a9f` is `src/assets/variants/amemcogray-156.webp`; the existing Backend `01f78b8` ignore excludes it via `src/assets/*`, so **Backend must add the two variant exceptions and `backend/dev-media` exclusion above before Docker build**. The existing SVG exceptions may remain but are not needed by this current import. Frontend must notify Backend/Lead before importing another public asset into admin. The 71-asset source library stays in Git and public builds but is not shipped in the backend image. No secret, applicant upload, local DB file, audit screenshot, review ZIP, or generated build belongs in the context or image. Dockerfile explicitly copies `docs/content/fixtures/baseline-content.v1.json`, `assets.sha256.v1.json`, and `manifest.v1.json` to `/app/backend/fixtures/`; `WORKDIR` is `/app/backend`. Uploaded original media is migrated by a controlled separate job, not embedded in the API image. Validate effective context with a Docker build after CLI is available; ignore rules are not a substitute for secret scanning.
+The [Dockerfile-specific ignore rules](../../backend/Dockerfile.dockerignore) exclude generated admin output, dependency directories, local credentials, database files, and runtime uploads from the context. Both the gray and white admin logo variants are included. The runtime image includes the admin artifacts compiled in its Node stage, the backend, and the required fixture files. Compose mounts the originals from `frontend/src/assets` read-only for local use. The Render native build reads them from the repository checkout.
 
 ## Compose path and persistent development data
 

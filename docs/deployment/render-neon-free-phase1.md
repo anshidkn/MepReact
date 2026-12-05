@@ -6,7 +6,7 @@ Status: **prepared, not deployed**. This guide applies to the reviewed free-host
 
 Use one Render Free Static Site, one Render Free **Python** Web Service, and one Neon Free PostgreSQL project. No card, Docker, Cloudinary, R2, Redis, Celery, persistent Render disk, or paid add-on is required for this staging profile. Render's current free web service sleeps after 15 idle minutes and usually takes about one minute to wake; its writable filesystem is erased by sleep, restart, or redeploy. It has 750 free instance hours per workspace/month. Without a payment method, exceeding included bandwidth suspends free services, and exhausting build minutes prevents new builds. Render Free has no shell or one-off jobs. Neon Free is currently $0 with no card, 1 GB/project and 100 CU-hours/project/month. Check current dashboard limits before creation. [Render Free](https://render.com/docs/free) · [Neon pricing](https://neon.com/pricing)
 
-Existing originals are tracked in `src/assets` and verified against the 71-entry manifest during the native build. Django serves their stable `/media/bundled/<id>` URLs from that checkout. Editors can reuse and replace references to those originals; **new uploaded images return HTTP 503 before any file or record is written**. Career and résumé intake stays disabled. Contact messages can later be explicitly enabled in staging; they are PostgreSQL records, not filesystem files. This profile is for development/staging, not a production availability or media-storage commitment.
+Existing originals are tracked in `frontend/src/assets` and verified against the 71-entry manifest during the native build. Django serves their stable `/media/bundled/<id>` URLs from that checkout. Editors can reuse and replace references to those originals; **new uploaded images return HTTP 503 before any file or record is written**. Career and résumé intake stays disabled. Contact messages can later be explicitly enabled in staging; they are PostgreSQL records, not filesystem files. This profile is for development/staging, not a production availability or media-storage commitment.
 
 ## Names and URLs
 
@@ -36,9 +36,9 @@ After the combined candidate is approved and available on a GitHub review branch
 | Branch | The exact approved free-host candidate branch, not `main`, `dev`, or `gh-pages` |
 | Root Directory | Blank (repository root) |
 | Build Command | `npm --prefix frontend ci && npm --prefix frontend run build:render` |
-| Publish Directory | `dist` |
+| Publish Directory | `frontend/dist` |
 | Auto-Deploy | **Off** |
-| `NODE_VERSION` | `24.22.1`, the current Render native default for frontend builds; verify the hosted build before relying on it |
+| `NODE_VERSION` | `24.22.1`, the version recorded for the staging build; verify the hosted build before relying on it |
 | `SKIP_INSTALL_DEPS` | `true` because the build command `npm --prefix frontend ci && npm --prefix frontend run build:render` runs `npm ci` inside frontend |
 | `VITE_PUBLIC_CMS_RENDERING` | `false` for the first staging build |
 | `VITE_CAREER_SUBMISSIONS_ENABLED` | `false` (the Render build also defaults closed) |

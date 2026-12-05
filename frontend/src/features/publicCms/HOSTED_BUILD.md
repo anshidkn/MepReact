@@ -2,9 +2,9 @@
 
 | Artifact | Build | URL |
 |---|---|---|
-| Render static public site | `npm ci && npm run build:render` from the repository root. Publish `dist`. Add a Render Rewrite from `/*` to `/index.html` for direct loads and refreshes. | `https://<public-static-host>/` |
-| Django admin | `npm ci && npm run build:admin` from the repository root. Django serves the resulting admin shell and static assets. | `https://<backend-host>/manage/` |
-| GitHub Pages | `npm run build:pages` emits `dist-pages`. The legacy `npm run build` remains available. | `https://anshidkn.github.io/MepReact/` |
+| Render static public site | `npm --prefix frontend ci && npm --prefix frontend run build:render` from the repository root. Publish `frontend/dist`. Add a Render Rewrite from `/*` to `/index.html` for direct loads and refreshes. | `https://<public-static-host>/` |
+| Django admin | `npm --prefix frontend ci && npm --prefix frontend run build:admin` from the repository root. Django serves the resulting admin shell and static assets. | `https://<backend-host>/manage/` |
+| GitHub Pages | `npm --prefix frontend run build:pages` emits `frontend/dist-pages`. The legacy build remains available. | `https://anshidkn.github.io/MepReact/` |
 
 Set `VITE_PUBLIC_CMS_RENDERING=true` and `VITE_API_BASE_URL=https://<backend-host>/api/v1` on the Render static build to opt into published CMS rendering. The default Render build uses bundled content. GitHub Pages uses bundled content even if the CMS flag is supplied. An opted-in Render build requires an absolute HTTPS API v1 base and otherwise displays a configuration error without requesting the static origin's API path. These are build-time values.
 
@@ -14,7 +14,7 @@ Give the Django build `VITE_PUBLIC_SITE_URL=https://<public-static-host>/` so bo
 
 During a cold backend start, the public skeleton gains a visible status after four seconds. The route retries connection failures and HTML gateway responses at five-second intervals, with a 90-second total budget. Application JSON errors use the existing error and Retry state. Changing routes cancels the previous wait. Render can take about one minute to wake the backend. [Render Free service behavior](https://render.com/docs/free#spinning-down-on-idle)
 
-The hosted smoke test uses Chrome from the neighboring `mep-browser-audit` runner. It exercises separate simulated origins against the built files. Use these temporary test values in PowerShell from the repository root after installing dependencies.
+The local hosted-build smoke test uses [Playwright](../../../tests/README.md) to exercise simulated origins against the built files. Run the following in PowerShell from `frontend/` after installing dependencies.
 
 ```powershell
 $env:VITE_PUBLIC_CMS_RENDERING = 'true'
@@ -30,6 +30,6 @@ $env:VITE_PUBLIC_CMS_RENDERING = 'false'
 npm run build:render -- --outDir dist/render-off
 $env:VITE_PUBLIC_SITE_URL = 'https://mep-web.example.invalid/'
 npm run build:admin
-node tests/frontend/public-artifact-check.mjs
-node tests/frontend/hosted-cms-browser.mjs
+node tests/public-artifact-check.mjs
+node tests/hosted-cms-browser.mjs
 ```

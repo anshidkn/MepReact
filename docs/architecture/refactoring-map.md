@@ -1,6 +1,6 @@
 # Incremental directory and migration map
 
-Status: planned; no application files are moved yet. Keep the working React frontend, `package.json`, lockfile, Vite config, and public URLs at repository root. Move code only when a feature or test benefits. Preserve originals and avoid case-only Windows renames in the same change as behavior.
+This map records the original component-refactoring plan. See the [repository README](../../README.md) for the current monorepo layout. The directory move preserves the existing component layout and public URLs.
 
 ## Target structure
 
@@ -40,7 +40,7 @@ MepReact/
   admin.html                 # admin-only entry
 ```
 
-Build commands are frozen in [build-interface.md](build-interface.md): `npm --prefix frontend run build:render` → `dist/` with Vite base `/`; `npm --prefix frontend run build:pages` → `dist-pages/` with base `/MepReact/`; `npm --prefix frontend run build:admin` → `dist-admin/` with **asset base `/static/admin/` and route basename `/manage`**. The compile-time Router constant is `__APP_ROUTE_BASE__`, not `VITE_BASE_PATH`. The backend Dockerfile uses repository-root build context. A single admin HTML input keeps admin code out of public bundles. [Architecture](architecture.md), [release plan](release-plan.md).
+Build commands are frozen in [build-interface.md](build-interface.md): `npm --prefix frontend run build:render` → `frontend/dist/` with Vite base `/`; `npm --prefix frontend run build:pages` → `frontend/dist-pages/` with base `/MepReact/`; `npm --prefix frontend run build:admin` → `frontend/dist-admin/` with **asset base `/static/admin/` and route basename `/manage`**. The compile-time Router constant is `__APP_ROUTE_BASE__`, not `VITE_BASE_PATH`. The backend Dockerfile uses repository-root build context. A single admin HTML input keeps admin code out of public bundles. [Architecture](architecture.md), [release plan](release-plan.md).
 
 ## Existing path → target/owner
 
