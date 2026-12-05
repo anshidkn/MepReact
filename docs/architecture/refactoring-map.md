@@ -40,7 +40,7 @@ MepReact/
   admin.html                 # admin-only entry
 ```
 
-Build commands are frozen in [build-interface.md](build-interface.md): `npm run build:render` → `dist/` with Vite base `/`; `npm run build:pages` → `dist-pages/` with base `/MepReact/`; `npm run build:admin` → `dist-admin/` with **asset base `/static/admin/` and route basename `/manage`**. The compile-time Router constant is `__APP_ROUTE_BASE__`, not `VITE_BASE_PATH`. The backend Dockerfile uses repository-root build context. A single admin HTML input keeps admin code out of public bundles. [Architecture](architecture.md), [release plan](release-plan.md).
+Build commands are frozen in [build-interface.md](build-interface.md): `npm --prefix frontend run build:render` → `dist/` with Vite base `/`; `npm --prefix frontend run build:pages` → `dist-pages/` with base `/MepReact/`; `npm --prefix frontend run build:admin` → `dist-admin/` with **asset base `/static/admin/` and route basename `/manage`**. The compile-time Router constant is `__APP_ROUTE_BASE__`, not `VITE_BASE_PATH`. The backend Dockerfile uses repository-root build context. A single admin HTML input keeps admin code out of public bundles. [Architecture](architecture.md), [release plan](release-plan.md).
 
 ## Existing path → target/owner
 
@@ -71,7 +71,7 @@ The six existing section directories are all covered. Their `index.jsx` barrels 
 ## Safe implementation slices
 
 1. Freeze content snapshot, design tokens, API fixtures and owners. Fix public lint/routing defects in current locations.
-2. Add public/admin build entries and admin auth shell without bulk moves; verify `/manage/` same-origin session/CSRF using Docker.
+2. Add public/admin build entries and admin auth shell without bulk moves; verify `/manage/` same-origin session/CSRF using Docker. Move public and admin source into `frontend/` in committed refactoring `766ac52`.
 3. Backend creates schema, API, storage adapters, and explicit seed independently. Frontend consumes fixtures. Contract tests reconcile.
 4. Move one public feature group at a time where it reduces duplicated data. Add admin editors incrementally against real endpoints and role tests.
 5. Integrate, capture 126 public screenshots, test admin at mobile/tablet/desktop, rehearse migration/rollback, then stage manually.
