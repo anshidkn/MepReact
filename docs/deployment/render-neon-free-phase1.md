@@ -35,11 +35,11 @@ After the combined candidate is approved and available on a GitHub review branch
 | --- | --- |
 | Branch | The exact approved free-host candidate branch, not `main`, `dev`, or `gh-pages` |
 | Root Directory | Blank (repository root) |
-| Build Command | `npm ci && npm run build:render` |
+| Build Command | `npm --prefix frontend ci && npm --prefix frontend run build:render` |
 | Publish Directory | `dist` |
 | Auto-Deploy | **Off** |
-| `NODE_VERSION` | `24.22.1`, the current Render native default; verify the hosted build before relying on it |
-| `SKIP_INSTALL_DEPS` | `true` because the build command already runs `npm ci` |
+| `NODE_VERSION` | `24.22.1`, the current Render native default for frontend builds; verify the hosted build before relying on it |
+| `SKIP_INSTALL_DEPS` | `true` because the build command `npm --prefix frontend ci && npm --prefix frontend run build:render` runs `npm ci` inside frontend |
 | `VITE_PUBLIC_CMS_RENDERING` | `false` for the first staging build |
 | `VITE_CAREER_SUBMISSIONS_ENABLED` | `false` (the Render build also defaults closed) |
 
