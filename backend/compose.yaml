@@ -11,7 +11,7 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./dev-media:/app/dev-media
+      - ./dev-media:/app/backend/dev-media
       - ../frontend/src/assets:/app/source-assets:ro
     environment:
       BUNDLED_ASSET_ROOT: /app/source-assets
