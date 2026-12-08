@@ -24,7 +24,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./dev-media:/app/dev-media
+      - ./dev-media:/app/backend/dev-media
   db:
     image: postgres:16-alpine
     healthcheck:
