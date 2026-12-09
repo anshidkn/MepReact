@@ -95,9 +95,7 @@
   min-height: 84px;
 }
 
-/* File Input - Browse stays inside the upload row at every width; the display
-   shrinks (min-width 0) so long filenames scroll inside it instead of clipping
-   or pushing Browse out. Scoped selectors outrank the shared content-fit wrap. */
+/* The filename field shrinks to keep Browse inside the upload row. */
 .form-group-file {
   flex: 1;
 }
@@ -110,22 +108,17 @@
   overflow: hidden;
 }
 
-.submit-resume-form .file-input-wrapper {
-  flex-wrap: nowrap;
-}
-
 .file-display {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   border-radius: 4px 0 0 4px !important;
 }
 
-.submit-resume-form .file-display {
-  flex: 1 1 auto;
-  flex-basis: auto;
-  min-width: 0;
-}
-
 .file-browse-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 36px;
   background: rgba(255, 255, 255, 0.3);
   color: #fff;
   padding: 8px 16px;
@@ -136,14 +129,6 @@
   white-space: nowrap;
 }
 
-.submit-resume-form .file-browse-btn {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  width: auto;
-  min-height: 36px;
-  white-space: nowrap;
-}
 
 .file-browse-btn:hover {
   transform: translateY(-2px);
@@ -230,9 +215,6 @@
     font-size: 12px;
   }
 
-  .submit-resume-form .file-browse-btn {
-    width: auto;
-  }
 
   .submit-resume-btn {
     width: auto;

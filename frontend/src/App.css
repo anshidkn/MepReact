@@ -94,6 +94,8 @@ body {
   border: 0;
 }
 .form-status { min-height: 1.5em; margin: 0; color: #fff; }
+.send-us-form > .form-status:empty,
+.submit-resume-form > .form-status:empty { position: absolute; }
 .form-status-error { font-weight: 600; }
 .form-status-success { font-weight: 600; }
 .send-us-btn:disabled,

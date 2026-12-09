@@ -262,9 +262,6 @@ main p { text-wrap: pretty; }
   .footer-links a { font-size: 14px; }
   .project-info { bottom: 20px; max-height: calc(100% - 110px); }
   .project-view-btn { top: 48px; }
-  .file-input-wrapper { flex-wrap: wrap; }
-  .file-display { flex-basis: 100%; }
-  .file-browse-btn { width: 100%; }
   .mep-solutions-grid { gap: 18px; }
   .mep-solution-pill {
     box-sizing: border-box;
