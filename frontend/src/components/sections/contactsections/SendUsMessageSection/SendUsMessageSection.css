@@ -29,10 +29,10 @@
   display: block;
 }
 
-/* Right Form Wrapper - Dark Background */
+/* Right Form Wrapper - Dark gradient per owner-approved mockup */
 .send-us-form-wrapper {
   flex: 1;
-  background: rgba(0, 0, 0, 0.8);
+  background: linear-gradient(90deg, #2d2e2d 0%, #2b2d2c 48%, #161818 74%, #0a0c0c 88%, #1e2121 100%);
   padding: 50px 60px;
   display: flex;
   flex-direction: column;
@@ -53,16 +53,16 @@
   line-height: 1.6;
 }
 
-/* Form Styles */
+/* Form Styles - compact controls per owner-approved mockup */
 .send-us-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
 }
 
 .send-us-form .form-row {
   display: flex;
-  gap: 15px;
+  gap: 12px;
 }
 
 .send-us-form .form-group {
@@ -78,19 +78,19 @@
 .send-us-form .form-group input,
 .send-us-form .form-group textarea {
   width: 100%;
-  padding: 14px 18px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 4px;
+  font-size: 13px;
   color: #FFFFFF;
-  background: #FFFFFF33;
-  outline: none;
+  background: rgba(255, 255, 255, 0.19);
+  /* no outline suppression: App.css :focus-visible ring must stay visible */
   transition: box-shadow 0.3s ease;
 }
 
 .send-us-form .form-group input::placeholder,
 .send-us-form .form-group textarea::placeholder {
-  color: #FFFFFF;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .send-us-form .form-group input:focus,
@@ -100,23 +100,25 @@
 
 .send-us-form .form-group textarea {
   resize: vertical;
-  min-height: 100px;
+  min-height: 84px;
 }
 
-/* Submit Button */
+/* Submit Button - compact, right aligned; right margin clears the fixed
+   back-to-top control (45px at right 30/20/15) at every breakpoint. */
 .send-us-btn {
   align-self: flex-end;
-  min-height: 48px;
-  padding: 12px 40px;
+  min-height: 36px;
+  padding: 8px 22px;
   background: #fff;
   color: #000000;
-  border: 2px solid #fff;
-  border-radius: 8px;
-  font-size: 15px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  margin-top: 10px;
+  margin-top: 6px;
+  margin-right: 44px;
 }
 
 .send-us-btn:hover {
@@ -178,13 +180,14 @@
 
   .send-us-form .form-group input,
   .send-us-form .form-group textarea {
-    padding: 12px 15px;
+    padding: 8px 12px;
     font-size: 16px;
   }
 
   .send-us-btn {
-    width: 100%;
-    padding: 14px;
+    width: auto;
+    padding: 8px 18px;
+    margin-right: 44px;
   }
 }
 
@@ -217,13 +220,14 @@
 
   .send-us-form .form-group input,
   .send-us-form .form-group textarea {
-    padding: 11px 14px;
+    padding: 8px 12px;
     font-size: 16px;
-    border-radius: 6px;
+    border-radius: 4px;
   }
 
   .send-us-btn {
-    padding: 12px;
-    font-size: 14px;
+    padding: 8px 16px;
+    font-size: 13px;
+    margin-right: 44px;
   }
 }
