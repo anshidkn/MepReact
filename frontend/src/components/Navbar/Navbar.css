@@ -81,9 +81,12 @@
   padding: 10px 0;
 }
 
-.desktop-services-control { display: flex; align-items: center; gap: 5px; }
+/* Approved horizontal spacing: the caret sits 6px from the label, as in the
+   original design (gap 0 + 24px toggle centers the 12px caret at 6px). The
+   separate toggle stays for keyboard access. */
+.desktop-services-control { display: flex; align-items: center; gap: 0; }
 .desktop-services-control > .dropdown-trigger { padding: 10px 0; }
-.services-menu-toggle { display: grid; place-items: center; width: 32px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.services-menu-toggle { display: grid; place-items: center; width: 24px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .services-menu-toggle:focus-visible, .mobile-services-toggle:focus-visible { outline: 2px solid #c41e3a; outline-offset: 2px; }
 
 /* Caret Icon */
@@ -112,7 +115,8 @@
   background: #272729;
   padding: 7px 0;
   border-radius: 8px;
-  min-width: 220px;
+  /* approved horizontal extent restored from the original design */
+  min-width: 260px;
   max-width: min(300px, calc(100vw - 32px));
   max-height: min(70vh, 520px);
   overflow-y: auto;
@@ -127,7 +131,8 @@
 
 .dropdown-menu a {
   display: block;
-  padding: 9px 16px;
+  /* approved horizontal padding restored from the original design */
+  padding: 9px 24px;
   color: #fff;
   font-size: 14px;
   opacity: 0.7;

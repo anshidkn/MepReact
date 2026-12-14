@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './BackToTop.css';
 
 // Arrow Up Icon
@@ -17,24 +17,42 @@ const ArrowUpIcon = () => (
 
 const BackToTop = () => {
   const [isVisible, setIsVisible] = useState(false);
+  // The owner-approved Send buttons sit flush with the form content edge, which
+  // the fixed control would cover at some scroll positions. The control yields
+  // (hides) for exactly as long as it would overlap one, then returns.
+  const [yields, setYields] = useState(false);
+  const buttonRef = useRef(null);
 
-  // Show button when user scrolls down 300px
   useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setIsVisible(window.scrollY > 300);
+      const control = buttonRef.current;
+      let blocked = false;
+      if (control) {
+        const c = control.getBoundingClientRect();
+        for (const send of document.querySelectorAll('.send-us-btn, .submit-resume-btn')) {
+          const s = send.getBoundingClientRect();
+          if (Math.min(c.right, s.right) > Math.max(c.left, s.left)
+            && Math.min(c.bottom, s.bottom) > Math.max(c.top, s.top)) {
+            blocked = true;
+            break;
+          }
+        }
       }
+      setYields(blocked);
     };
-
-    window.addEventListener('scroll', toggleVisibility);
-
-    // Check initial scroll position
-    toggleVisibility();
-
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    check();
     return () => {
-      window.removeEventListener('scroll', toggleVisibility);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -48,7 +66,8 @@ const BackToTop = () => {
 
   return (
     <button
-      className={`back-to-top ${isVisible ? 'visible' : ''}`}
+      ref={buttonRef}
+      className={`back-to-top ${isVisible && !yields ? 'visible' : ''}`}
       onClick={scrollToTop}
       aria-label="Back to top"
     >
