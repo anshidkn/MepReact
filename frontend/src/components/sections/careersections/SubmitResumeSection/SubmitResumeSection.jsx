@@ -7,6 +7,17 @@ import { hostedCareerIntakeClosed } from '../../../../shared/api/publicConfig';
 import './SubmitResumeSection.css';
 import { CmsHeading, FieldHelp, fieldCopy, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
+const PDF_MAX_BYTES = 5 * 1024 * 1024;
+const RESUME_HELP_TEXT = 'Accepted format: PDF · Maximum file size: 5 MB';
+
+const isPdfFile = (file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+const formatFileSize = (bytes) => {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${bytes} B`;
+};
+
 const SubmitResumeSection = ({ 
   image,
   backgroundImage,
@@ -27,9 +38,11 @@ const SubmitResumeSection = ({
   });
 
   const [fileName, setFileName] = useState('');
+  const [fileError, setFileError] = useState('');
   const [status, setStatus] = useState({ state: 'idle', message: '' });
   const [progress, setProgress] = useState(0);
   const retryKey = useRef(crypto.randomUUID());
+  const resumeInputRef = useRef(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -39,22 +52,41 @@ const SubmitResumeSection = ({
     }));
   };
 
+  // One PDF per application, at most 5 MB. Validation runs immediately on
+  // selection so an invalid pick never reaches the submit path; a later
+  // valid pick simply replaces the previous selection.
   const handleFileChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setFormData(prev => ({
-        ...prev,
-        resume: file
-      }));
-      setFileName(file.name);
+    if (!file) return;
+    if (file.size === 0) {
+      setFormData(prev => ({ ...prev, resume: null }));
+      setFileName('');
+      setFileError('The selected file is empty. Please choose a valid PDF file.');
+      return;
     }
+    if (!isPdfFile(file)) {
+      setFormData(prev => ({ ...prev, resume: null }));
+      setFileName('');
+      setFileError('Unsupported file type. Only PDF files are accepted.');
+      return;
+    }
+    if (file.size > PDF_MAX_BYTES) {
+      setFormData(prev => ({ ...prev, resume: null }));
+      setFileName('');
+      setFileError(`File is too large (${formatFileSize(file.size)}). The maximum size is 5 MB.`);
+      return;
+    }
+    setFormData(prev => ({ ...prev, resume: file }));
+    setFileName(`${file.name} · ${formatFileSize(file.size)}`);
+    setFileError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const formElement = e.currentTarget;
     if (!formData.resume) {
-      setStatus({ state: 'error', message: 'Please choose a resume file.' });
+      setFileError('Please choose a résumé file before sending.');
+      resumeInputRef.current?.focus();
       return;
     }
     setStatus({ state: 'pending', message: 'Uploading your resume…' });
@@ -65,6 +97,7 @@ const SubmitResumeSection = ({
       retryKey.current = crypto.randomUUID();
       setFormData({ firstName: '', lastName: '', email: '', phone: '', expertise: '', experience: '', resume: null, message: '', websiteTrap: '' });
       setFileName('');
+      setFileError('');
       formElement.reset();
     } catch (error) {
       setStatus({ state: 'error', message: error.message });
@@ -186,9 +219,22 @@ const SubmitResumeSection = ({
                     className="file-display"
                   />
                   <label htmlFor="career-resume" className="file-browse-btn">{copy?.browseButtonLabel ?? 'Browse'}</label>
-                  <input id="career-resume" className="resume-file-input" type="file" name="resume" accept=".pdf,.doc,.docx" onChange={handleFileChange} aria-label={fieldCopy(copy, 'resume', 'label', 'Upload your resume')} />
+                  <input
+                    id="career-resume"
+                    className="resume-file-input"
+                    type="file"
+                    name="resume"
+                    accept="application/pdf,.pdf"
+                    ref={resumeInputRef}
+                    onChange={handleFileChange}
+                    aria-label={fieldCopy(copy, 'resume', 'label', 'Upload your resume')}
+                    aria-invalid={fileError ? true : undefined}
+                    aria-describedby={fileError ? 'career-resume-error' : 'career-resume-help'}
+                  />
                   <FieldHelp copy={copy} name="resume" />
                 </div>
+                <small id="career-resume-help" className="file-help">{RESUME_HELP_TEXT}</small>
+                {fileError && <small id="career-resume-error" className="file-error" role="alert">{fileError}</small>}
               </div>
             </div>
 

@@ -71,7 +71,8 @@
 .form-group textarea {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  /* subtle edge per approved mockup: the design shows a faint outline only */
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 4px;
   font-size: 13px;
   color: #FFFFFF;
@@ -92,7 +93,8 @@
 
 .form-group textarea {
   resize: none;
-  min-height: 84px;
+  /* approved mockup: message area ~3.6x input height */
+  min-height: 140px;
 }
 
 /* The filename field shrinks to keep Browse inside the upload row. */
@@ -100,56 +102,84 @@
   flex: 1;
 }
 
+/* Upload row per approved mockup: one soft container with internal spacing;
+   the Browse control is a small rounded inset button, not a full-height slab. */
 .file-input-wrapper {
   display: flex;
+  align-items: center;
+  gap: 10px;
   background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 4px;
-  overflow: hidden;
+  padding: 4px;
 }
 
-.file-display {
+.form-group .file-display {
   flex: 1 1 auto;
   min-width: 0;
-  border-radius: 4px 0 0 4px !important;
+  padding: 5px 10px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.form-group .file-display:focus {
+  box-shadow: none;
 }
 
 .file-browse-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  min-height: 36px;
-  background: rgba(255, 255, 255, 0.3);
+  min-height: 29px;
+  padding: 0 22px;
+  background: rgba(255, 255, 255, 0.4);
   color: #fff;
-  padding: 8px 16px;
   font-size: 13px;
   font-weight: 500;
+  border-radius: 6px;
   cursor: pointer;
   transition: background 0.3s ease;
   white-space: nowrap;
 }
 
-
 .file-browse-btn:hover {
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.5);
 }
 
-/* Submit Button - compact, right aligned; right margin clears the fixed
-   back-to-top control (45px at right 30/20/15) at every breakpoint. */
+.file-help {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.file-error {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #ffd1d1;
+  overflow-wrap: anywhere;
+}
+
+/* Submit Button - wide compact rectangle per approved mockup:
+   regular-weight label, right edge flush with the textarea/content edge. */
 .submit-resume-btn {
   align-self: flex-end;
-  min-height: 36px;
+  min-height: 37px;
+  min-width: 126px;
   padding: 8px 22px;
   background: #fff;
   color: #000000;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
   transition: all 0.3s ease;
-  margin-top: 6px;
-  margin-right: 44px;
 }
 
 .submit-resume-btn:hover {
@@ -211,7 +241,8 @@
   }
 
   .file-browse-btn {
-    padding: 8px 14px;
+    min-height: 28px;
+    padding: 0 16px;
     font-size: 12px;
   }
 
@@ -219,7 +250,6 @@
   .submit-resume-btn {
     width: auto;
     padding: 8px 18px;
-    margin-right: 44px;
   }
 }
 
@@ -249,13 +279,13 @@
   }
 
   .file-browse-btn {
-    padding: 8px 12px;
+    min-height: 28px;
+    padding: 0 14px;
     font-size: 12px;
   }
 
   .submit-resume-btn {
     padding: 8px 16px;
     font-size: 13px;
-    margin-right: 44px;
   }
 }
