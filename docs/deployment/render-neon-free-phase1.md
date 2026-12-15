@@ -1,6 +1,6 @@
 # Render + Neon Free staging handoff
 
-Status: **prepared, not deployed**. This guide applies to the reviewed free-host candidate based on integration commit `f23de65c27d39b9ddf72514213fbf124f858eb5f`. The GitHub review branch is `review/mep-free-host-prep-20261203`; deploy only a QA-approved commit on that branch that includes this guide and the hosted media/CMS guards. Keep GitHub Pages, production CMS, and the existing owner PostgreSQL database unchanged.
+Status: **prepared, not deployed**. This guide applies to the restructured, QA-verified modernization candidate: commit `0bd6ab719383d3993505a8be5639515462f489fb` on the GitHub review branch `review/mep-modernization` (fresh-checkout reproducible; all build commands below already use the restructured `frontend/` and `backend/` paths). Deploy only an explicitly approved commit on that branch that includes this guide and the hosted media/CMS guards. Keep GitHub Pages, production CMS, and the existing owner PostgreSQL database unchanged. Release blockers tracked for this candidate: the critical Pillow 12.3.0 advisory upgrade, container/base-image vulnerability triage, and the malformed-upload validation response; resolve them before any production-targeted deployment.
 
 ## Free-tier boundaries
 
