@@ -39,6 +39,17 @@ class InspectedImage:
     sha256: str
     suffix: str
 
+def _validate_image_dimensions(width, height):
+    if (
+        width < 1
+        or height < 1
+        or width > 8000
+        or height > 8000
+        or width * height > 50_000_000
+    ):
+        raise MediaDeliveryError(
+            "Image dimensions are unsupported."
+        )
 
 def inspect_image(raw, claimed_mime=None, allow_svg=False):
     if not raw or len(raw) > MAX_IMAGE_BYTES:
@@ -75,17 +86,27 @@ def inspect_image(raw, claimed_mime=None, allow_svg=False):
     else:
         try:
             with Image.open(io.BytesIO(raw)) as image:
-                image.verify()
-            with Image.open(io.BytesIO(raw)) as image:
                 fmt, width, height = image.format, image.width, image.height
+
                 if fmt not in RASTER_FORMATS:
                     raise MediaDeliveryError("Unsupported image format.")
+
+                _validate_image_dimensions(width, height)
+
+                image.verify()
+
+            with Image.open(io.BytesIO(raw)) as image:
                 image.load()
-        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        except (
+            UnidentifiedImageError,
+            OSError,
+            ValueError,
+            SyntaxError,
+            Image.DecompressionBombError,
+        ):
             raise MediaDeliveryError("Invalid image data.")
         mime, suffix = RASTER_FORMATS[fmt]
-    if width < 1 or height < 1 or width > 8000 or height > 8000 or width * height > 50_000_000:
-        raise MediaDeliveryError("Image dimensions are unsupported.")
+    _validate_image_dimensions(width, height)
     if claimed_mime and claimed_mime != mime:
         raise MediaDeliveryError("Image MIME type does not match its bytes.")
     return InspectedImage(mime, width, height, len(raw), hashlib.sha256(raw).hexdigest(), suffix)

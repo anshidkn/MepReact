@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from media_library.models import MediaAsset
 from content.models import ActiveRelease, ContentRevision, HeroSlide, SectionMedia
@@ -17,7 +17,7 @@ from content.lifecycle import promote_baseline
 from django.core.management.base import CommandError
 from media_library.storage import CloudinaryAdapter, MediaDeliveryError, inspect_image
 from projects.models import Project
-
+from accounts.models import AuditEvent
 
 FIXTURE = Path(__file__).resolve().parents[2] / "docs" / "content" / "fixtures" / "baseline-content.v1.json"
 
@@ -26,6 +26,16 @@ def synthetic_png():
     output = io.BytesIO()
     Image.new("RGB", (8, 8), "red").save(output, format="PNG")
     return output.getvalue()
+
+def corrupted_png():
+    raw = bytearray(synthetic_png())
+    chunk_index = raw.index(b"IDAT")
+    chunk_length = int.from_bytes(
+        raw[chunk_index - 4:chunk_index], "big"
+    )
+    crc_index = chunk_index + 4 + chunk_length
+    raw[crc_index] ^= 1
+    return bytes(raw)
 
 
 class MediaUploadTests(TestCase):
@@ -40,6 +50,29 @@ class MediaUploadTests(TestCase):
 
     def upload(self, content, mime="image/png"):
         return self.client.post("/api/v1/admin/media", {"file": SimpleUploadedFile("synthetic.png", content, content_type=mime), "alt": "Synthetic test image"})
+
+    @override_settings(
+        ENVIRONMENT="local",
+        PUBLIC_MEDIA_DRIVER="local",
+    )
+    def test_corrupted_png_is_rejected_without_writes(self):
+        self.client.force_login(self.editor)
+        self.client.raise_request_exception = False
+
+        media_count = MediaAsset.objects.count()
+        audit_count = AuditEvent.objects.count()
+        files_before = list(Path(self.tmp.name).iterdir())
+
+        response = self.upload(corrupted_png())
+
+        self.assertEqual(MediaAsset.objects.count(), media_count)
+        self.assertEqual(AuditEvent.objects.count(), audit_count)
+        self.assertEqual(
+            list(Path(self.tmp.name).iterdir()),
+            files_before,
+        )
+        self.assertEqual(response.status_code, 415)
+
 
     def test_bytes_are_validated_and_local_file_is_served(self):
         self.assertEqual(self.upload(synthetic_png()).status_code, 401)
@@ -197,6 +230,136 @@ class MediaUploadTests(TestCase):
         call_command("purge_orphan_media", verbosity=0)
         self.assertTrue(orphan.exists())
         self.assertTrue(unrelated.exists())
+
+    def test_oversized_image_is_rejected_before_decode(self):
+        for dimensions in [(8001, 1), (1, 8001)]:
+            with self.subTest(dimensions=dimensions):
+                output = io.BytesIO()
+                Image.new("RGB", dimensions).save(
+                    output, format="PNG"
+                )
+
+                with patch.object(
+                    PngImagePlugin.PngImageFile,
+                    "load",
+                    side_effect=AssertionError(
+                        "Oversized image must not be decoded"
+                    ),
+                ) as mocked_load:
+                    with self.assertRaisesMessage(
+                        MediaDeliveryError,
+                        "Image dimensions are unsupported.",
+                    ):
+                        inspect_image(
+                            output.getvalue(), "image/png"
+                        )
+
+                    mocked_load.assert_not_called()
+
+    def test_pixel_limit_is_checked_before_decode(self):
+        with patch("media_library.storage.Image.open") as mocked_open:
+            image = mocked_open.return_value.__enter__.return_value
+
+            image.format = "PNG"
+            image.width = 8000
+            image.height = 7000
+
+            with self.assertRaisesMessage(
+                MediaDeliveryError,
+                "Image dimensions are unsupported.",
+            ):
+                inspect_image(synthetic_png(), "image/png")
+
+            image.verify.assert_not_called()
+            image.load.assert_not_called()
+
+    def test_supported_image_formats(self):
+        formats = [
+            ("PNG", "image/png", ".png"),
+            ("JPEG", "image/jpeg", ".jpg"),
+            ("WEBP", "image/webp", ".webp"),
+        ]
+
+        for fmt, mime, suffix in formats:
+            with self.subTest(format=fmt):
+                output = io.BytesIO()
+                Image.new("RGB", (8, 8)).save(
+                    output, format=fmt
+                )
+
+                result = inspect_image(
+                    output.getvalue(), mime
+                )
+
+                self.assertEqual(result.mime, mime)
+                self.assertEqual(result.suffix, suffix)
+                self.assertEqual(result.width, 8)
+                self.assertEqual(result.height, 8)
+
+    @override_settings(
+        ENVIRONMENT="local",
+        PUBLIC_MEDIA_DRIVER="local",
+    )
+    def test_invalid_images_leave_no_writes(self):
+        self.client.force_login(self.editor)
+
+        gif = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(gif, format="GIF")
+
+        invalid_images = [
+            (synthetic_png()[:33], "image/png"),
+            (b"not an image", "image/png"),
+            (synthetic_png(), "image/jpeg"),
+            (gif.getvalue(), "image/gif"),
+        ]
+
+        media_count = MediaAsset.objects.count()
+        audit_count = AuditEvent.objects.count()
+        files_before = list(Path(self.tmp.name).iterdir())
+
+        for raw, mime in invalid_images:
+            with self.subTest(mime=mime):
+                response = self.upload(raw, mime)
+
+                self.assertEqual(response.status_code, 415)
+                self.assertEqual(
+                    MediaAsset.objects.count(), media_count
+                )
+                self.assertEqual(
+                    AuditEvent.objects.count(), audit_count
+                )
+                self.assertEqual(
+                    list(Path(self.tmp.name).iterdir()),
+                    files_before,
+                )
+
+    @override_settings(
+        ENVIRONMENT="local",
+        PUBLIC_MEDIA_DRIVER="cloudinary",
+        CLOUDINARY_CLOUD_NAME="test-cloud",
+        CLOUDINARY_API_KEY="test-key",
+        CLOUDINARY_API_SECRET="test-secret",
+    )
+    def test_corrupted_image_never_reaches_provider(self):
+        self.client.force_login(self.editor)
+
+        media_count = MediaAsset.objects.count()
+        audit_count = AuditEvent.objects.count()
+
+        with patch.object(
+            CloudinaryAdapter, "upload"
+        ) as mocked_upload:
+            response = self.upload(corrupted_png())
+
+            self.assertEqual(response.status_code, 415)
+            mocked_upload.assert_not_called()
+
+        self.assertEqual(
+            MediaAsset.objects.count(), media_count
+        )
+        self.assertEqual(
+            AuditEvent.objects.count(), audit_count
+        )
 
 
 class DurableMediaTests(TestCase):
