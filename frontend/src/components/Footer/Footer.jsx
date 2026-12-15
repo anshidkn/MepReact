@@ -34,6 +34,9 @@ const Footer = () => {
   const site = cms?.site;
   const currentYear = new Date().getFullYear();
 
+  // Owner-approved footer configuration: no quote link; the six canonical
+  // service routes; BMS & Automation and Testing & Commissioning keep their
+  // approved names without an invented destination.
   const quickLinks = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
@@ -41,18 +44,17 @@ const Footer = () => {
     { name: 'Projects', path: '/projects' },
     { name: 'Careers', path: '/careers' },
     { name: 'Contact Us', path: '/contact' },
-    { name: 'Request a Quote', path: null },
   ];
 
   const services = [
-    { name: 'Electrical Engineering', path: '/services#electrical' },
-    { name: 'HVAC / Mechanical', path: '/services#hvac' },
-    { name: 'Plumbing & Drainage', path: '/services#plumbing' },
-    { name: 'Fire Fighting Systems', path: '/services#fire' },
-    { name: 'Low-Current Systems (ELV)', path: '/services#elv' },
-    { name: 'BMS & Automation', path: '/services#bms' },
-    { name: 'Annual Maintenance', path: '/services#maintenance' },
-    { name: 'Testing & Commissioning', path: '/services#testing' },
+    { name: 'Electrical Engineering', path: '/services/electrical' },
+    { name: 'HVAC / Mechanical', path: '/services/mechanical' },
+    { name: 'Plumbing & Drainage', path: '/services/plumbing' },
+    { name: 'Fire Fighting Systems', path: '/services/fire-fighting' },
+    { name: 'Low-Current Systems (ELV)', path: '/services/low-current' },
+    { name: 'BMS & Automation', path: null },
+    { name: 'Annual Maintenance', path: '/services/amc' },
+    { name: 'Testing & Commissioning', path: null },
   ];
 
   return (

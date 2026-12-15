@@ -14,23 +14,9 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #1a1a1a;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #c41e3a;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a01729;
-}
+/* Scrollbar: native browser scrollbar behavior. The previous custom red
+   ::-webkit-scrollbar styling was removed per owner review; scrollbars are
+   never hidden and no scrolling library is used. */
 
 /* Animation utilities */
 @keyframes fadeIn {

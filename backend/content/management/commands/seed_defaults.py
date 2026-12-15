@@ -167,9 +167,27 @@ class Command(BaseCommand):
             "footer_headings": {"quickLinksHeading": "Quick Links", "serviceLinksHeading": "Our Services", "companyHeading": "Company", "socialHeading": "Follow us on"},
             "logo_light": media("src/assets/amemcowhite.svg"), "logo_dark": media("src/assets/amemcogray.svg"),
         })
-        for group, links in (("footer_quick", footer["quickLinks"]), ("footer_service", footer["serviceLinks"])):
+        # Owner-approved footer configuration (footer regression review): the
+        # frozen baseline captured the pre-correction footer, whose Quick Links
+        # included "Request a Quote" (/quote) and whose service links pointed at
+        # /services#anchor destinations. The approved configuration keeps the
+        # six canonical service routes, preserves all eight approved service
+        # names, and leaves BMS & Automation and Testing & Commissioning
+        # without an invented destination pending content-owner approval.
+        approved_quick_links = [link for link in footer["quickLinks"] if link["path"] != "/quote"]
+        approved_service_links = [
+            {"name": "Electrical Engineering", "path": "/services/electrical"},
+            {"name": "HVAC / Mechanical", "path": "/services/mechanical"},
+            {"name": "Plumbing & Drainage", "path": "/services/plumbing"},
+            {"name": "Fire Fighting Systems", "path": "/services/fire-fighting"},
+            {"name": "Low-Current Systems (ELV)", "path": "/services/low-current"},
+            {"name": "BMS & Automation", "path": None},
+            {"name": "Annual Maintenance", "path": "/services/amc"},
+            {"name": "Testing & Commissioning", "path": None},
+        ]
+        for group, links in (("footer_quick", approved_quick_links), ("footer_service", approved_service_links)):
             for pos, link in enumerate(links):
-                self.once(f"site:{group}:{pos}", link, OrderedSiteLink, {"site": site, "group": group, "label": link["name"], "path": link["path"], "position": pos, "legacy_destination_review": link["path"] == "/quote" or "#" in link["path"]})
+                self.once(f"site:{group}:{pos}", link, OrderedSiteLink, {"site": site, "group": group, "label": link["name"], "path": link["path"], "position": pos, "legacy_destination_review": not link["path"]})
 
         nav = [("Home", "/"), ("About Us", "/about"), ("Services", None),
                ("Projects", "/projects"), ("Careers", "/careers"), ("Contact Us", "/contact")]
