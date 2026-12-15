@@ -16,6 +16,16 @@
   height: 100%;
 }
 
+/* Approved Projects design reference: the navigation group ends ~180px
+   before the right edge (130 reference px at 0.699 scale), not flush with
+   the 40px container padding. Applied only where the wider group still fits;
+   narrower desktop widths keep the existing layout. */
+@media (min-width: 1150px) {
+  .navbar .container {
+    padding-right: 180px;
+  }
+}
+
 /* CONTENT */
 .navbar-content {
   display: flex;
@@ -31,9 +41,11 @@
 }
 
 /* NAV LINKS */
+/* Approved Projects design reference (1440px design, measured at 0.699 scale):
+   uniform 42px reference gaps = 60px at live scale. */
 .navbar-nav {
   display: flex;
-  gap: 35px;
+  gap: 60px;
   list-style: none;
   margin: 0;
   padding: 0;
