@@ -17,21 +17,27 @@ const ArrowUpIcon = () => (
 
 const BackToTop = () => {
   const [isVisible, setIsVisible] = useState(false);
-  // The owner-approved Send buttons sit flush with the form content edge, which
-  // the fixed control would cover at some scroll positions. The control yields
-  // (hides) for exactly as long as it would overlap one, then returns.
-  const [yields, setYields] = useState(false);
   const buttonRef = useRef(null);
 
   useEffect(() => {
     let frame = 0;
     const check = () => {
       frame = 0;
-      setIsVisible(window.scrollY > 300);
       const control = buttonRef.current;
       let blocked = false;
       if (control) {
-        const c = control.getBoundingClientRect();
+        // Measure the control's fixed layout box from its CSS offsets, never
+        // from getBoundingClientRect: the hidden state's translateY(20px)
+        // reveal animation shifts that rect and would make the collision test
+        // oscillate at the boundary (one scroll pixel flipping visibility).
+        const styles = getComputedStyle(control);
+        const size = control.offsetWidth;
+        const c = {
+          left: window.innerWidth - parseFloat(styles.right) - size,
+          right: window.innerWidth - parseFloat(styles.right),
+          top: window.innerHeight - parseFloat(styles.bottom) - control.offsetHeight,
+          bottom: window.innerHeight - parseFloat(styles.bottom),
+        };
         for (const send of document.querySelectorAll('.send-us-btn, .submit-resume-btn')) {
           const s = send.getBoundingClientRect();
           if (Math.min(c.right, s.right) > Math.max(c.left, s.left)
@@ -41,7 +47,10 @@ const BackToTop = () => {
           }
         }
       }
-      setYields(blocked);
+      // The owner-approved Send buttons sit flush with the form content edge,
+      // which the fixed control would cover at some scroll positions. The
+      // control yields (hides) for exactly as long as it would overlap one.
+      setIsVisible(window.scrollY > 300 && !blocked);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -67,7 +76,7 @@ const BackToTop = () => {
   return (
     <button
       ref={buttonRef}
-      className={`back-to-top ${isVisible && !yields ? 'visible' : ''}`}
+      className={`back-to-top ${isVisible ? 'visible' : ''}`}
       onClick={scrollToTop}
       aria-label="Back to top"
     >
