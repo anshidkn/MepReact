@@ -33,11 +33,11 @@ class SeedDefaultsTests(TestCase):
         return out.getvalue()
 
     def test_draft_counts_associations_and_repeat(self):
-        self.assertIn("Created 187", self.seed())
+        self.assertIn("Created 185", self.seed())
         self.assertEqual(MediaAsset.objects.count(), 77)
         self.assertEqual(Page.objects.count(), 8)
         self.assertEqual(PageSection.objects.count(), 44)
-        self.assertEqual(OrderedSiteLink.objects.count(), 29)
+        self.assertEqual(OrderedSiteLink.objects.count(), 27)
         self.assertEqual(SectionMedia.objects.count(), 48)
         self.assertEqual(HeroSlide.objects.count(), 3)
         self.assertEqual(Partner.objects.count(), 3)
@@ -167,9 +167,9 @@ class SeedDefaultsTests(TestCase):
         self.assertEqual([(item["label"], item["path"]) for item in data["navigation"][2]["children"]],
                          [(item["label"], item["target"]) for item in desktop if 73 <= item["line"] <= 78])
         footer = fixture["shared"]["footer"]
-        # Owner-approved footer configuration: the quote link is removed and the
-        # six service routes are canonical; BMS & Automation and Testing &
-        # Commissioning keep no destination pending content-owner approval.
+        # Owner-approved footer configuration (final review): six quick links
+        # and six canonical service links, all clickable. The quote link and
+        # the two undestinationed services are removed from the footer only.
         approved_quick = [item for item in footer["quickLinks"] if item["path"] != "/quote"]
         self.assertEqual([(item["label"], item["path"]) for item in data["footer"]["quickLinks"]],
                          [(item["name"], item["path"]) for item in approved_quick])
@@ -179,9 +179,7 @@ class SeedDefaultsTests(TestCase):
             ("Plumbing & Drainage", "/services/plumbing"),
             ("Fire Fighting Systems", "/services/fire-fighting"),
             ("Low-Current Systems (ELV)", "/services/low-current"),
-            ("BMS & Automation", None),
             ("Annual Maintenance", "/services/amc"),
-            ("Testing & Commissioning", None),
         ])
         source_social = [(item["value"], footer["text"][i + 1]["value"]) for i, item in enumerate(footer["text"][:-1])
                          if item.get("kind") == "jsxAttribute" and item.get("name") == "href" and item.get("value", "").startswith("https://") and footer["text"][i + 1].get("name") == "alt"]

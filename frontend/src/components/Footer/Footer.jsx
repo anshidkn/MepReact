@@ -34,9 +34,9 @@ const Footer = () => {
   const site = cms?.site;
   const currentYear = new Date().getFullYear();
 
-  // Owner-approved footer configuration: no quote link; the six canonical
-  // service routes; BMS & Automation and Testing & Commissioning keep their
-  // approved names without an invented destination.
+  // Owner-approved footer configuration (final review): Quick Links and Our
+  // Services each carry exactly six clickable links. The quote link and the
+  // undestinationed services are fully removed so they cannot reappear.
   const quickLinks = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
@@ -52,9 +52,7 @@ const Footer = () => {
     { name: 'Plumbing & Drainage', path: '/services/plumbing' },
     { name: 'Fire Fighting Systems', path: '/services/fire-fighting' },
     { name: 'Low-Current Systems (ELV)', path: '/services/low-current' },
-    { name: 'BMS & Automation', path: null },
     { name: 'Annual Maintenance', path: '/services/amc' },
-    { name: 'Testing & Commissioning', path: null },
   ];
 
   return (

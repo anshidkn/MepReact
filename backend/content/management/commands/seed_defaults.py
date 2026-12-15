@@ -167,13 +167,11 @@ class Command(BaseCommand):
             "footer_headings": {"quickLinksHeading": "Quick Links", "serviceLinksHeading": "Our Services", "companyHeading": "Company", "socialHeading": "Follow us on"},
             "logo_light": media("src/assets/amemcowhite.svg"), "logo_dark": media("src/assets/amemcogray.svg"),
         })
-        # Owner-approved footer configuration (footer regression review): the
-        # frozen baseline captured the pre-correction footer, whose Quick Links
-        # included "Request a Quote" (/quote) and whose service links pointed at
-        # /services#anchor destinations. The approved configuration keeps the
-        # six canonical service routes, preserves all eight approved service
-        # names, and leaves BMS & Automation and Testing & Commissioning
-        # without an invented destination pending content-owner approval.
+        # Owner-approved footer configuration (final review): Quick Links and
+        # Our Services each carry exactly six clickable links. The quote link
+        # and the two undestinationed services (BMS & Automation, Testing &
+        # Commissioning) are removed from the footer only; unrelated company
+        # content is untouched and the frozen historical fixture is preserved.
         approved_quick_links = [link for link in footer["quickLinks"] if link["path"] != "/quote"]
         approved_service_links = [
             {"name": "Electrical Engineering", "path": "/services/electrical"},
@@ -181,9 +179,7 @@ class Command(BaseCommand):
             {"name": "Plumbing & Drainage", "path": "/services/plumbing"},
             {"name": "Fire Fighting Systems", "path": "/services/fire-fighting"},
             {"name": "Low-Current Systems (ELV)", "path": "/services/low-current"},
-            {"name": "BMS & Automation", "path": None},
             {"name": "Annual Maintenance", "path": "/services/amc"},
-            {"name": "Testing & Commissioning", "path": None},
         ]
         for group, links in (("footer_quick", approved_quick_links), ("footer_service", approved_service_links)):
             for pos, link in enumerate(links):
