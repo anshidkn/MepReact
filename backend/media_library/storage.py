@@ -102,6 +102,7 @@ def inspect_image(raw, claimed_mime=None, allow_svg=False):
             OSError,
             ValueError,
             SyntaxError,
+            EOFError,
             Image.DecompressionBombError,
         ):
             raise MediaDeliveryError("Invalid image data.")

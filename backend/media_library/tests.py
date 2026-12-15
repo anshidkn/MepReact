@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
-from PIL import Image, PngImagePlugin
+from PIL import Image, PngImagePlugin, WebPImagePlugin
 
 from media_library.models import MediaAsset
 from content.models import ActiveRelease, ContentRevision, HeroSlide, SectionMedia
@@ -72,6 +72,44 @@ class MediaUploadTests(TestCase):
             files_before,
         )
         self.assertEqual(response.status_code, 415)
+
+    @override_settings(
+        ENVIRONMENT="local",
+        PUBLIC_MEDIA_DRIVER="local",
+    )
+    def test_webp_decoder_eof_is_rejected_without_writes(self):
+        self.client.force_login(self.editor)
+        self.client.raise_request_exception = False
+
+        output = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(
+            output, format="WEBP"
+        )
+
+        media_count = MediaAsset.objects.count()
+        audit_count = AuditEvent.objects.count()
+        files_before = list(Path(self.tmp.name).iterdir())
+
+        with patch.object(
+            WebPImagePlugin.WebPImageFile,
+            "load",
+            side_effect=EOFError("Synthetic decoding failure"),
+        ):
+            response = self.upload(
+                output.getvalue(), "image/webp"
+            )
+
+        self.assertEqual(response.status_code, 415)
+        self.assertEqual(
+            MediaAsset.objects.count(), media_count
+        )
+        self.assertEqual(
+            AuditEvent.objects.count(), audit_count
+        )
+        self.assertEqual(
+            list(Path(self.tmp.name).iterdir()),
+            files_before,
+        )
 
 
     def test_bytes_are_validated_and_local_file_is_served(self):
