@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import './BackToTop.css';
 
 // Arrow Up Icon
@@ -17,53 +18,45 @@ const ArrowUpIcon = () => (
 
 const BackToTop = () => {
   const [isVisible, setIsVisible] = useState(false);
-  const buttonRef = useRef(null);
+  const boundsRef = useRef(null);
+  const { pathname } = useLocation();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const bounds = boundsRef.current;
+    const main = document.querySelector('main');
     let frame = 0;
     const check = () => {
       frame = 0;
-      const control = buttonRef.current;
-      let blocked = false;
-      if (control) {
-        // Measure the control's fixed layout box from its CSS offsets, never
-        // from getBoundingClientRect: the hidden state's translateY(20px)
-        // reveal animation shifts that rect and would make the collision test
-        // oscillate at the boundary (one scroll pixel flipping visibility).
-        const styles = getComputedStyle(control);
-        const size = control.offsetWidth;
-        const c = {
-          left: window.innerWidth - parseFloat(styles.right) - size,
-          right: window.innerWidth - parseFloat(styles.right),
-          top: window.innerHeight - parseFloat(styles.bottom) - control.offsetHeight,
-          bottom: window.innerHeight - parseFloat(styles.bottom),
-        };
-        for (const send of document.querySelectorAll('.send-us-btn, .submit-resume-btn')) {
-          const s = send.getBoundingClientRect();
-          if (Math.min(c.right, s.right) > Math.max(c.left, s.left)
-            && Math.min(c.bottom, s.bottom) > Math.max(c.top, s.top)) {
-            blocked = true;
-            break;
-          }
-        }
+      if (window.scrollY <= 300) {
+        setIsVisible(false);
+        return;
       }
-      // The owner-approved Send buttons sit flush with the form content edge,
-      // which the fixed control would cover at some scroll positions. The
-      // control yields (hides) for exactly as long as it would overlap one.
-      setIsVisible(window.scrollY > 300 && !blocked);
+
+      // The fixed wrapper includes the button's slide and hover travel.
+      const { left, right, top, bottom } = bounds.getBoundingClientRect();
+      const sends = main.querySelectorAll('.send-us-btn, .submit-resume-btn');
+      const blocked = Array.from(sends).some((send) => {
+        const rect = send.getBoundingClientRect();
+        return left < rect.right && right > rect.left && top < rect.bottom && bottom > rect.top;
+      });
+      setIsVisible(!blocked);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(check);
     };
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(main);
+    observer.observe(bounds);
     check();
     return () => {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [pathname]);
 
   // Scroll to top smoothly
   const scrollToTop = () => {
@@ -74,14 +67,17 @@ const BackToTop = () => {
   };
 
   return (
-    <button
-      ref={buttonRef}
-      className={`back-to-top ${isVisible ? 'visible' : ''}`}
-      onClick={scrollToTop}
-      aria-label="Back to top"
-    >
-      <ArrowUpIcon />
-    </button>
+    <div className="back-to-top-bounds" ref={boundsRef}>
+      <button
+        type="button"
+        className={`back-to-top ${isVisible ? 'visible' : ''}`}
+        disabled={!isVisible}
+        onClick={scrollToTop}
+        aria-label="Back to top"
+      >
+        <ArrowUpIcon />
+      </button>
+    </div>
   );
 };
 

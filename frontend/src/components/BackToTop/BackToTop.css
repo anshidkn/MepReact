@@ -1,9 +1,23 @@
-.back-to-top {
+.back-to-top-bounds {
+  --back-to-top-size: 45px;
+  --back-to-top-inset: 30px;
+  --back-to-top-slide: 20px;
+  --back-to-top-hover: 3px;
   position: fixed;
-  bottom: 30px;
-  right: 30px;
-  width: 45px;
-  height: 45px;
+  bottom: calc(var(--back-to-top-inset) - var(--back-to-top-slide));
+  right: var(--back-to-top-inset);
+  width: var(--back-to-top-size);
+  height: calc(var(--back-to-top-size) + var(--back-to-top-slide) + var(--back-to-top-hover));
+  z-index: 999;
+  pointer-events: none;
+}
+
+.back-to-top {
+  position: absolute;
+  bottom: var(--back-to-top-slide);
+  right: 0;
+  width: var(--back-to-top-size);
+  height: var(--back-to-top-size);
   background: linear-gradient(135deg, #B20E29 0%, #7E1222 100%);
   border: none;
   border-radius: 0;
@@ -11,27 +25,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 999;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(20px);
-  transition: all 0.3s ease;
-  /* box-shadow: 0 4px 15px rgba(178, 14, 41, 0.4); */
+  pointer-events: none;
+  transform: translateY(var(--back-to-top-slide));
+  transition: opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 
 .back-to-top.visible {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
   transform: translateY(0);
 }
 
-.back-to-top:hover {
+.back-to-top.visible:hover {
   background: linear-gradient(135deg, #c41e3a 0%, #8B0000 100%);
-  transform: translateY(-3px);
+  transform: translateY(calc(-1 * var(--back-to-top-hover)));
   box-shadow: 0 6px 20px rgba(178, 14, 41, 0.5);
 }
 
-.back-to-top:active {
+.back-to-top.visible:active {
   transform: translateY(0);
 }
 
@@ -43,11 +57,8 @@
 
 /* Responsive Styles */
 @media (max-width: 768px) {
-  .back-to-top {
-    bottom: 20px;
-    right: 20px;
-    width: 45px;
-    height: 45px;
+  .back-to-top-bounds {
+    --back-to-top-inset: 20px;
   }
 
   .back-to-top svg {
@@ -57,11 +68,9 @@
 }
 
 @media (max-width: 480px) {
-  .back-to-top {
-    bottom: 15px;
-    right: 15px;
-    width: 44px;
-    height: 44px;
+  .back-to-top-bounds {
+    --back-to-top-inset: 15px;
+    --back-to-top-size: 44px;
   }
 
   .back-to-top svg {
