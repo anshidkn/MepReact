@@ -29,4 +29,4 @@ RUN addgroup --system mep && adduser --system --ingroup mep mep \
     && chown -R mep:mep /app/backend /app/dev-media
 USER mep
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "--env", "MEP_WSGI_WORKERS=1", "--no-control-socket", "--access-logfile", "-"]

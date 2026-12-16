@@ -8,6 +8,8 @@ Run `docker build -f backend/Dockerfile -t mep-api:local .` from the repository 
 
 The [Dockerfile-specific ignore rules](../../backend/Dockerfile.dockerignore) exclude generated admin output, dependency directories, local credentials, database files, and runtime uploads from the context. Both the gray and white admin logo variants are included. The runtime image includes the admin artifacts compiled in its Node stage, the backend, and the required fixture files. Compose mounts the originals from `frontend/src/assets` read-only for local use. The Render native build reads them from the repository checkout.
 
+The packaged and native launches run Gunicorn with one worker and four threads, declare `MEP_WSGI_WORKERS=1`, and disable the control socket with `--no-control-socket`. The container binds to port 8000 and the native launch uses Render's `$PORT`. The bundled preview uses `PUBLIC_MEDIA_DRIVER=bundled` and `PRIVATE_MEDIA_DRIVER=disabled`.
+
 ## Compose path and persistent development data
 
 `backend/compose.yaml` is located under `backend/`; relative `build.context: ..` resolves to repository root, and `dockerfile: backend/Dockerfile` is interpreted relative to that context:
@@ -26,7 +28,7 @@ services:
     volumes:
       - ./dev-media:/app/backend/dev-media
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

@@ -8,7 +8,7 @@ Create a Python web service on the Free instance type. Leave Root Directory empt
 | --- | --- |
 | Build Command | `bash backend/render-build.sh` |
 | `PYTHON_VERSION` | `3.14.7`, the interpreter version used for local staging verification |
-| Start Command | `gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4` |
+| Start Command | `gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --env MEP_WSGI_WORKERS=1 --no-control-socket --access-logfile -` |
 | `MEP_ENVIRONMENT` / `DJANGO_DEBUG` | `staging` / `false` |
 | `DJANGO_SECRET_KEY` | Stable random secret of at least 50 characters, stored only in secret settings |
 | `DATABASE_URL` | Secret pooled connection URI for the isolated Neon Free staging branch, including its TLS parameters |

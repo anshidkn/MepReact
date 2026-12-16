@@ -1,6 +1,6 @@
 # Render + Neon Free staging handoff
 
-Status: **prepared, not deployed**. This guide applies to the restructured, QA-verified modernization candidate: commit `0bd6ab719383d3993505a8be5639515462f489fb` on the GitHub review branch `review/mep-modernization` (fresh-checkout reproducible; all build commands below already use the restructured `frontend/` and `backend/` paths). Deploy only an explicitly approved commit on that branch that includes this guide and the hosted media/CMS guards. Keep GitHub Pages, production CMS, and the existing owner PostgreSQL database unchanged. Release blockers tracked for this candidate: the critical Pillow 12.3.0 advisory upgrade, container/base-image vulnerability triage, and the malformed-upload validation response; resolve them before any production-targeted deployment.
+Status: **bundled preview runbook**. Before a hosted release, record the independently verified Git SHA, image identity, and owner deployment approval in the release evidence. The review branch is `review/mep-modernization`. Keep GitHub Pages, the production CMS, and the owner's PostgreSQL database outside this staging workflow. The bundled preview uses the packaged originals and refuses new image uploads. Writable hosted media requires a separate security, resource, and activation decision.
 
 ## Free-tier boundaries
 
@@ -58,7 +58,7 @@ Choose **New → Web Service → `anshidkn/MepReact`** with the same exact appro
 | Region | Frankfurt, Germany |
 | Root Directory | Blank (repository root) |
 | Build Command | `bash backend/render-build.sh` |
-| Start Command | `gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4` |
+| Start Command | `gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --env MEP_WSGI_WORKERS=1 --no-control-socket --access-logfile -` |
 | Health Check Path | `/healthz` |
 | Auto-Deploy | **Off** |
 | `PYTHON_VERSION` | `3.14.7`, the version used for the local native-build check |
