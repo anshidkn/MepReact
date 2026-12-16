@@ -15,12 +15,13 @@ RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requ
 
 # python:3.13-slim sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-# Targeted Debian security layer (owner-approved 2026-12-15): the pinned upstream
-# base predates the trixie-security fixes for DSA-6661-1 (shadow, CVE-2026-135901),
-# DSA-6657-1 (libzstd, CVE-2026-124851), DSA-6682-1 (openssl, 13 CVEs) and
-# DSA-6693-1 (glibc, 8 CVEs). Install exactly the eight fixed binaries from the
-# signed immutable Debian snapshot archive; no broad upgrade. The build fails if
-# any installed version differs from the recorded fixed version.
+# Targeted Debian security layer (authorized 2026-12-16 for isolated local
+# remediation): the pinned upstream base predates the trixie-security fixes for
+# DSA-6661-1 (shadow, CVE-2026-135901), DSA-6657-1 (libzstd, CVE-2026-124851),
+# DSA-6682-1 (openssl, 13 CVEs) and DSA-6693-1 (glibc, 8 CVEs). Install exactly
+# the eight fixed binaries from the signed immutable Debian snapshot archive; no
+# broad upgrade. The build fails if any installed version differs from the
+# recorded fixed version.
 RUN mv /etc/apt/sources.list.d/debian.sources /tmp/debian.sources \
     && printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261215T120000Z trixie-security main\n' > /etc/apt/sources.list.d/snapshot-security.list \
     && apt-get update -qq \
@@ -28,7 +29,7 @@ RUN mv /etc/apt/sources.list.d/debian.sources /tmp/debian.sources \
         libc6 libc-bin libssl3t64 openssl openssl-provider-legacy passwd login.defs libzstd1 \
     && rm -f /etc/apt/sources.list.d/snapshot-security.list \
     && mv /tmp/debian.sources /etc/apt/sources.list.d/debian.sources \
-    && rm -rf /var/lib/apt/lists/* /tmp/* \
+    && rm -rf /var/lib/apt/lists/* \
     && test "$(dpkg-query -W -f '${Version}' libc6)" = "2.41-12+deb13u6" \
     && test "$(dpkg-query -W -f '${Version}' libc-bin)" = "2.41-12+deb13u6" \
     && test "$(dpkg-query -W -f '${Version}' libssl3t64)" = "3.5.10-1~deb13u1" \
