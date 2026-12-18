@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import lightSurfaceLogo from '../../assets/al-masaya/logo-light-surface.webp';
 import faceBookIcon from '../../assets/facebook.svg';
@@ -65,18 +64,13 @@ const Footer = () => {
           {/* Company Info */}
           <div className="footer-company">
             <div className="footer-logo">
-              <div className="footer-logo-icon">
-                <img
-                  src={site ? mediaUrl(site.brand.logoDark) : lightSurfaceLogo}
-                  alt=""
-                  className="footer-logo-image"
-                  width="156"
-                  height="92"
-                />
-              </div>
-              <div className="footer-logo-text">
-                <p>{site ? site.footer.displayNameLines.map((line, index) => <React.Fragment key={index}>{index > 0 && <br />}{line}</React.Fragment>) : companyName}</p>
-              </div>
+              <img
+                src={site ? mediaUrl(site.brand.logoDark) : lightSurfaceLogo}
+                alt={site?.brand.displayName ?? companyName}
+                className="footer-logo-image"
+                width="156"
+                height="92"
+              />
             </div>
             <p>
               {site?.footer.description ?? 'Delivering high-quality MEP engineering solutions with a focus on safety, efficiency, and long-term performance.'}
