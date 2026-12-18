@@ -170,8 +170,10 @@ def _validate_nested(page_key, key, content, media_slots, refs):
                 raise ValidationError({"content": "Invalid mission or vision."})
         if field == "contact" and (not isinstance(value, dict) or set(value) != {"address", "phone", "email", "website"} or any(not isinstance(v, str) for v in value.values())):
             raise ValidationError({"content": "Invalid contact details."})
-        if field == "map" and (not isinstance(value, dict) or set(value) != {"lat", "lng"} or any(not isinstance(v, (int, float)) for v in value.values())):
-            raise ValidationError({"content": "Invalid map coordinates."})
+        if field == "map":
+            valid_pair = isinstance(value, dict) and set(value) == {"lat", "lng"}
+            if not valid_pair or (value != {"lat": None, "lng": None} and any(not isinstance(v, (int, float)) for v in value.values())):
+                raise ValidationError({"content": "Enter both map coordinates or leave both blank to use the contact address."})
     if media_slots is not None:
         for value in media_slots.values():
             if isinstance(value, dict):

@@ -9,6 +9,7 @@ import { mediaUrl, ordered, useCms } from '../../features/publicCms/CmsRoute';
 import { serviceSlugs } from '../../features/services/serviceSlugs';
 import { projectSlugs } from '../../features/projects/projectSlugs';
 import { safeExternalUrl, safeWebsiteUrl } from '../../shared/links/safeDestinations';
+import { companyContact, companyName } from '../../shared/company';
 
 const supportedPaths = new Set(['/', '/about', '/services', '/projects', '/careers', '/contact',
   ...Object.values(serviceSlugs).map((slug) => `/services/${slug}`),
@@ -32,6 +33,8 @@ const socialDestination = (raw) => {
 const Footer = () => {
   const cms = useCms();
   const site = cms?.site;
+  const contact = site?.contact ?? companyContact;
+  const websiteUrl = safeWebsiteUrl(contact.website);
   const currentYear = new Date().getFullYear();
 
   // Owner-approved footer configuration (final review): Quick Links and Our
@@ -65,12 +68,12 @@ const Footer = () => {
               <div className="footer-logo-icon">
                 <img
                   src={site ? mediaUrl(site.brand.logoDark) : amemcoLogo}
-                  alt={site?.brand.displayName ?? 'AMEMCO Logo'}
+                  alt=""
                   className="footer-logo-image"
                 />
               </div>
               <div className="footer-logo-text">
-                <p>{site ? site.footer.displayNameLines.map((line, index) => <React.Fragment key={index}>{index > 0 && <br />}{line}</React.Fragment>) : <>Al Masaya Electro<br />Mechanical Company</>}</p>
+                <p>{site ? site.footer.displayNameLines.map((line, index) => <React.Fragment key={index}>{index > 0 && <br />}{line}</React.Fragment>) : companyName}</p>
               </div>
             </div>
             <p>
@@ -107,24 +110,24 @@ const Footer = () => {
             <h4>{site?.footer.companyHeading ?? 'Company'}</h4>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Address:</span>
-              <span className="footer-contact-value">{site?.contact.address ?? 'Abu Hail, Dubai, UAE'}</span>
+              <span className="footer-contact-value">{contact.address}</span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Phone:</span>
-              <span className="footer-contact-value"><a href={`tel:${site?.contact.phone ?? '+971 555135031'}`}>{site?.contact.phone ?? '+971 555135031'}</a></span>
+              <span className="footer-contact-value"><a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a></span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Email:</span>
               <span className="footer-contact-value">
-                <a href={`mailto:${site?.contact.email ?? 'info@almasayamep.com'}`}>{site?.contact.email ?? 'info@almasayamep.com'}</a>
+                <a href={`mailto:${contact.email}`}>{contact.email}</a>
               </span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Website:</span>
               <span className="footer-contact-value">
-                {safeWebsiteUrl(site?.contact.website ?? 'almasayamep.com')
-                  ? <a href={safeWebsiteUrl(site?.contact.website ?? 'almasayamep.com')} target="_blank" rel="noopener noreferrer">{site?.contact.website ?? 'almasayamep.com'}</a>
-                  : <span title="Website destination is unavailable">{site?.contact.website ?? 'almasayamep.com'}</span>}
+                {websiteUrl
+                  ? <a href={websiteUrl} target="_blank" rel="noopener noreferrer">{contact.website}</a>
+                  : <span title="Website destination is unavailable">{contact.website}</span>}
               </span>
             </div>
 
@@ -145,7 +148,7 @@ const Footer = () => {
         </div>
 
         <div className="footer-bottom">
-          <p>{site ? site.footer.copyrightTemplate.replaceAll('{year}', String(currentYear)) : <>© {currentYear} AMEMCO – Al Masaya Electro Mechanical Company. All rights reserved.</>}</p>
+          <p>{site ? site.footer.copyrightTemplate.replaceAll('{year}', String(currentYear)) : <>© {currentYear} {companyName}. All rights reserved.</>}</p>
         </div>
       </div>
     </footer>

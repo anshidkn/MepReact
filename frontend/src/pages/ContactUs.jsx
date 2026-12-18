@@ -12,8 +12,6 @@ import WeHereToHelpSection from "../components/sections/contactsections/WeHereTo
 import SendUsMessageSection from "../components/sections/contactsections/SendUsMessageSection";
 
 const ContactUs = () => {
-  // Source-only values awaiting owner review: +971 585939631,
-  // info@almuqayilmep.com, www.almuqayilmep.com, Abu Hail (25.2802, 55.3438).
   return (
     <div className="contact-page">
       {/* Hero Section */}

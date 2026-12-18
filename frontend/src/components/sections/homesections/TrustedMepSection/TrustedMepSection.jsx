@@ -26,7 +26,7 @@ const TrustedMepSection = ({ trustedMepImage, silverImage }) => {
               {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 0: 'text-[#B20E29]', 1: 'text-gray-900' }} /> : <><span className="text-[#B20E29]">Trusted MEP Partner</span><br /><span className="text-gray-900">for Your Next Project</span></>}
             </h2>
             <p className="text-gray-600 mb-8 leading-relaxed text-base md:text-lg text-center lg:text-left">
-              {section?.content.body ?? 'Al Masaya Electro Mechanical Company is more than an MEP contractor—we are engineering partners who ensure your project is delivered safely, efficiently, and on time. Our team combines technical expertise, UAE regulatory experience, and strong project management to deliver guaranteed results.'}
+              {section?.content.body ?? 'AL MASAYA is more than an MEP contractor—we are engineering partners who ensure your project is delivered safely, efficiently, and on time. Our team combines technical expertise, UAE regulatory experience, and strong project management to deliver guaranteed results.'}
             </p>
 
             {/* Stats Boxes */}

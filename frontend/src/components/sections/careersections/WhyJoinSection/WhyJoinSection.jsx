@@ -26,7 +26,7 @@ const CheckIcon = () => (
 const WhyJoinSection = ({ 
   title = "Why Join Our",
   titleHighlight = "Team",
-  description = "We believe that strong projects are built by strong teams. At AMEMCO, we provide opportunities to work on diverse projects while maintaining a culture of safety, professionalism, and continuous improvement.",
+  description = "We believe that strong projects are built by strong teams. At AL MASAYA, we provide opportunities to work on diverse projects while maintaining a culture of safety, professionalism, and continuous improvement.",
   benefits = [
     "Professional work environment",
     "Exposure to residential, commercial & industrial projects",

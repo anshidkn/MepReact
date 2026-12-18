@@ -17,7 +17,7 @@ const SafetyQualitySection = ({ image }) => {
             {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 1: 'text-red' }} /> : <>Safety & Quality<br /><span className="text-red">Commitment</span></>}
           </h2>
           <p className="safety-quality-description">
-            {section?.content.body ?? 'Safety and quality are embedded in every stage of our operations. Al Masaya Electro Mechanical Company strictly follows UAE regulations, authority requirements, and international engineering standards. Our team undergoes regular training to ensure safe practices, proper documentation, and high-quality workmanship on every project.'}
+            {section?.content.body ?? 'Safety and quality are embedded in every stage of our operations. AL MASAYA strictly follows UAE regulations, authority requirements, and international engineering standards. Our team undergoes regular training to ensure safe practices, proper documentation, and high-quality workmanship on every project.'}
           </p>
         </div>
       </div>

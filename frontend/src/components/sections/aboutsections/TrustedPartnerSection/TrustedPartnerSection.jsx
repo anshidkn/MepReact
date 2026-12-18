@@ -16,7 +16,7 @@ const TrustedPartnerSection = ({ image }) => {
            {section ? <CmsHeading heading={section.content.heading} segmentClasses={{ 0: 'text-red' }} /> : <><span className="text-red">Your Trusted MEP</span><br />Engineering Partner</>}
           </h2>
           <p className="trusted-partner-description">
-            {section?.content.paragraphs[0] ?? 'Al Masaya Electro Mechanical Company is a UAE-based MEP contracting company specializing in end-to-end MEP services. We collaborate closely with developers, consultants, contractors, and building owners to deliver reliable MEP systems that ensure long-term success and accuracy standards.'}
+            {section?.content.paragraphs[0] ?? 'AL MASAYA is a UAE-based MEP contracting company specializing in end-to-end MEP services. We collaborate closely with developers, consultants, contractors, and building owners to deliver reliable MEP systems that ensure long-term success and accuracy standards.'}
           </p>
           <p className="trusted-partner-description">
             {section?.content.paragraphs[1] ?? 'Our team of skilled engineers, supervisors, and technicians ensures your project is executed with precision — from design, procurement and delivery to installation, testing, and final handover.'}

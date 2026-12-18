@@ -30,7 +30,7 @@ const CtaSection = () => {
               {section ? <CmsHeading heading={section.content.heading} /> : 'Planning a Similar Project?'}
             </h2>
             <p className="cta-description">
-              {section?.content.body ?? 'Let Al Masaya Electro Mechanical Company handle your MEP requirements with precision and reliability.'}
+              {section?.content.body ?? 'Let AL MASAYA handle your MEP requirements with precision and reliability.'}
             </p>
 
             <div className="cta-buttons">

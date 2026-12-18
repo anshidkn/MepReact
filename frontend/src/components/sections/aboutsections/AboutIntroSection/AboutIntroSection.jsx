@@ -15,7 +15,7 @@ const AboutIntroSection = ({ image }) => {
             {section ? <CmsHeading heading={section.content.heading} /> : <>Engineering <span className="text-red">reliability, safety, and performance</span> for the UAE's growing infrastructure.</>}
           </h2>
           <p className="about-intro-description">
-            {section?.content.body ?? 'Al Masaya Electro Mechanical Company is a professional MEP contracting company delivering end-to-end Mechanical, Electrical, Plumbing, Fire Fighting, and Low-Current engineering solutions across the UAE.'}
+            {section?.content.body ?? 'AL MASAYA is a professional MEP contracting company delivering end-to-end Mechanical, Electrical, Plumbing, Fire Fighting, and Low-Current engineering solutions across the UAE.'}
           </p>
         </div>
 

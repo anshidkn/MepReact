@@ -3,11 +3,11 @@ import './CareersIntroSection.css';
 import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 
 const CareersIntroSection = ({ 
-  label = "Careers at AMEMCO",
+  label = "Careers at AL MASAYA",
   title = "Join a professional MEP engineering team shaping",
   titleHighlight = "the future of construction",
   titleEnd = "in the UAE.",
-  description = "Al Masaya Electro Mechanical Company welcomes skilled engineers, technicians, and professionals who are passionate about delivering high-quality Mechanical, Electrical, Plumbing, Fire Fighting, and Low-Current engineering solutions. If you are looking to grow your career in a professional and supportive environment, we invite you to submit your resume."
+  description = "AL MASAYA welcomes skilled engineers, technicians, and professionals who are passionate about delivering high-quality Mechanical, Electrical, Plumbing, Fire Fighting, and Low-Current engineering solutions. If you are looking to grow your career in a professional and supportive environment, we invite you to submit your resume."
 }) => {
   const section = useCmsSection('intro');
   if (section && !section.enabled) return null;

@@ -421,6 +421,32 @@ class CmsSurfaceTests(TestCase):
         self.assertEqual(restored.status_code, 200, restored.content)
         self.assertEqual(restored.json()["data"]["footer"]["description"], old)
 
+    def test_contact_rebrand_drafts_can_clear_map_without_changing_public_release(self):
+        site_url = "/api/v1/admin/site"
+        section_url = "/api/v1/admin/pages/contact/sections/here_to_help"
+        public_urls = ("/api/v1/public/site", "/api/v1/public/pages/contact")
+        published = [self.client.get(url).json() for url in public_urls]
+        site = self.client.get(site_url)
+        contact = {
+            "address": "Office address awaiting coordinate verification",
+            "phone": "+971 55 000 0000",
+            "email": "contact@example.com",
+            "website": "www.example.com",
+        }
+        site_patch = {"brand": {"displayName": "Draft company"}, "contact": {**contact, "mapEmbedUrl": None}}
+        self.assertEqual(self.patch_json(site_url, site_patch, site["ETag"]).status_code, 200)
+
+        section = self.client.get(section_url)
+        original = section.json()["data"]
+        content = {**original["content"], "contact": contact, "map": {"lat": None, "lng": None}}
+        incomplete = {**content, "map": {"lat": None, "lng": 55.0}}
+        self.assertEqual(self.patch_json(section_url, {"content": incomplete}, section["ETag"]).status_code, 400)
+        updated = self.patch_json(section_url, {"content": content}, section["ETag"])
+        self.assertEqual(updated.status_code, 200, updated.content)
+        self.assertEqual(updated.json()["data"]["content"], content)
+        self.assertEqual(updated.json()["data"]["media"], original["media"])
+        self.assertEqual([self.client.get(url).json() for url in public_urls], published)
+
     def test_baseline_release_map_and_bundled_media(self):
         self.assertEqual(len(self.baseline.revision_map), 27)
         for key in ("site:site", "pages:home", "pages:project_detail", "services:mechanical", "projects:all", "testimonials:all"):

@@ -3,6 +3,7 @@ import React from 'react';
 import './WeHereToHelpSection.css';
 import { CmsHeading, useCmsSection } from '../../../../features/publicCms/CmsRoute';
 import { safeWebsiteUrl } from '../../../../shared/links/safeDestinations';
+import { companyContact } from '../../../../shared/company';
 
 const LocationIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -35,16 +36,8 @@ const WeHereToHelpSection = ({
   title = "We're Here to",
   titleHighlight = "Help",
   description = "Whether you need MEP consultation, a project quote, or technical support, we are just a message away. Our team will respond promptly to understand your requirements and guide you through the next steps.",
-  contactInfo = {
-    address: "Abu Hail, Dubai, UAE",
-    phone: "+971 585939631",
-    email: "info@almasayamep.com",
-    website: "www.almasayamep.com"
-  },
-  mapLocation = {
-    lat: 25.2802,
-    lng: 55.3438
-  },
+  contactInfo = companyContact,
+  mapLocation,
   backgroundImage
 }) => {
   const section = useCmsSection('here_to_help');
@@ -55,7 +48,7 @@ const WeHereToHelpSection = ({
   const location = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
     Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
     ? `${latitude},${longitude}`
-    : `${mapLocation.lat},${mapLocation.lng}`;
+    : details.address;
   const mapQuery = encodeURIComponent(location);
   const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&z=16&output=embed`;
   const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
@@ -91,7 +84,7 @@ const WeHereToHelpSection = ({
                 <PhoneIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Phone</span>
-                  <a href={`tel:${details.phone}`} className="contact-value contact-link">
+                  <a href={`tel:${details.phone.replace(/\s/g, '')}`} className="contact-value contact-link">
                     {details.phone}
                   </a>
                 </div>

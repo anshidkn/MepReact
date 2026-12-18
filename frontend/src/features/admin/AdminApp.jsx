@@ -114,7 +114,7 @@ function LoginScreen({ onLogin }) {
     finally { setPending(false); }
   };
   return <main className="admin-login-page"><div className="admin-login-card">
-    <img src={logo} alt="AMEMCO" /><p className="admin-eyebrow">Content management</p>
+    <img src={logo} alt="AL MASAYA" /><p className="admin-eyebrow">Content management</p>
     <h1>Sign in to MEP Manage</h1><p>Use your staff account to manage published site content.</p>
     <form onSubmit={submit}>
       <label htmlFor="admin-login">Username or email</label><input id="admin-login" autoComplete="username" required value={values.login} onChange={(event) => setValues((old) => ({ ...old, login: event.target.value }))} />
@@ -149,7 +149,7 @@ function AdminShell({ user, permissions, onLogout, children }) {
   }}>
     <a className="admin-skip" href="#admin-main">Skip to content</a>
     <aside ref={sidebar} className={`admin-sidebar ${menuIsOpen ? 'is-open' : ''}`} id="admin-navigation" aria-label="Admin navigation">
-      <Link to="/" className="admin-brand" onClick={closeNavigation}><img src={sidebarLogo} alt="AMEMCO — MEP Contracting & Engineering" /></Link>
+      <Link to="/" className="admin-brand" onClick={closeNavigation}><img src={sidebarLogo} alt="AL MASAYA — MEP Contracting & Engineering" /></Link>
       <nav aria-label="Admin sections"><span className="admin-nav-label">Workspace</span>{mainLinks.map(([href, title, , icon]) => <NavLink key={href} end={href === '/'} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>
       {collectionLinks.length > 0 && <nav className="admin-sidebar-extra" aria-label="Content collections"><span className="admin-nav-label">Content collections</span>{collectionLinks.map(([href, title, , icon]) => <NavLink key={href} to={href} onClick={closeNavigation}><span className="admin-nav-icon" aria-hidden="true">{icon}</span>{title}</NavLink>)}</nav>}
     </aside>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import favicon from '../../assets/variants/amemcogray-156.webp';
 import { mediaUrl, useCms } from '../../features/publicCms/CmsRoute';
+import { companyName } from '../company';
 
 const titles = {
   '/': 'Home', '/about': 'About Us', '/services': 'Services',
@@ -15,14 +16,14 @@ export default function RouteMetadata() {
     const routeTitle = cms?.data.title || titles[location.pathname] ||
       (location.pathname.startsWith('/services/') ? 'Service Details' :
         location.pathname.startsWith('/projects/') ? 'Project Details' : 'Page Not Found');
-    document.title = `${routeTitle} | AMEMCO`;
+    document.title = `${routeTitle} | ${cms?.site.brand.displayName ?? companyName}`;
     let description = document.querySelector('meta[name="description"]');
     if (!description) {
       description = document.createElement('meta');
       description.name = 'description';
       document.head.appendChild(description);
     }
-    description.content = cms?.data.metaDescription || cms?.data.description || 'Al Masaya Electro Mechanical Company delivers MEP engineering services in the UAE.';
+    description.content = cms?.data.metaDescription || cms?.data.description || `${cms?.site.brand.displayName ?? companyName} delivers MEP engineering services in the UAE.`;
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');

@@ -82,7 +82,7 @@ const Navbar = () => {
           <Link to="/" className="navbar-logo" ref={logoRef}>
             <img
               src={cms ? mediaUrl(isScrolled ? cms.site.brand.logoLight : cms.site.brand.logoDark) : isScrolled ? amemcoWhiteLogo : amemcoGrayLogo}
-              alt={cms?.site.brand.displayName ?? 'AMEMCO'}
+              alt={cms?.site.brand.displayName ?? 'AL MASAYA'}
               className="navbar-logo-img"
             />
           </Link>

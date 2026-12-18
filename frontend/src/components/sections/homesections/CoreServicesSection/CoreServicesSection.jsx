@@ -62,7 +62,7 @@ const CoreServicesSection = ({
             {section ? <CmsHeading heading={section.content.heading} emphasisClass="text-[#B20E29]" /> : <>Our <span className="text-[#B20E29]">Core Services</span></>}
           </h2>
           <p className="text-[#000000] max-w-3xl mx-auto">
-            {section?.content.body ?? 'At Al Masaya Electro Mechanical Company, we provide complete end-to-end MEP systems engineering to large-scale infrastructure and high-quality companies.'}
+            {section?.content.body ?? 'At AL MASAYA, we provide complete end-to-end MEP systems engineering to large-scale infrastructure and high-quality companies.'}
           </p>
         </div>
 

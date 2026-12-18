@@ -119,7 +119,7 @@ export function validatePublishedRoute(route) {
 
 function PendingNavigation() {
   return <nav className="cms-pending-nav" aria-label="Main navigation">
-    <Link to="/" aria-label="AMEMCO home"><img className="navbar-logo-img" src={brandLogo} alt="" width="156" height="92" /></Link>
+    <Link to="/" aria-label="AL MASAYA home"><img className="navbar-logo-img" src={brandLogo} alt="" width="156" height="92" /></Link>
     <details onKeyDown={(event) => {
       if (event.key === 'Escape' && event.currentTarget.open) {
         event.currentTarget.open = false;

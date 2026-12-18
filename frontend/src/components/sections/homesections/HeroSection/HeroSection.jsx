@@ -123,7 +123,7 @@ const HeroSection = ({ sliderImages }) => {
           {section ? <CmsHeading heading={section.content.heading} /> : <>Transforming Spaces with Reliable,<br />High-Performance MEP Engineering</>}
         </h1>
         <p className="text-base md:text-lg lg:text-xl mb-8 text-white/90 max-w-3xl mx-auto">
-          {section?.content.body ?? "Al Masaya Electro Mechanical Company powers the UAE's construction sector with precision-engineered Mechanical, Electrical, Plumbing, Fire Fighting & Low-Current solutions that deliver efficiency, safety, and long-term value."}
+          {section?.content.body ?? "AL MASAYA powers the UAE's construction sector with precision-engineered Mechanical, Electrical, Plumbing, Fire Fighting & Low-Current solutions that deliver efficiency, safety, and long-term value."}
         </p>
 
         {/* CTA Button */}

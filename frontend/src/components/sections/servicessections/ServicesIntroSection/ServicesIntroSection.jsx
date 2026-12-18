@@ -13,7 +13,7 @@ const ServicesIntroSection = () => {
           {section ? <CmsHeading heading={section.content.heading} /> : <>Complete solutions engineered for<br /><span className="text-red">performance, safety, and compliance.</span></>}
         </h2>
         <p className="services-intro-description">
-          {section?.content.body ?? 'Al Masaya Electro Mechanical Company delivers turnkey MEP engineering services for residential, commercial and industrial projects across the UAE. From design coordination and authority approvals to installation, testing, and maintenance — we ensure seamless execution at every stage.'}
+          {section?.content.body ?? 'AL MASAYA delivers turnkey MEP engineering services for residential, commercial and industrial projects across the UAE. From design coordination and authority approvals to installation, testing, and maintenance — we ensure seamless execution at every stage.'}
         </p>
       </div>
     </section>
