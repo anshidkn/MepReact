@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import logo from '../../assets/variants/amemcogray-156.webp';
-import sidebarLogo from '../../assets/variants/amemcowhite-156.webp';
+import logo from '../../assets/al-masaya/logo-light-surface.webp';
+import sidebarLogo from '../../assets/al-masaya/logo-dark-surface.webp';
 import { adminRequest, bootstrapSession, login, logout, setSessionExpiredHandler, uploadMedia } from './api/client';
 import TypedFields from './editor/TypedFields';
 import DraftPreview from './editor/DraftPreview';

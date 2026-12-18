@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- shared hooks and presentation helpers use one release context */
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import brandLogo from '../../assets/variants/amemcowhite-156.webp';
+import brandLogo from '../../assets/al-masaya/logo-dark-surface.webp';
 import '../../components/sections/servicessections/ServicesHeroSection/ServicesHeroSection.css';
 import './loading.css';
 import { Link, useLocation } from 'react-router-dom';

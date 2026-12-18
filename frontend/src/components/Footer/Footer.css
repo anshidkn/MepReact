@@ -32,7 +32,6 @@
 .footer-logo-icon {
   width: 100%;
   height: 50px;
-  margin-left: -25px;
   margin-bottom: 40px;
 }
 
@@ -192,9 +191,6 @@
     text-align: center;
   }
   
-  .footer-logo-icon {
-    margin-left: unset;
-  }
   .footer-logo-image {
     margin: 0 auto;
   }

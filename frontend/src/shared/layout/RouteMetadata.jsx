@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import favicon from '../../assets/variants/amemcogray-156.webp';
-import { mediaUrl, useCms } from '../../features/publicCms/CmsRoute';
+import { useCms } from '../../features/publicCms/CmsRoute';
 import { companyName } from '../company';
 
 const titles = {
@@ -31,12 +30,6 @@ export default function RouteMetadata() {
       document.head.appendChild(canonical);
     }
     canonical.href = new URL(window.location.pathname, window.location.origin).href;
-    const icon = document.querySelector('link[rel="icon"]');
-    if (icon) {
-      icon.href = cms ? mediaUrl(cms.site.brand.logoDark) : favicon;
-      if (cms) icon.removeAttribute('type');
-      else icon.type = 'image/webp';
-    }
   }, [location.pathname, cms]);
   return null;
 }

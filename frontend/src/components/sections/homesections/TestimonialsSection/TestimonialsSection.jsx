@@ -30,32 +30,11 @@ const TestimonialsSection = () => {
 
   const testimonials = [
     {
-      id: 1,
-      name: "Mariam K.",
-      role: "Architect",
-      image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=face",
-      text: "\"AMEMCO delivered our project ahead of schedule with outstanding quality. Their technical knowledge and professionalism made the entire process smooth.\""
-    },
-    {
       id: 2,
       name: "Ahmed R.",
       role: "Project Manager",
       image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
       text: "\"Their MEP execution is among the best we have experienced. Excellent coordination, clean workmanship, and strong engineering expertise.\""
-    },
-    {
-      id: 3,
-      name: "Sarah M.",
-      role: "Property Developer",
-      image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
-      text: "\"Working with AMEMCO has been a game-changer for our developments. Their attention to detail and commitment to quality is unmatched.\""
-    },
-    {
-      id: 4,
-      name: "John D.",
-      role: "Architect",
-      image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face",
-      text: "\"AMEMCO's MEP solutions have transformed our projects into stunning masterpieces. Their professionalism and expertise are remarkable.\""
     }
   ];
 
@@ -76,7 +55,7 @@ const TestimonialsSection = () => {
     return cards.slice(startIndex, startIndex + 2);
   };
 
-  if (section && !section.enabled) return null;
+  if ((section && !section.enabled) || totalSlides === 0) return null;
 
   return (
     <section className="testimonials-section">
@@ -86,9 +65,9 @@ const TestimonialsSection = () => {
         </h2>
 
         <div className="testimonials-slider">
-          <button type="button" className="slider-arrow slider-arrow-left" onClick={handlePrev} aria-label="Previous testimonials">
+          {totalSlides > 1 && <button type="button" className="slider-arrow slider-arrow-left" onClick={handlePrev} aria-label="Previous testimonials">
             <ArrowLeft />
-          </button>
+          </button>}
 
           <div className="testimonials-cards">
             {getCurrentTestimonials().map((testimonial) => (
@@ -110,12 +89,12 @@ const TestimonialsSection = () => {
             ))}
           </div>
 
-          <button type="button" className="slider-arrow slider-arrow-right" onClick={handleNext} aria-label="Next testimonials">
+          {totalSlides > 1 && <button type="button" className="slider-arrow slider-arrow-right" onClick={handleNext} aria-label="Next testimonials">
             <ArrowRight />
-          </button>
+          </button>}
         </div>
 
-        <div className="slider-dots">
+        {totalSlides > 1 && <div className="slider-dots">
           {Array.from({ length: totalSlides }).map((_, index) => (
             <button
               key={index}
@@ -126,7 +105,7 @@ const TestimonialsSection = () => {
               aria-current={index === activeSlide ? 'true' : undefined}
             />
           ))}
-        </div>
+        </div>}
       </div>
     </section>
   );

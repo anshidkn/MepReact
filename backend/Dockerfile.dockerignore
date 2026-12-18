@@ -28,6 +28,7 @@ mep-browser-audit
 frontend/src/assets/*
 !frontend/src/assets/amemcogray.svg
 !frontend/src/assets/amemcowhite.svg
+!frontend/src/assets/al-masaya/
 !frontend/src/assets/variants/
 frontend/src/assets/variants/*
 !frontend/src/assets/variants/amemcogray-156.webp

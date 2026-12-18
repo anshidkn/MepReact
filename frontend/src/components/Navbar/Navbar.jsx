@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import amemcoWhiteLogo from "../../assets/variants/amemcowhite-156.webp";
-import amemcoGrayLogo from "../../assets/variants/amemcogray-156.webp";
+import darkSurfaceLogo from "../../assets/al-masaya/logo-dark-surface.webp";
 import CaretDown from "../../assets/CaretDown.png";
 import './Navbar.css';
 import { mediaUrl, ordered, useCms } from '../../features/publicCms/CmsRoute';
@@ -81,7 +80,7 @@ const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="navbar-logo" ref={logoRef}>
             <img
-              src={cms ? mediaUrl(isScrolled ? cms.site.brand.logoLight : cms.site.brand.logoDark) : isScrolled ? amemcoWhiteLogo : amemcoGrayLogo}
+              src={cms ? mediaUrl(cms.site.brand.logoLight) : darkSurfaceLogo}
               alt={cms?.site.brand.displayName ?? 'AL MASAYA'}
               className="navbar-logo-img"
             />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import amemcoLogo from '../../assets/variants/amemcogray-156.webp';
+import lightSurfaceLogo from '../../assets/al-masaya/logo-light-surface.webp';
 import faceBookIcon from '../../assets/facebook.svg';
 import instagramIcon from '../../assets/instagram.svg';
 import linkedinIcon from '../../assets/linkedin.svg';
@@ -67,9 +67,11 @@ const Footer = () => {
             <div className="footer-logo">
               <div className="footer-logo-icon">
                 <img
-                  src={site ? mediaUrl(site.brand.logoDark) : amemcoLogo}
+                  src={site ? mediaUrl(site.brand.logoDark) : lightSurfaceLogo}
                   alt=""
                   className="footer-logo-image"
+                  width="156"
+                  height="92"
                 />
               </div>
               <div className="footer-logo-text">

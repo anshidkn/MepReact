@@ -447,6 +447,29 @@ class CmsSurfaceTests(TestCase):
         self.assertEqual(updated.json()["data"]["media"], original["media"])
         self.assertEqual([self.client.get(url).json() for url in public_urls], published)
 
+    def test_stage_brand_preserves_published_release_and_original_media(self):
+        self.publisher.groups.add(Group.objects.get(name="site_admin"))
+        visible_before = self.client.get("/api/v1/public/site").json()
+        original_media = set(MediaAsset.objects.filter(provider="bundled").values_list("id", flat=True))
+        original_quotes = dict(Testimonial.objects.values_list("id", "quote"))
+        command = "stage_al_masaya_brand"
+        call_command(command, actor=self.publisher.username, stdout=StringIO())
+        draft = self.client.get("/api/v1/admin/site")
+        brand = draft.json()["data"]["brand"]
+        self.assertEqual(brand["displayName"], "AL MASAYA")
+        self.assertNotEqual(brand["logoLight"]["id"], brand["logoDark"]["id"])
+        for variant in ("logoLight", "logoDark"):
+            logo = self.client.get(brand[variant]["url"])
+            self.assertEqual(logo.status_code, 200)
+            self.assertEqual(logo["Content-Type"], "image/webp")
+            logo.close()
+        call_command(command, actor=self.publisher.username, stdout=StringIO())
+        self.assertEqual(self.client.get("/api/v1/admin/site")["ETag"], draft["ETag"])
+        self.assertEqual(self.client.get("/api/v1/public/site").json(), visible_before)
+        self.assertEqual(set(MediaAsset.objects.filter(provider="bundled").values_list("id", flat=True)) - original_media,
+                         {uuid.UUID(brand[variant]["id"]) for variant in ("logoLight", "logoDark")})
+        self.assertEqual(dict(Testimonial.objects.values_list("id", "quote")), original_quotes)
+
     def test_baseline_release_map_and_bundled_media(self):
         self.assertEqual(len(self.baseline.revision_map), 27)
         for key in ("site:site", "pages:home", "pages:project_detail", "services:mechanical", "projects:all", "testimonials:all"):
