@@ -14,7 +14,7 @@ const textItem = object('Text item', { text: long('Text') });
 const newOwnedTextItem = () => ({ order: 0, text: '' });
 const stat = object('Statistic', { number: text('Number'), labelLines: array('Label lines', text('Line'), { create: () => '' }) });
 const mediaSlots = (...names) => Object.fromEntries(names.map((name) => [name, media(name)]));
-const fields = (...names) => Object.fromEntries(names.map((name) => [name, name === 'body' || name === 'description' || name === 'detailedDescription' ? long(name) : text(name)]));
+const fields = (...names) => Object.fromEntries(names.map((name) => [name, ['address', 'body', 'description', 'detailedDescription'].includes(name) ? long(name) : text(name)]));
 const card = (names, imageKey = 'image') => object('Card', { ...fields(...names), [imageKey]: media('Image') });
 const formField = object('Field copy', { label: text('Label'), placeholder: text('Placeholder'), helpText: long('Help text') });
 const formCopy = (names, actions) => object('Form copy', {

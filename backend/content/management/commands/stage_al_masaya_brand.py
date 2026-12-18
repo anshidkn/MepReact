@@ -17,7 +17,12 @@ from services.models import Service
 
 NAME = "AL MASAYA"
 CONTACT = {
-    "address": "Office #205, CEO Building, Dubai Investment Park 1, Dubai, PO Box: 2898",
+    "address": (
+        "Office 205, CEO Building\n"
+        "Dubai Investment Park 1\n"
+        "Dubai, United Arab Emirates\n"
+        "P.O. Box 2898"
+    ),
     "phone": "+971 55 513 5031",
     "email": "info@almasaya.ae",
     "website": "www.almasaya.ae",

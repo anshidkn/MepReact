@@ -457,6 +457,10 @@ class CmsSurfaceTests(TestCase):
         draft = self.client.get("/api/v1/admin/site")
         brand = draft.json()["data"]["brand"]
         self.assertEqual(brand["displayName"], "AL MASAYA")
+        address = "Office 205, CEO Building\nDubai Investment Park 1\nDubai, United Arab Emirates\nP.O. Box 2898"
+        self.assertEqual(draft.json()["data"]["contact"]["address"], address)
+        section = self.client.get("/api/v1/admin/pages/contact/sections/here_to_help").json()["data"]
+        self.assertEqual(section["content"]["contact"]["address"], address)
         self.assertNotEqual(brand["logoLight"]["id"], brand["logoDark"]["id"])
         for variant in ("logoLight", "logoDark"):
             logo = self.client.get(brand[variant]["url"])

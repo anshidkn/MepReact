@@ -45,10 +45,11 @@ const WeHereToHelpSection = ({
   const map = section?.content.map ?? mapLocation;
   const latitude = map?.lat;
   const longitude = map?.lng;
+  const mapAddress = details.address.replace(/\r?\n/g, ', ');
   const location = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
     Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
     ? `${latitude},${longitude}`
-    : details.address;
+    : mapAddress;
   const mapQuery = encodeURIComponent(location);
   const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&z=16&output=embed`;
   const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
@@ -76,7 +77,7 @@ const WeHereToHelpSection = ({
                 <LocationIcon />
                 <div className="contact-info-text">
                   <span className="contact-label">Office Address</span>
-                  <span className="contact-value">{details.address}</span>
+                  <span className="contact-value whitespace-pre-line">{details.address}</span>
                 </div>
               </div>
 
@@ -116,7 +117,7 @@ const WeHereToHelpSection = ({
         {/* Right - Map */}
         <div className="we-here-map">
           <iframe
-            title={`Office location: ${details.address}`}
+            title={`Office location: ${mapAddress}`}
             src={mapEmbedUrl}
             allowFullScreen
             loading="lazy"

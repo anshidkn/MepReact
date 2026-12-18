@@ -103,8 +103,8 @@ const Footer = () => {
           <div className="footer-column">
             <h4>{site?.footer.companyHeading ?? 'Company'}</h4>
             <div className="footer-contact-item">
-              <span className="footer-contact-label">Address:</span>
-              <span className="footer-contact-value">{contact.address}</span>
+              <span className="footer-contact-label self-start">Address:</span>
+              <span className="footer-contact-value whitespace-pre-line text-start">{contact.address}</span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-label">Phone:</span>
