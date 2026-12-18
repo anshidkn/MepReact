@@ -63,15 +63,13 @@ const Footer = () => {
         <div className="footer-content">
           {/* Company Info */}
           <div className="footer-company">
-            <div className="footer-logo">
-              <img
-                src={site ? mediaUrl(site.brand.logoDark) : lightSurfaceLogo}
-                alt={site?.brand.displayName ?? companyName}
-                className="footer-logo-image"
-                width="156"
-                height="92"
-              />
-            </div>
+            <img
+              src={site ? mediaUrl(site.brand.logoDark) : lightSurfaceLogo}
+              alt={site?.brand.displayName ?? companyName}
+              className="footer-logo-image"
+              width="156"
+              height="92"
+            />
             <p>
               {site?.footer.description ?? 'Delivering high-quality MEP engineering solutions with a focus on safety, efficiency, and long-term performance.'}
             </p>
